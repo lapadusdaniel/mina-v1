@@ -69,6 +69,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const [loadingFolders, setLoadingFolders] = useState(false)
   const [activeFolderId, setActiveFolderId] = useState('all')
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false)
+  const [lastPhotoDoc, setLastPhotoDoc] = useState(null)
+  const [hasMorePhotos, setHasMorePhotos] = useState(false)
 
   const { userPlan, storageLimit, checkAccess } = useUserSubscription(user?.uid)
 
@@ -307,13 +309,19 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     setActiveFolderId('all')
     setPozeGalerie([])
     setGalleryFolders([])
+    setLastPhotoDoc(null)
+    setHasMorePhotos(false)
     persistActiveGalleryId(galerie.id)
     try {
-      const [poze, folders, photoMetadata] = await Promise.all([
-        mediaService.listGalleryPhotos(galerie.id, user.uid),
+      const [paginatedResult, folders, photoMetadata] = await Promise.all([
+        galleriesService.listPhotosPaginated(galerie.id, 50),
         galleriesService.getFolders(galerie.id).catch(() => []),
         galleriesService.listPhotoMetadata(galerie.id).catch(() => []),
       ])
+
+      const { photos, lastDoc, hasMore } = paginatedResult
+      setLastPhotoDoc(lastDoc)
+      setHasMorePhotos(hasMore)
 
       const validFolderIds = new Set((folders || []).map((folder) => folder.id))
       const photoMetaByKey = new Map(
@@ -322,7 +330,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           .map((meta) => [meta.key, validFolderIds.has(meta.folderId) ? meta.folderId : null])
       )
 
-      const normalizedPhotos = poze
+      const normalizedPhotos = (photos || [])
         .map((poza) => {
           const key = poza.key || poza.name || poza.Key
           if (!key) return null
