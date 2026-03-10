@@ -9,6 +9,7 @@ import {
   orderBy,
   query,
   setDoc,
+  startAfter,
   updateDoc,
   where,
   writeBatch,
@@ -135,6 +136,33 @@ export function createFoldersService({ db }) {
           createdAt: data.createdAt || null,
         }
       })
+    },
+
+    async listPhotosPaginated(galleryId, limitCount = 50, afterDoc = null) {
+      if (!galleryId) return { photos: [], lastDoc: null, hasMore: false }
+      const photosRef = collection(db, 'galerii', galleryId, 'photos')
+      const safeLimit = Math.max(1, Math.min(100, Number(limitCount) || 50))
+      const constraints = [
+        orderBy('createdAt', 'asc'),
+        limitQuery(safeLimit),
+      ]
+      if (afterDoc) constraints.push(startAfter(afterDoc))
+      const q = query(photosRef, ...constraints)
+      const snap = await getDocs(q)
+      const photos = snap.docs.map((d) => {
+        const data = d.data() || {}
+        return {
+          id: d.id,
+          key: String(data.key || fromPhotoDocId(d.id)),
+          folderId: data.folderId ? String(data.folderId) : null,
+          size: Math.max(0, Number(data.size || 0)),
+          lastModified: data.lastModified || null,
+          createdAt: data.createdAt || null,
+        }
+      })
+      const lastDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null
+      const hasMore = photos.length === safeLimit
+      return { photos, lastDoc, hasMore }
     },
 
     async deletePhotoMetadata(galleryId, photoKey) {
