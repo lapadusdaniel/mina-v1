@@ -348,7 +348,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [lightboxMediumUrls, setLightboxMediumUrls] = useState({});
   const [loading, setLoading] = useState(true);
   const [eroare, setEroare] = useState(null);
+  const [lastPhotoDoc, setLastPhotoDoc] = useState(null);
+  const [hasMorePhotos, setHasMorePhotos] = useState(false);
+  const [loadingMorePhotos, setLoadingMorePhotos] = useState(false);
   const loadMoreRef = useRef(null);
+  const photoMetaByKeyRef = useRef(new Map());
 
   const [coverVisible, setCoverVisible] = useState(true);
   const [showNameModal, setShowNameModal] = useState(false);
@@ -490,14 +494,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setClientFolders([]);
       setCoverThumbUrl(null);
       setCoverMediumUrl(null);
+      setLastPhotoDoc(null);
+      setHasMorePhotos(false);
       return;
     }
 
-    const [pozeRaw, foldersRaw, photoMetadataRaw] = await Promise.all([
-      mediaService.listGalleryPhotos(galleryData.id, galleryData.userId),
+    const [paginatedResult, foldersRaw, photoMetadataRaw] = await Promise.all([
+      galleriesService.listPhotosPaginated(galleryData.id, 50),
       galleriesService.getFolders(galleryData.id).catch(() => []),
       galleriesService.listPhotoMetadata(galleryData.id).catch(() => []),
     ]);
+
+    const { photos: pozeRaw, lastDoc, hasMore } = paginatedResult;
+    setLastPhotoDoc(lastDoc);
+    setHasMorePhotos(hasMore);
 
     const folders = Array.isArray(foldersRaw) ? foldersRaw : [];
     const validFolderIds = new Set(folders.map((folder) => folder.id));
@@ -506,6 +516,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .filter((meta) => meta?.key)
         .map((meta) => [meta.key, validFolderIds.has(meta.folderId) ? meta.folderId : null])
     );
+    photoMetaByKeyRef.current = photoMetaByKey;
 
     const pozeKeys = (Array.isArray(pozeRaw) ? pozeRaw : [])
       .map((p) => {
@@ -533,6 +544,35 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setCoverMediumUrl(null);
     }
   }, []);
+
+  const loadMorePhotos = useCallback(async () => {
+    if (!galerie?.id || !hasMorePhotos || loadingMorePhotos || !lastPhotoDoc) return;
+    setLoadingMorePhotos(true);
+    try {
+      const result = await galleriesService.listPhotosPaginated(galerie.id, 50, lastPhotoDoc);
+      const { photos: newPhotos, lastDoc: nextLastDoc, hasMore: nextHasMore } = result;
+      const photoMetaByKey = photoMetaByKeyRef.current;
+      const newPozeKeys = (Array.isArray(newPhotos) ? newPhotos : [])
+        .map((p) => {
+          const key = p.key || p.Key;
+          if (!key) return null;
+          return {
+            key,
+            size: p.size ?? p.Size,
+            folderId: photoMetaByKey.get(key) || null,
+          };
+        })
+        .filter((p) => p?.key);
+      setPoze((prev) => [...prev, ...newPozeKeys]);
+      setLastPhotoDoc(nextLastDoc);
+      setHasMorePhotos(nextHasMore);
+    } catch (err) {
+      console.error('loadMorePhotos:', err);
+    }
+    finally {
+      setLoadingMorePhotos(false);
+    }
+  }, [galerie?.id, hasMorePhotos, loadingMorePhotos, lastPhotoDoc]);
 
   useEffect(() => {
     const fetchDate = async () => {
@@ -746,10 +786,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   useEffect(() => {
     const el = loadMoreRef.current;
     if (!el || pozeAfisate.length === 0) return;
-    const io = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, pozeAfisate.length)); }, { rootMargin: '200px', threshold: 0 });
+    const io = new IntersectionObserver((entries) => {
+      if (!entries[0]?.isIntersecting) return;
+      if (visibleCount < pozeAfisate.length) {
+        setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, pozeAfisate.length));
+      } else if (hasMorePhotos) {
+        loadMorePhotos();
+      }
+    }, { rootMargin: '200px', threshold: 0 });
     io.observe(el);
     return () => io.disconnect();
-  }, [pozeAfisate.length]);
+  }, [pozeAfisate.length, visibleCount, hasMorePhotos, loadMorePhotos]);
 
   useEffect(() => {
     if (!lightboxOpen || !pozeAfisate.length) return;
@@ -1257,7 +1304,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   />
                 ))}
               </Masonry>
-              {visibleCount < pozeAfisate.length && (
+              {(visibleCount < pozeAfisate.length || hasMorePhotos) && (
                 <div ref={loadMoreRef} style={{ height: 1, marginTop: 20 }} aria-hidden="true" />
               )}
 
