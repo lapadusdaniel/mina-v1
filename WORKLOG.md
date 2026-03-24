@@ -10,3 +10,8 @@
 - `b28ce7d` — fix: remove non-JS trailing content from r2-worker.js
 - `c226532` — fix: remove R2 binding from wrangler.toml — migrated to B2
 - Status: deploy reușit ✅ — LIST operație în investigație (returnează array gol cu eroare în loc de 500)
+
+### 2026-03-25 — Documentație arhitectură
+
+- Creat `ARCHITECTURE.md` în rădăcina proiectului ca referință de arhitectură pentru începutul sesiunilor viitoare
+- Documentate rutele principale, storage-ul B2, Worker-ul, Functions, secretele și planurile Stripe live
