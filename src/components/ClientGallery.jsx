@@ -22,6 +22,10 @@ import {
   partitionLightboxUrls,
 } from '../modules/galleries/lightbox-memory-window';
 import {
+  getNextLightboxControlsVisibility,
+  shouldCloseLightboxOnBackdrop,
+} from '../modules/galleries/lightbox-interaction';
+import {
   createDownloadQueue,
   downloadQueueSnapshot,
   formatDownloadBytes,
@@ -212,9 +216,6 @@ function LazyGalleryImage({
   watermarkLabel = 'Mina',
   quality = 'thumb',
   favoritePicker = null,
-  isTouchLayout = false,
-  touchActionsOpen = false,
-  onTouchReveal,
 }) {
   const [url, setUrl] = useState(() => getCachedUrl(`${quality}:${pozaKey}`) || null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -297,17 +298,9 @@ function LazyGalleryImage({
     }
   }, [pozaKey, isDownloading]);
 
-  const handleImageClick = useCallback((event) => {
-    if (isTouchLayout && !touchActionsOpen) {
-      event.preventDefault();
-      event.stopPropagation();
-      onTouchReveal?.(pozaKey);
-      return;
-    }
-
-    onTouchReveal?.(null);
+  const handleImageClick = useCallback(() => {
     onClick?.();
-  }, [isTouchLayout, onClick, onTouchReveal, pozaKey, touchActionsOpen]);
+  }, [onClick]);
 
   return (
     <div className="cg-item" style={{ aspectRatio: naturalRatio || '3 / 4' }}>
@@ -330,7 +323,7 @@ function LazyGalleryImage({
             {watermarkLabel}
           </div>
         )}
-        <div className={`cg-item-overlay ${isFav ? 'cg-item-overlay--selected' : ''} ${favoritePicker?.isOpen ? 'cg-item-overlay--open' : ''} ${touchActionsOpen ? 'cg-item-overlay--touch-open' : ''}`}>
+        <div className={`cg-item-overlay ${isFav ? 'cg-item-overlay--selected' : ''} ${favoritePicker?.isOpen ? 'cg-item-overlay--open' : ''}`}>
           <div className="cg-item-actions">
             {allowPhotoSelection && (
               <button
@@ -475,7 +468,7 @@ function isGalleryExpired(galleryData) {
   return new Date() > expiryDate;
 }
 
-function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, accentColor }) {
+function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInteract, accentColor }) {
   const { currentIndex } = useLightboxState();
   const poza = pozeAfisate[currentIndex];
   const isFav = poza && galerie?.favorite?.includes(poza.key);
@@ -485,7 +478,11 @@ function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, accentC
     <button
       type="button"
       className="yarl__button"
-      onClick={() => onFavoriteClick(poza.key, 'lightbox')}
+      onClick={(event) => {
+        event.stopPropagation();
+        onInteract?.();
+        onFavoriteClick(poza.key, 'lightbox');
+      }}
       aria-label="Favorite"
       style={{ color: isFav ? heartColor : 'rgba(255,255,255,0.75)', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
@@ -509,7 +506,7 @@ function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = 'S
   );
 }
 
-function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading }) {
+function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract }) {
   const { currentIndex } = useLightboxState();
   const [localDownloading, setLocalDownloading] = useState(false);
   const downloading = isDownloading ?? localDownloading;
@@ -517,7 +514,9 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading }) 
   const poza = pozeAfisate[currentIndex];
   if (!poza) return null;
 
-  const handleDownload = async () => {
+  const handleDownload = async (event) => {
+    event?.stopPropagation();
+    onInteract?.();
     if (downloading) return;
     setDownloadingState(true);
     try {
@@ -587,9 +586,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [favoriteListMenuId, setFavoriteListMenuId] = useState(null);
   const [editingFavoriteListId, setEditingFavoriteListId] = useState(null);
   const [editingFavoriteListName, setEditingFavoriteListName] = useState('');
-  const [activeTouchActionKey, setActiveTouchActionKey] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [lightboxDownloading, setLightboxDownloading] = useState(false);
+  const [lightboxControlsVisible, setLightboxControlsVisible] = useState(true);
   const [countPop, setCountPop] = useState(false);
   const [privacyUnlocked, setPrivacyUnlocked] = useState(true);
   const [privacyPasswordInput, setPrivacyPasswordInput] = useState('');
@@ -623,6 +622,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const downloadQueueRef = useRef(null);
   const downloadAbortRef = useRef(null);
   const downloadRunnerActiveRef = useRef(false);
+  const lightboxControlsTimerRef = useRef(null);
   const lightboxOpen = selectedImage !== null;
   const lightboxIndex = selectedImage ?? 0;
   const effectiveActiveClientFolderId = useMemo(() => {
@@ -808,7 +808,28 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     setLightboxMediumUrls({});
   }, [releaseOwnedLightboxUrl]);
 
+  const revealLightboxControls = useCallback(() => {
+    if (lightboxControlsTimerRef.current) window.clearTimeout(lightboxControlsTimerRef.current);
+    setLightboxControlsVisible(true);
+    lightboxControlsTimerRef.current = window.setTimeout(() => {
+      setLightboxControlsVisible(false);
+      lightboxControlsTimerRef.current = null;
+    }, 2800);
+  }, []);
+
+  const toggleLightboxControls = useCallback(() => {
+    if (!getNextLightboxControlsVisibility(lightboxControlsVisible)) {
+      if (lightboxControlsTimerRef.current) window.clearTimeout(lightboxControlsTimerRef.current);
+      lightboxControlsTimerRef.current = null;
+      setLightboxControlsVisible(false);
+      return;
+    }
+    revealLightboxControls();
+  }, [lightboxControlsVisible, revealLightboxControls]);
+
   const closeLightbox = useCallback(() => {
+    if (lightboxControlsTimerRef.current) window.clearTimeout(lightboxControlsTimerRef.current);
+    lightboxControlsTimerRef.current = null;
     clearLightboxMemory();
     setSelectedImage(null);
     setLightboxDownloading(false);
@@ -1156,7 +1177,6 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
   useEffect(() => {
     setVisibleCount(INITIAL_VISIBLE);
-    setActiveTouchActionKey(null);
   }, [doarFavorite]);
 
   useEffect(() => {
@@ -1275,6 +1295,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     return () => {
       if (downloadQueueRef.current) downloadQueueRef.current.stopRequested = true;
       downloadAbortRef.current?.abort();
+      if (lightboxControlsTimerRef.current) window.clearTimeout(lightboxControlsTimerRef.current);
       for (const url of ownedMediumUrls.values()) {
         if (isBlobUrl(url)) URL.revokeObjectURL(url);
       }
@@ -1301,6 +1322,26 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     io.observe(el);
     return () => io.disconnect();
   }, [pozeAfisate.length]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    revealLightboxControls();
+    return () => {
+      if (lightboxControlsTimerRef.current) window.clearTimeout(lightboxControlsTimerRef.current);
+      lightboxControlsTimerRef.current = null;
+    };
+  }, [lightboxOpen, revealLightboxControls]);
+
+  useEffect(() => {
+    if (!lightboxOpen || isMobile) return undefined;
+    const handleActivity = () => revealLightboxControls();
+    window.addEventListener('pointermove', handleActivity, { passive: true });
+    window.addEventListener('keydown', handleActivity);
+    return () => {
+      window.removeEventListener('pointermove', handleActivity);
+      window.removeEventListener('keydown', handleActivity);
+    };
+  }, [isMobile, lightboxOpen, revealLightboxControls]);
 
   useEffect(() => {
     if (!lightboxOpen || !pozeAfisate.length) return;
@@ -2136,7 +2177,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         )}
 
         {/* Gallery Grid */}
-        <div className="cg-gallery" onClick={() => setActiveTouchActionKey(null)}>
+        <div className="cg-gallery">
           {pozeAfisate.length === 0 ? (
             <div className="cg-empty">
               {doarFavorite
@@ -2188,9 +2229,6 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                           allowOriginalDownloads={allowOriginalDownloads}
                           watermarkEnabled={watermarkEnabled}
                           watermarkLabel={watermarkLabel}
-                          isTouchLayout={isMobile}
-                          touchActionsOpen={activeTouchActionKey === poza.key}
-                          onTouchReveal={setActiveTouchActionKey}
                           favoritePicker={favoriteMenuState?.source === 'grid' && favoriteMenuState?.photoKey === poza.key ? {
                             isOpen: true,
                             lists: normalizedSelectionLists,
@@ -2213,6 +2251,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                           onClick={() => {
                             const nextIndex = pozeAfisate.findIndex((p) => p.key === poza.key);
                             if (nextIndex < 0) return;
+                            revealLightboxControls();
                             setLightboxMemoryWindow(nextIndex);
                             setSelectedImage(nextIndex);
                             setLightboxDownloading(false);
@@ -2258,7 +2297,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
               <Lightbox
                 open={lightboxOpen}
-                className={`mina-lightbox ${watermarkEnabled ? 'mina-lightbox--watermark' : ''}`}
+                className={`mina-lightbox ${watermarkEnabled ? 'mina-lightbox--watermark' : ''} ${lightboxControlsVisible ? '' : 'mina-lightbox--controls-hidden'}`}
                 close={closeLightbox}
                 index={lightboxIndex}
                 on={{
@@ -2267,13 +2306,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                     seedLightboxSources(index);
                     setSelectedImage(index);
                   },
-                  click: ({ target }) => { if (target === 'backdrop') closeLightbox(); },
+                  click: toggleLightboxControls,
                 }}
                 slides={pozeAfisate.map((p) => ({
                   src: resolveLightboxSrc(p.key),
                 }))}
                 plugins={lightboxPlugins}
-                controller={{ closeOnBackdropClick: true, closeOnPullDown: true }}
+                controller={{ closeOnBackdropClick: shouldCloseLightboxOnBackdrop(isMobile), closeOnPullDown: true }}
                 styles={{
                   button: { filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.35))' },
                   root: {
@@ -2310,6 +2349,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                             galerie={galerie}
                             pozeAfisate={pozeAfisate}
                             onFavoriteClick={handleFavoriteClick}
+                            onInteract={revealLightboxControls}
                             accentColor={profile.accentColor}
                           />,
                         ]
@@ -2321,6 +2361,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                             pozeAfisate={pozeAfisate}
                             isDownloading={lightboxDownloading}
                             setDownloading={setLightboxDownloading}
+                            onInteract={revealLightboxControls}
                           />,
                         ]
                       : []),
@@ -2328,6 +2369,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   ],
                 }}
               />
+              {lightboxOpen && (
+                <div className={`cg-lightbox-position ${lightboxControlsVisible ? '' : 'is-hidden'}`} aria-hidden="true">
+                  {lightboxIndex + 1} / {pozeAfisate.length}
+                </div>
+              )}
             </>
           )}
         </div>
@@ -3559,8 +3605,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-item:hover .cg-item-overlay,
         .cg-item:focus-within .cg-item-overlay,
-        .cg-item-overlay--open,
-        .cg-item-overlay--touch-open { opacity: 1; }
+        .cg-item-overlay--open { opacity: 1; }
         .cg-item-overlay--selected:not(.cg-item-overlay--open) {
           background: transparent;
         }
@@ -3580,8 +3625,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-item-actions { display: flex; gap: 8px; pointer-events: none; }
         .cg-item:hover .cg-item-actions,
         .cg-item:focus-within .cg-item-actions,
-        .cg-item-overlay--open .cg-item-actions,
-        .cg-item-overlay--touch-open .cg-item-actions { pointer-events: auto; }
+        .cg-item-overlay--open .cg-item-actions { pointer-events: auto; }
         .cg-action-btn {
           display: flex;
           align-items: center;
@@ -4033,7 +4077,6 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             padding: 8px;
             background: transparent;
           }
-          .cg-item-overlay--touch-open,
           .cg-item-overlay--open {
             opacity: 1;
           }
@@ -4089,6 +4132,45 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .mina-lightbox .yarl__toolbar {
           padding-top: max(4px, env(safe-area-inset-top, 0px)) !important;
         }
+        .mina-lightbox .yarl__toolbar,
+        .mina-lightbox .yarl__navigation_prev,
+        .mina-lightbox .yarl__navigation_next,
+        .mina-lightbox .yarl__thumbnails_container {
+          opacity: 1;
+          transition: opacity 220ms ease, transform 220ms ease;
+        }
+        .mina-lightbox--controls-hidden .yarl__toolbar,
+        .mina-lightbox--controls-hidden .yarl__navigation_prev,
+        .mina-lightbox--controls-hidden .yarl__navigation_next,
+        .mina-lightbox--controls-hidden .yarl__thumbnails_container {
+          opacity: 0;
+          pointer-events: none;
+        }
+        .mina-lightbox--controls-hidden .yarl__toolbar { transform: translateY(-8px); }
+        .cg-lightbox-position {
+          position: fixed;
+          left: 50%;
+          bottom: 22px;
+          z-index: 10002;
+          transform: translateX(-50%);
+          padding: 6px 10px;
+          border: 1px solid rgba(255,255,255,0.14);
+          border-radius: 999px;
+          background: rgba(12,12,14,0.42);
+          color: rgba(255,255,255,0.78);
+          font-family: 'DM Sans', sans-serif;
+          font-size: 11px;
+          letter-spacing: 0.04em;
+          pointer-events: none;
+          opacity: 1;
+          transition: opacity 220ms ease, transform 220ms ease;
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+        }
+        .cg-lightbox-position.is-hidden {
+          opacity: 0;
+          transform: translate(-50%, 5px);
+        }
         .mina-lightbox--watermark .yarl__slide {
           position: relative;
         }
@@ -4117,6 +4199,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           .yarl__toolbar {
             padding: 4px 8px !important;
           }
+          .cg-lightbox-position {
+            bottom: max(14px, env(safe-area-inset-bottom, 0px));
+          }
           .mina-lightbox--watermark .yarl__slide::after {
             right: 10px;
             bottom: 10px;
@@ -4127,6 +4212,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             margin-top: 24px;
             padding: 18px;
             border-radius: 12px;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .mina-lightbox .yarl__toolbar,
+          .mina-lightbox .yarl__navigation_prev,
+          .mina-lightbox .yarl__navigation_next,
+          .mina-lightbox .yarl__thumbnails_container,
+          .cg-lightbox-position {
+            transition: none;
           }
         }
       `}</style>
