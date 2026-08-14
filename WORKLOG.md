@@ -520,3 +520,28 @@
 - Adăugate protecții împotriva abonamentelor principale duplicate și păstrarea eligibilității Fondator la schimbarea planului prin portalul oficial
 - Publicate cu succes toate funcțiile Firebase, Worker-ul Cloudflare (versiunea `1e7e0653-5007-4301-99cc-01b7cbb45b14`) și Firebase Hosting
 - Verificări finale: 30/30 teste, build reușit, 27/27 variabile live, QA public pe `cloudbymina.com`, QA Worker, desktop și mobil fără erori de pagină sau overflow orizontal
+### 2026-08-14 — Context consolidat pentru conversații noi
+
+- Adăugat `docs/CURRENT-CONTEXT.md` cu starea live, schimbările recente, deciziile de produs, lucrurile rămase de verificat și infrastructura confirmată.
+- Actualizat `docs/START-HERE.md` cu ordinea exactă în care trebuie citit contextul la începutul unei conversații noi.
+- Marcat `WORKLOG.md` din rădăcină drept jurnal canonic; `docs/WORKLOG.md` rămâne doar istoric inițial.
+- Stabilită regula ca fiecare etapă publicată să actualizeze și contextul, fără a salva secrete.
+
+### 2026-08-12 — Galerie client: fullscreen premium și descărcări rezistente
+
+- `1a80b18` — fullscreen pe mobil și desktop cu controale auto-hide, contor foto și acțiuni favorite/download; 62 teste + build PASS, deploy live verificat.
+- `72259b6` — manager de descărcări mai rezistent la erori și descărcări multiple.
+
+### 2026-08-11 — Galerie client: performanță și navigare continuă
+
+- `6091801` — fereastră limitată de imagini în lightbox pentru a reduce memoria consumată de galerii mari.
+- `6fee0a1` — corectată revenirea nedorită în partea de sus la schimbarea folderului.
+- `f06b368` — scroll continuu între foldere în galeria clientului.
+- `61a8e70`, `7ac7506`, `ecb83d1` — încărcare foto și acțiuni favorite/download rafinate.
+
+### 2026-08-09–10 — Foldere, planuri Admin și Analytics
+
+- `09d859b` — override-ul de plan din Admin este respectat în fluxul galeriei.
+- `ae014fe` — redenumirea folderului inițial nu îl mai face să dispară.
+- `c5035d3`, `dabdefd` — acțiunile folderului sunt lângă taburi și toate folderele pot fi selectate/acționate.
+- `9569d77`, `74c012a` — GA4 cu consimțământ și CSP compatibil pentru `G-08G8W36T7M`.

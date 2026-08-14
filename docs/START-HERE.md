@@ -4,6 +4,16 @@ Acest folder este noua versiune: `/Users/daniellapadus/Desktop/mina-v1`.
 
 Proiectul original ramane neatins in: `/Users/daniellapadus/Desktop/fotolio`.
 
+## Context pentru o conversație nouă
+
+Înainte de orice analiză sau modificare, citește în această ordine:
+
+1. `docs/CURRENT-CONTEXT.md` — starea actuală, decizii și următorii pași.
+2. `WORKLOG.md` din rădăcina proiectului — istoricul detaliat și commit-urile.
+3. `CLAUDE.md` — arhitectură, produs și reguli de lucru (unele inventare pot necesita reconfirmare în cod).
+
+`WORKLOG.md` din rădăcina proiectului este jurnalul canonic. `docs/WORKLOG.md` conține istoric mai vechi și nu trebuie folosit ca sursă pentru starea curentă.
+
 ## Regula #1
 Lucrezi doar aici:
 

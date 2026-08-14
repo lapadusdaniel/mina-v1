@@ -1,0 +1,60 @@
+# Context curent — Mina
+
+> Ultima actualizare: 14 august 2026
+> Proiect activ: `/Users/daniellapadus/Desktop/mina-v1`
+> Live: `https://cloudbymina.com`
+
+## Stare pe scurt
+
+Mina este funcțională și publicată. Prioritatea curentă este rafinarea experienței premium a clientului și verificarea ei cu o galerie reală, mare. Diferențiatorul urmărit față de Google Drive este prezentarea fotografiilor, brandingul fotografului, selecțiile, livrarea și descărcarea fără fricțiune.
+
+## Schimbări publicate recent
+
+- `5ab1b1d` — Site-ul meu refăcut ca portofoliu editorial; editor și preview publicate.
+- `5c6a7ef` — eliminare artefacte QA și filtrare utilizatori de test din Admin.
+- `09d859b` — planurile setate din Admin sunt respectate în întregul flux al galeriei.
+- `ae014fe` — redenumirea folderului inițial nu îl mai face să dispară.
+- `c5035d3`, `dabdefd` — foldere selectabile, acțiuni lângă taburi și meniu contextual.
+- `9569d77`, `74c012a` — Google Analytics 4 cu consimțământ și CSP compatibil; measurement ID `G-08G8W36T7M`.
+- `ecb83d1`, `7ac7506`, `61a8e70` — acțiuni foto și încărcarea imaginilor rafinate.
+- `f06b368`, `6fee0a1` — scroll continuu între foldere în galeria clientului și corectarea revenirii nedorite în partea de sus.
+- `6091801` — limitarea memoriei folosite de lightbox pentru galerii mari.
+- `72259b6` — manager de descărcări mai rezistent.
+- `1a80b18` — experiență fullscreen premium pe mobil și desktop: controale care se ascund, contor foto și acțiuni favorite/download.
+
+Ultima verificare pentru schimbarea fullscreen: 62 teste și build reușite, apoi deploy Firebase Hosting reușit și verificat pe `cloudbymina.com`.
+
+## Decizii de produs și preferințe
+
+- Se lucrează incremental: se prezintă clar o schimbare, se obține acordul, apoi se implementează și se publică.
+- Nu se face un redesign mare dintr-o singură mișcare.
+- Aspectul trebuie să fie premium, curat și centrat pe fotografie; controalele nu trebuie să concureze vizual cu imaginile.
+- Mockup-ul editorial propus pentru galeria clientului a fost respins; nu se implementează acea direcție.
+- Calitatea percepută a imaginilor este critică. Nu se acceptă thumbnails blurate în demonstrații sau în produs.
+- Următorul test important este cu un eveniment mare încărcat de Daniel: calitate, viteză, memorie, scroll continuu și descărcare.
+- Automatizarea trimiterii selecției după inactivitate a fost discutată, dar amânată; 2 ore a fost considerat prea puțin.
+
+## De verificat înainte de lansare
+
+1. Test real cu o galerie mare pe laptop și mobil.
+2. Confirmarea calității imaginilor în grid și fullscreen, nu doar prin teste automate.
+3. Verificarea completă a download-urilor și a contorului de descărcări din dashboard.
+4. Uniformizarea textelor rămase în engleză din galeria clientului (`Favorites`, `Share`).
+5. Eliminarea textelor vechi/placeholder din setări dacă mai apar (`MVP`, watermark „în etapa următoare”).
+6. Previzualizări sociale Open Graph specifice galeriei, dacă lansarea nu trebuie grăbită.
+
+## Infrastructură confirmată
+
+- Firebase project: `mina-v1-aea51`.
+- Domeniu public: `cloudbymina.com`.
+- Billing-ul Mina este legat la contul Google Cloud `014AB0-595068-975418` și era activ, fără cost în ultimele 30 de zile la verificarea din 14 august 2026.
+- Alte conturi Google Cloud găsite nu sunt proiecte Mina; patru erau închise, iar unul era activ fără proiect și cu avertisment de plată. Nu presupune că au fost create de Codex.
+- Migrarea parolelor a fost rulată pe live la 5 august 2026: 10 galerii verificate, 0 hash-uri legacy găsite, 0 erori.
+
+## Reguli pentru continuitate
+
+- După fiecare etapă publicată, actualizează acest fișier și `WORKLOG.md` în același commit sau imediat după el.
+- Nu declara că o schimbare este publicată fără verificarea deploy-ului live.
+- Testele automate confirmă comportamentul codificat, nu garantează singure experiența vizuală reală.
+- Nu include chei API, parole, service-account JSON sau alte secrete în documentație ori Git.
+- Păstrează modificările utilizatorului și nu include `.firebase/hosting.ZGlzdA.cache` în commit-uri.
