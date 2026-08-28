@@ -1,6 +1,6 @@
 # Context curent — Mina
 
-> Ultima actualizare: 14 august 2026
+> Ultima actualizare: 29 august 2026
 > Proiect activ: `/Users/daniellapadus/Desktop/mina-v1`
 > Live: `https://cloudbymina.com`
 
@@ -42,6 +42,15 @@ Ultima verificare pentru schimbarea fullscreen: 62 teste și build reușite, apo
 4. Uniformizarea textelor rămase în engleză din galeria clientului (`Favorites`, `Share`).
 5. Eliminarea textelor vechi/placeholder din setări dacă mai apar (`MVP`, watermark „în etapa următoare”).
 6. Previzualizări sociale Open Graph specifice galeriei, dacă lansarea nu trebuie grăbită.
+
+## Securitate — audit 29 august 2026
+
+- Remedierea prioritară pentru sincronizarea cotei de stocare este implementată local, dar nu este încă publicată.
+- `updateStorageUsed` nu mai acceptă tokenul Firebase al utilizatorului; endpointul cere un secret intern comun Firebase Functions / Cloudflare Worker.
+- Worker-ul oprește operația și elimină obiectul încărcat dacă sincronizarea cotei eșuează, inclusiv când secretul lipsește sau este respins.
+- Verificări locale reușite: 64/64 teste, build reușit și lint fără erori (7 avertismente React Hooks deja existente).
+- Pentru publicare trebuie configurat `STORAGE_SYNC_SECRET` în Firebase Secret Manager și în Cloudflare Worker, apoi făcut deploy coordonat al Worker-ului și funcției `updateStorageUsed`.
+- Următoarele teme rămase din audit: protecția reală a fișierelor galeriilor cu parolă, rate limiting pentru verificarea parolei și protecție anti-spam pentru selecții/review-uri publice.
 
 ## Infrastructură confirmată
 

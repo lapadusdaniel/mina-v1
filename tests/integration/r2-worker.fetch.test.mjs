@@ -52,6 +52,7 @@ function createWorkerEnv(overrides = {}) {
     B2_BUCKET_NAME: 'fake-bucket',
     B2_KEY_ID: 'fake-key-id',
     B2_APPLICATION_KEY: 'fake-application-key',
+    STORAGE_SYNC_SECRET: 'test-storage-sync-secret',
     ...overrides,
   }
 }
@@ -98,6 +99,7 @@ function createFirebaseFetchStub({
   usersByUid = {},
   subscriptionsByUid = {},
   b2Store = new Map(),
+  storageSyncSecret = 'test-storage-sync-secret',
 } = {}) {
   return async function fetchStub(url, options = {}) {
     const u = String(url)
@@ -105,11 +107,8 @@ function createFirebaseFetchStub({
 
     if (u.includes('cloudfunctions.net/updateStorageUsed') && method === 'POST') {
       const requestHeaders = new Headers(options.headers || {})
-      const forwardedToken = requestHeaders.get('X-Firebase-Auth') || ''
-      const authHeader = requestHeaders.get('Authorization') || ''
-      const idToken = forwardedToken || (authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : '')
-      const payload = JSON.parse(options.body || '{}')
-      if (!idToken || tokenToUid[idToken] !== payload.uid) {
+      const providedSecret = requestHeaders.get('X-Worker-Secret') || ''
+      if (!providedSecret || providedSecret !== storageSyncSecret) {
         return new Response(JSON.stringify({ error: 'Forbidden' }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' },
@@ -433,6 +432,65 @@ test('PUT with owner token succeeds and writes object', async () => {
     const res = await worker.fetch(req, env)
     assert.equal(res.status, 200)
     assert.equal(b2Store.has('galerii/g1/originals/new.jpg'), true)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('PUT fails closed and removes the object when storage sync secret is missing', async () => {
+  const originalFetch = globalThis.fetch
+  const b2Store = new Map()
+  globalThis.fetch = createFirebaseFetchStub({
+    tokenToUid: { ownerToken: 'owner-uid' },
+    galleryOwnerById: { g1: 'owner-uid' },
+    b2Store,
+  })
+
+  try {
+    const env = createWorkerEnv({ STORAGE_SYNC_SECRET: '' })
+    const req = new Request('https://worker.example/galerii/g1/originals/no-secret.jpg', {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ownerToken',
+        'Content-Type': 'image/jpeg',
+      },
+      body: new Uint8Array([9, 8, 7]),
+    })
+
+    const res = await worker.fetch(req, env)
+    assert.equal(res.status, 500)
+    assert.match(await res.text(), /Storage sync failed/)
+    assert.equal(b2Store.has('galerii/g1/originals/no-secret.jpg'), false)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('PUT fails closed and removes the object when storage sync secret is rejected', async () => {
+  const originalFetch = globalThis.fetch
+  const b2Store = new Map()
+  globalThis.fetch = createFirebaseFetchStub({
+    tokenToUid: { ownerToken: 'owner-uid' },
+    galleryOwnerById: { g1: 'owner-uid' },
+    b2Store,
+    storageSyncSecret: 'expected-storage-sync-secret',
+  })
+
+  try {
+    const env = createWorkerEnv({ STORAGE_SYNC_SECRET: 'wrong-storage-sync-secret' })
+    const req = new Request('https://worker.example/galerii/g1/originals/wrong-secret.jpg', {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ownerToken',
+        'Content-Type': 'image/jpeg',
+      },
+      body: new Uint8Array([9, 8, 7]),
+    })
+
+    const res = await worker.fetch(req, env)
+    assert.equal(res.status, 500)
+    assert.match(await res.text(), /Storage sync failed/)
+    assert.equal(b2Store.has('galerii/g1/originals/wrong-secret.jpg'), false)
   } finally {
     globalThis.fetch = originalFetch
   }

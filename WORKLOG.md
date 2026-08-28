@@ -539,6 +539,16 @@
 - `f06b368` — scroll continuu între foldere în galeria clientului.
 - `61a8e70`, `7ac7506`, `ecb83d1` — încărcare foto și acțiuni favorite/download rafinate.
 
+### 2026-08-29 — Securizare sincronizare cotă de stocare (local, nepublicat)
+
+- Auditul a identificat că `updateStorageUsed` accepta tokenul Firebase al utilizatorului împreună cu un `deltaBytes` controlat de client, permițând manipularea cotei de stocare.
+- În `functions/index.js`, endpointul validează acum `X-Worker-Secret` prin comparație constant-time și folosește secretul Firebase `STORAGE_SYNC_SECRET`; tokenurile utilizatorilor nu mai autorizează actualizarea cotei.
+- În `worker/r2-worker.js`, sincronizarea stocării folosește secretul server-to-server și eșuează închis dacă secretul sau proiectul Firebase lipsesc.
+- Adăugate teste pentru secret absent și secret respins; în ambele cazuri obiectul încărcat este eliminat pentru a evita fișiere necontabilizate.
+- Actualizat `docs/worker-deploy.md` cu cerința configurării aceluiași secret în Firebase și Cloudflare, fără salvarea lui în Git.
+- Verificări locale reușite: `npm run test` 64/64, `npm run build` reușit, `npm run lint` fără erori și cu 7 avertismente existente.
+- Schimbarea nu este încă publicată; deploy-ul necesită configurarea secretului și o lansare coordonată Worker + Function.
+
 ### 2026-08-09–10 — Foldere, planuri Admin și Analytics
 
 - `09d859b` — override-ul de plan din Admin este respectat în fluxul galeriei.

@@ -40,6 +40,7 @@ const B2_APPLICATION_KEY = defineSecret('B2_APPLICATION_KEY')
 const B2_BUCKET_NAME = defineSecret('B2_BUCKET_NAME')
 const GALLERY_VERIFY_SECRET = defineSecret('GALLERY_VERIFY_SECRET')
 const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY')
+const STORAGE_SYNC_SECRET = defineSecret('STORAGE_SYNC_SECRET')
 
 const MINA_EMAIL_FROM = 'Mina <hello@cloudbymina.com>'
 const MINA_DASHBOARD_URL = 'https://cloudbymina.com/dashboard'
@@ -2811,7 +2812,7 @@ exports.sendGalleryLink = onCall(
 
 exports.updateStorageUsed = functionsV1
   .region('us-central1')
-  .runWith({ maxInstances: 40 })
+  .runWith({ maxInstances: 40, secrets: ['STORAGE_SYNC_SECRET'] })
   .https.onRequest(async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ error: 'Method Not Allowed' })
@@ -2821,7 +2822,17 @@ exports.updateStorageUsed = functionsV1
     let uid = ''
 
     try {
-      const authenticatedUid = await verifyRequestAuth(req)
+      const configuredSecret = String(process.env.STORAGE_SYNC_SECRET || '').trim()
+      const providedSecret = String(req.headers['x-worker-secret'] || '').trim()
+      if (
+        !configuredSecret
+        || !providedSecret
+        || !constantTimeSecretEquals(providedSecret, configuredSecret)
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
       const payload = parseJsonRequestBody(req)
       uid = String(payload?.uid || '').trim()
       const deltaBytes = Math.trunc(Number(payload?.deltaBytes || 0))
@@ -2829,12 +2840,9 @@ exports.updateStorageUsed = functionsV1
         res.status(400).json({ error: 'uid invalid.' })
         return
       }
-      if (!Number.isFinite(deltaBytes) || deltaBytes === 0) {
+      const maxAbsoluteDelta = 5 * 1024 * 1024 * 1024 * 1024
+      if (!Number.isFinite(deltaBytes) || deltaBytes === 0 || Math.abs(deltaBytes) > maxAbsoluteDelta) {
         res.status(400).json({ error: 'deltaBytes invalid.' })
-        return
-      }
-      if (authenticatedUid !== uid) {
-        res.status(403).json({ error: 'Forbidden' })
         return
       }
 

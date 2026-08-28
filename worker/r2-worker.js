@@ -863,12 +863,12 @@ async function resolveUserPlan({ uid, idToken, env }) {
   return 'Free'
 }
 
-async function syncStorageUsedDelta({ uid, deltaBytes, idToken, env }) {
+async function syncStorageUsedDelta({ uid, deltaBytes, env }) {
   const normalizedUid = String(uid || '').trim()
   const delta = Math.trunc(Number(deltaBytes || 0))
   if (!normalizedUid || !Number.isFinite(delta) || delta === 0) return { ok: true, skipped: true }
-  const normalizedIdToken = String(idToken || '').trim()
-  if (!normalizedIdToken || !env?.FIREBASE_PROJECT_ID) {
+  const storageSyncSecret = String(env?.STORAGE_SYNC_SECRET || '').trim()
+  if (!storageSyncSecret || !env?.FIREBASE_PROJECT_ID) {
     throw new Error('Storage sync misconfiguration')
   }
 
@@ -880,8 +880,7 @@ async function syncStorageUsedDelta({ uid, deltaBytes, idToken, env }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${normalizedIdToken}`,
-        'X-Firebase-Auth': normalizedIdToken,
+        'X-Worker-Secret': storageSyncSecret,
       },
       body: JSON.stringify({
         uid: normalizedUid,
@@ -1223,7 +1222,6 @@ export default {
           await syncStorageUsedDelta({
             uid: authContext.uid,
             deltaBytes: meta.contentLength,
-            idToken: authContext.idToken,
             env,
           })
         } catch (syncError) {
@@ -1314,7 +1312,6 @@ export default {
             await syncStorageUsedDelta({
               uid: authContext.uid,
               deltaBytes: uploadBytes,
-              idToken: authContext.idToken,
               env,
             })
           } catch (syncError) {
@@ -1347,7 +1344,6 @@ export default {
             await syncStorageUsedDelta({
               uid: authContext.uid,
               deltaBytes: -deletedBytes,
-              idToken: authContext.idToken,
               env,
             })
             applyQuotaCacheDelta(authContext.uid, -deletedBytes)
@@ -1368,7 +1364,6 @@ export default {
           await syncStorageUsedDelta({
             uid: authContext.uid,
             deltaBytes: -existingMeta.contentLength,
-            idToken: authContext.idToken,
             env,
           })
           applyQuotaCacheDelta(authContext.uid, -existingMeta.contentLength)
