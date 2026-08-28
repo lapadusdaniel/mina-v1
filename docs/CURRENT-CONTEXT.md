@@ -45,11 +45,13 @@ Ultima verificare pentru schimbarea fullscreen: 62 teste și build reușite, apo
 
 ## Securitate — audit 29 august 2026
 
-- Remedierea prioritară pentru sincronizarea cotei de stocare este implementată local, dar nu este încă publicată.
+- Remedierea prioritară pentru sincronizarea cotei de stocare este publicată și verificată live.
 - `updateStorageUsed` nu mai acceptă tokenul Firebase al utilizatorului; endpointul cere un secret intern comun Firebase Functions / Cloudflare Worker.
 - Worker-ul oprește operația și elimină obiectul încărcat dacă sincronizarea cotei eșuează, inclusiv când secretul lipsește sau este respins.
 - Verificări locale reușite: 64/64 teste, build reușit și lint fără erori (7 avertismente React Hooks deja existente).
-- Pentru publicare trebuie configurat `STORAGE_SYNC_SECRET` în Firebase Secret Manager și în Cloudflare Worker, apoi făcut deploy coordonat al Worker-ului și funcției `updateStorageUsed`.
+- `STORAGE_SYNC_SECRET` este configurat în Firebase Secret Manager și în Cloudflare Worker, fără a fi salvat în Git.
+- Deploy-ul coordonat a reușit pentru funcția `updateStorageUsed` și Worker-ul Cloudflare, versiunea finală `14bfc3e3-f659-4754-8457-ad15032fe869`.
+- Verificare live: apelul direct fără secret primește `403 Forbidden`, iar `npm run qa:worker` a raportat `QA Worker E2E PASSED`.
 - Următoarele teme rămase din audit: protecția reală a fișierelor galeriilor cu parolă, rate limiting pentru verificarea parolei și protecție anti-spam pentru selecții/review-uri publice.
 
 ## Infrastructură confirmată

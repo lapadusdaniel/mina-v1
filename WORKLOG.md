@@ -539,7 +539,7 @@
 - `f06b368` — scroll continuu între foldere în galeria clientului.
 - `61a8e70`, `7ac7506`, `ecb83d1` — încărcare foto și acțiuni favorite/download rafinate.
 
-### 2026-08-29 — Securizare sincronizare cotă de stocare (local, nepublicat)
+### 2026-08-29 — Securizare sincronizare cotă de stocare
 
 - Auditul a identificat că `updateStorageUsed` accepta tokenul Firebase al utilizatorului împreună cu un `deltaBytes` controlat de client, permițând manipularea cotei de stocare.
 - În `functions/index.js`, endpointul validează acum `X-Worker-Secret` prin comparație constant-time și folosește secretul Firebase `STORAGE_SYNC_SECRET`; tokenurile utilizatorilor nu mai autorizează actualizarea cotei.
@@ -547,7 +547,10 @@
 - Adăugate teste pentru secret absent și secret respins; în ambele cazuri obiectul încărcat este eliminat pentru a evita fișiere necontabilizate.
 - Actualizat `docs/worker-deploy.md` cu cerința configurării aceluiași secret în Firebase și Cloudflare, fără salvarea lui în Git.
 - Verificări locale reușite: `npm run test` 64/64, `npm run build` reușit, `npm run lint` fără erori și cu 7 avertismente existente.
-- Schimbarea nu este încă publicată; deploy-ul necesită configurarea secretului și o lansare coordonată Worker + Function.
+- Configurat același `STORAGE_SYNC_SECRET` în Firebase Secret Manager și în Cloudflare Worker, fără afișarea sau salvarea valorii în proiect.
+- Efectuat rollout fără întrerupere: Worker de tranziție, funcția Firebase `updateStorageUsed`, apoi Worker-ul final fără transmiterea tokenului utilizatorului.
+- Deploy Firebase reușit și Worker final publicat cu versiunea `14bfc3e3-f659-4754-8457-ad15032fe869`.
+- Verificare live reușită: endpointul fără secret răspunde `403 Forbidden`, iar `npm run qa:worker` raportează `QA Worker E2E PASSED`.
 
 ### 2026-08-09–10 — Foldere, planuri Admin și Analytics
 
