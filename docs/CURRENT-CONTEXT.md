@@ -52,7 +52,11 @@ Ultima verificare pentru schimbarea fullscreen: 62 teste și build reușite, apo
 - `STORAGE_SYNC_SECRET` este configurat în Firebase Secret Manager și în Cloudflare Worker, fără a fi salvat în Git.
 - Deploy-ul coordonat a reușit pentru funcția `updateStorageUsed` și Worker-ul Cloudflare, versiunea finală `14bfc3e3-f659-4754-8457-ad15032fe869`.
 - Verificare live: apelul direct fără secret primește `403 Forbidden`, iar `npm run qa:worker` a raportat `QA Worker E2E PASSED`.
-- Următoarele teme rămase din audit: protecția reală a fișierelor galeriilor cu parolă, rate limiting pentru verificarea parolei și protecție anti-spam pentru selecții/review-uri publice.
+- Protecția media pentru galeriile cu parolă este implementată local, dar nu este încă publicată: Worker-ul cere tokenul de sesiune emis după parola corectă pentru listă, thumbnails, medium și originale.
+- Tokenul galeriei este transmis prin headerul `X-Gallery-Unlock`, nu în URL, iar răspunsurile deblocate folosesc cache privat.
+- Verificarea parolei este limitată la 10 încercări pe galerie și IP într-o fereastră de 15 minute; endpointul intern Worker–Firebase cere și `STORAGE_SYNC_SECRET`.
+- Verificări locale pentru această etapă: 66/66 teste, build reușit și lint fără erori (7 avertismente React Hooks deja existente).
+- Următoarea temă rămasă din audit după publicarea acestei etape: protecție anti-spam pentru selecții și review-uri publice.
 
 ## Infrastructură confirmată
 

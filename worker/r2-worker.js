@@ -26,6 +26,7 @@ const RATE_LIMIT_MAX_READ = 600
 const RATE_LIMIT_MAX_WRITE = 180
 const rateLimitBuckets = new Map()
 const galleryAccessCache = new Map()
+const galleryVerificationCache = new Map()
 const GALLERY_ACCESS_CACHE_TTL_MS = 10 * 1000
 const quotaCache = new Map()
 const QUOTA_CACHE_TTL_MS = 15 * 1000
@@ -411,7 +412,7 @@ function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, PUT, DELETE, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Gallery-Unlock',
   }
 }
 
@@ -663,6 +664,16 @@ function firestoreDocToPlain(doc) {
   return plain
 }
 
+function firestoreNestedBoolField(data, path = [], fallback = false) {
+  const plain = firestoreDocToPlain(data)
+  let current = plain
+  for (const segment of path) {
+    if (!current || typeof current !== 'object') return fallback
+    current = current[segment]
+  }
+  return typeof current === 'boolean' ? current : fallback
+}
+
 function parseSubscriptionPriceId(docData) {
   if (!docData || typeof docData !== 'object') return ''
   const items = docData?.items?.data ?? docData?.items
@@ -764,6 +775,10 @@ function parseIsoDate(value) {
 }
 
 function normalizeShareToken(token) { return String(token || '').trim() }
+function normalizeGalleryUnlockToken(token) {
+  const normalized = String(token || '').trim()
+  return normalized.length <= 512 ? normalized : ''
+}
 function normalizeShareTtlHours(rawTtl) {
   const parsed = Number(rawTtl)
   if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_SHARE_TTL_HOURS
@@ -981,13 +996,54 @@ async function getGalleryPublicAccessConfig({ galleryId, env }) {
   }
   const tokenHash = firestoreStringField(docData, 'publicShareTokenHash')
   const shareRequiredField = firestoreBoolField(docData, 'publicShareRequired', false)
+  const passwordProtected = firestoreNestedBoolField(
+    docData,
+    ['settings', 'privacy', 'passwordProtected'],
+    false
+  )
   const expiresAt = parseIsoDate(firestoreDateField(docData, 'publicShareExpiresAt'))
-  const value = { shareRequired: shareRequiredField || !!tokenHash, tokenHash, expiresAt }
+  const value = {
+    shareRequired: shareRequiredField || !!tokenHash,
+    tokenHash,
+    expiresAt,
+    passwordProtected,
+  }
   galleryAccessCache.set(galleryId, { ts: now, value })
   return value
 }
 
-async function assertPublicGalleryAccess(galleryId, shareToken, env) {
+async function verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockToken, env }) {
+  const workerSecret = String(env?.STORAGE_SYNC_SECRET || '').trim()
+  if (!galleryId || !workerSecret || !env?.FIREBASE_PROJECT_ID) return false
+  const normalizedShareToken = normalizeShareToken(shareToken)
+  const normalizedUnlockToken = normalizeGalleryUnlockToken(unlockToken)
+  const cacheKey = await sha256Hex(
+    `${galleryId}\n${normalizedShareToken}\n${normalizedUnlockToken}`
+  )
+  const cached = galleryVerificationCache.get(cacheKey)
+  if (cached && Date.now() - cached.ts < GALLERY_ACCESS_CACHE_TTL_MS) {
+    return cached.allowed === true
+  }
+
+  const endpoint = `https://us-central1-${env.FIREBASE_PROJECT_ID}.cloudfunctions.net/verifyGalleryShareAccess`
+  const verification = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Worker-Secret': workerSecret,
+    },
+    body: JSON.stringify({
+      galleryId,
+      shareToken: normalizedShareToken,
+      unlockToken: normalizedUnlockToken,
+    }),
+  }).catch(() => null)
+  const allowed = verification?.ok === true
+  galleryVerificationCache.set(cacheKey, { ts: Date.now(), allowed })
+  return allowed
+}
+
+async function assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env) {
   if (!galleryId) return { ok: false, status: 403, message: 'Forbidden' }
   let config
   try {
@@ -995,15 +1051,8 @@ async function assertPublicGalleryAccess(galleryId, shareToken, env) {
   } catch (err) {
     // Protected gallery documents are intentionally hidden by Firestore rules.
     // Verify their share token through an Admin-backed function instead.
-    const incomingToken = normalizeShareToken(shareToken)
-    if (incomingToken && env?.FIREBASE_PROJECT_ID) {
-      const endpoint = `https://us-central1-${env.FIREBASE_PROJECT_ID}.cloudfunctions.net/verifyGalleryShareAccess`
-      const verification = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ galleryId, shareToken: incomingToken }),
-      }).catch(() => null)
-      if (verification?.ok) return { ok: true }
+    if (await verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockToken, env })) {
+      return { ok: true }
     }
     // Fail-closed: an invalid token or upstream error always denies access.
     console.error(`[assertPublicGalleryAccess] Firestore error for gallery ${galleryId}:`, err?.message || err)
@@ -1013,12 +1062,24 @@ async function assertPublicGalleryAccess(galleryId, shareToken, env) {
   if (config.notFound) return { ok: false, status: 403, message: 'Gallery not found' }
   if (config.inactive) return { ok: false, status: 403, message: 'Gallery is not active' }
   if (config.expired) return { ok: false, status: 403, message: 'Gallery has expired' }
-  if (!config.shareRequired) return { ok: true }
-  if (config.expiresAt && config.expiresAt.getTime() < Date.now()) return { ok: false, status: 403, message: 'Share link expired' }
   const incomingToken = normalizeShareToken(shareToken)
-  if (!incomingToken) return { ok: false, status: 403, message: 'Share token required' }
-  const incomingHash = await sha256Hex(incomingToken)
-  if (!timingSafeEqual(incomingHash, config.tokenHash)) return { ok: false, status: 403, message: 'Invalid share token' }
+  if (config.shareRequired) {
+    if (config.expiresAt && config.expiresAt.getTime() < Date.now()) return { ok: false, status: 403, message: 'Share link expired' }
+    if (!incomingToken) return { ok: false, status: 403, message: 'Share token required' }
+    const incomingHash = await sha256Hex(incomingToken)
+    if (!timingSafeEqual(incomingHash, config.tokenHash)) return { ok: false, status: 403, message: 'Invalid share token' }
+  }
+  if (config.passwordProtected) {
+    const incomingUnlockToken = normalizeGalleryUnlockToken(unlockToken)
+    if (!incomingUnlockToken) return { ok: false, status: 403, message: 'Gallery password required' }
+    const verified = await verifyGalleryAccessViaFunction({
+      galleryId,
+      shareToken: incomingToken,
+      unlockToken: incomingUnlockToken,
+      env,
+    })
+    if (!verified) return { ok: false, status: 403, message: 'Invalid gallery unlock token' }
+  }
   return { ok: true }
 }
 
@@ -1064,8 +1125,8 @@ async function getOptionalAuthContext(request, env) {
   return { uid: identity.uid, emailVerified: identity.emailVerified, idToken }
 }
 
-async function assertPublicGalleryAccessOrOwner({ galleryId, shareToken, request, env }) {
-  const publicAccess = await assertPublicGalleryAccess(galleryId, shareToken, env)
+async function assertPublicGalleryAccessOrOwner({ galleryId, shareToken, unlockToken, request, env }) {
+  const publicAccess = await assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env)
   if (publicAccess.ok) return publicAccess
   const authContext = await getOptionalAuthContext(request, env)
   if (!authContext?.uid) return publicAccess
@@ -1126,8 +1187,8 @@ function galleryIdFromPublicPrefix(prefixInfo) {
   return ''
 }
 
-function publicAssetCacheControl(shareToken = '') {
-  return shareToken ? 'private, max-age=86400' : 'public, max-age=31536000, immutable'
+function publicAssetCacheControl(shareToken = '', unlockToken = '') {
+  return shareToken || unlockToken ? 'private, max-age=86400' : 'public, max-age=31536000, immutable'
 }
 
 // ── EXPORT ────────────────────────────────────────────────────────────────────
@@ -1160,6 +1221,9 @@ export default {
 
     const url = new URL(request.url)
     const shareToken = normalizeShareToken(url.searchParams.get('st') || '')
+    const unlockToken = normalizeGalleryUnlockToken(
+      request.headers.get('X-Gallery-Unlock') || ''
+    )
     const key = normalizePath(decodeURIComponent(url.pathname.slice(1) || ''))
     const prefixParam = url.searchParams.get('prefix')
     const prefix = prefixParam ? normalizePath(decodeURIComponent(prefixParam)) : null
@@ -1258,7 +1322,7 @@ export default {
           if (!canPublicListPrefix(prefixInfo)) return text('Forbidden', 403)
           const galleryId = galleryIdFromPublicPrefix(prefixInfo)
           if (galleryId) {
-            const access = await assertPublicGalleryAccessOrOwner({ galleryId, shareToken, request, env })
+            const access = await assertPublicGalleryAccessOrOwner({ galleryId, shareToken, unlockToken, request, env })
             if (!access.ok) return text(access.message, access.status)
           }
           const result = await b2List(prefixInfo.prefix, env)
@@ -1271,12 +1335,12 @@ export default {
         if (!canPublicReadKey(pathInfo)) return text('Forbidden', 403)
         const galleryId = galleryIdFromPublicPath(pathInfo)
         if (galleryId) {
-          const access = await assertPublicGalleryAccessOrOwner({ galleryId, shareToken, request, env })
+          const access = await assertPublicGalleryAccessOrOwner({ galleryId, shareToken, unlockToken, request, env })
           if (!access.ok) return text(access.message, access.status)
         }
         const object = await b2Get(pathInfo.key, env)
         if (!object) return text('Not Found', 404)
-        const cacheControl = publicAssetCacheControl(shareToken)
+        const cacheControl = publicAssetCacheControl(shareToken, unlockToken)
         return new Response(object.body, {
           status: 200,
           headers: {

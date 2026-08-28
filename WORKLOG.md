@@ -552,6 +552,18 @@
 - Deploy Firebase reușit și Worker final publicat cu versiunea `14bfc3e3-f659-4754-8457-ad15032fe869`.
 - Verificare live reușită: endpointul fără secret răspunde `403 Forbidden`, iar `npm run qa:worker` raportează `QA Worker E2E PASSED`.
 
+### 2026-08-29 — Protecție media pentru galeriile cu parolă (local, nepublicat)
+
+- Corectat bypass-ul prin care linkul galeriei putea accesa fișierele media chiar dacă interfața cerea parolă.
+- Worker-ul cere acum tokenul HMAC de 24 de ore emis de `verifyGalleryPassword` pentru listarea și citirea fișierelor unei galerii cu `passwordProtected: true`.
+- Frontendul transmite automat tokenul păstrat în `sessionStorage` prin headerul `X-Gallery-Unlock`; tokenul nu este inclus în URL.
+- `verifyGalleryShareAccess` verifică împreună starea galeriei, share-tokenul când este necesar și tokenul de deblocare; endpointul acceptă numai apeluri Worker autentificate cu `STORAGE_SYNC_SECRET`.
+- Adăugat rate limiting pentru parolă: maximum 10 încercări pe galerie și IP în 15 minute, cu mesaj dedicat în galeria clientului.
+- Imaginile accesate cu token de parolă primesc cache privat, iar lipsa secretului intern eșuează închis.
+- Adăugate teste pentru listă și fișier individual fără token, cu token greșit, cu token valid, secret intern lipsă și cache privat.
+- Verificări locale reușite: 66/66 teste, build reușit și lint fără erori (7 avertismente existente).
+- Etapa nu este încă publicată; rollout-ul trebuie făcut coordonat pentru Function, Hosting și Worker.
+
 ### 2026-08-09–10 — Foldere, planuri Admin și Analytics
 
 - `09d859b` — override-ul de plan din Admin este respectat în fluxul galeriei.

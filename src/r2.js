@@ -1,6 +1,7 @@
 import { auth } from './firebase'
 
 const WORKER_URL = import.meta.env.VITE_R2_WORKER_URL
+const GALLERY_UNLOCK_STORAGE_KEY_PREFIX = 'mina_gallery_unlock_'
 
 function baseWorkerUrl() {
   if (!WORKER_URL) throw new Error('VITE_R2_WORKER_URL este obligatoriu')
@@ -15,6 +16,29 @@ function readShareTokenFromLocation() {
   } catch (_) {
     return ''
   }
+}
+
+function galleryIdFromResourcePath(resourcePath = '') {
+  const match = String(resourcePath || '').match(/^galerii\/([^/]+)\//i)
+  return match?.[1] ? String(match[1]).trim() : ''
+}
+
+function readGalleryUnlockToken(resourcePath = '') {
+  if (typeof window === 'undefined') return ''
+  const galleryId = galleryIdFromResourcePath(resourcePath)
+  if (!galleryId) return ''
+  try {
+    return String(
+      window.sessionStorage.getItem(`${GALLERY_UNLOCK_STORAGE_KEY_PREFIX}${galleryId}`) || ''
+    ).trim()
+  } catch (_) {
+    return ''
+  }
+}
+
+function galleryUnlockHeaders(resourcePath = '') {
+  const unlockToken = readGalleryUnlockToken(resourcePath)
+  return unlockToken ? { 'X-Gallery-Unlock': unlockToken } : {}
 }
 
 async function readCurrentIdToken(forceRefresh = false) {
@@ -34,17 +58,20 @@ function authHeadersFromToken(idToken = '') {
 
 function objectUrl(path, accessToken = '') {
   const token = accessToken || readShareTokenFromLocation()
-  const query = token ? `?st=${encodeURIComponent(token)}` : ''
+  const query = new URLSearchParams()
+  if (token) query.set('st', token)
+  const queryString = query.toString()
   // Encode each path segment individually — slashes remain as path separators,
   // only characters within segments (spaces, special chars) get percent-encoded.
   const encodedPath = String(path || '').split('/').map(encodeURIComponent).join('/')
-  return `${baseWorkerUrl()}${encodedPath}${query}`
+  return `${baseWorkerUrl()}${encodedPath}${queryString ? `?${queryString}` : ''}`
 }
 
 function listUrl(prefix, accessToken = '') {
   const token = accessToken || readShareTokenFromLocation()
-  const tokenPart = token ? `&st=${encodeURIComponent(token)}` : ''
-  return `${baseWorkerUrl()}?prefix=${encodeURIComponent(prefix)}${tokenPart}`
+  const query = new URLSearchParams({ prefix })
+  if (token) query.set('st', token)
+  return `${baseWorkerUrl()}?${query.toString()}`
 }
 
 function shareTokenApiUrl(galleryId, ttlHours = 720) {
@@ -121,7 +148,10 @@ export const listPoze = async (galerieId, _ownerUid = '') => {
   const performList = async (shareToken = '', idToken = '') => {
     return fetch(listUrl(prefix, shareToken), {
       method: 'GET',
-      headers: authHeadersFromToken(idToken),
+      headers: {
+        ...authHeadersFromToken(idToken),
+        ...galleryUnlockHeaders(prefix),
+      },
     })
   }
 
@@ -184,7 +214,10 @@ async function fetchBlobFromWorker(path, errorLabel, accessToken = '', options =
   const performRead = async (token = '', idToken = '') => {
     return fetch(objectUrl(path, token), {
       method: 'GET',
-      headers: authHeadersFromToken(idToken),
+      headers: {
+        ...authHeadersFromToken(idToken),
+        ...galleryUnlockHeaders(path),
+      },
       signal: options.signal,
     })
   }

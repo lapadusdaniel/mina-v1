@@ -1577,6 +1577,8 @@ async function handleChargeDisputeCreated(event) {
 
 const crypto = require('crypto')
 const GALLERY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
+const GALLERY_PASSWORD_RATE_WINDOW_MS = 15 * 60 * 1000
+const GALLERY_PASSWORD_MAX_ATTEMPTS = 10
 
 function normalizeGalleryId(value) {
   const galleryId = String(value || '').trim()
@@ -2009,6 +2011,55 @@ function verifyGalleryUnlockTokenInternal(galleryId, token, secret) {
   }
 }
 
+function getGalleryPasswordRateLimitRef(request, galleryId) {
+  const rawRequest = request.rawRequest
+  const forwardedFor = String(rawRequest?.headers?.['x-forwarded-for'] || '').split(',')[0].trim()
+  const ip = String(rawRequest?.ip || forwardedFor || 'unknown').trim()
+  const key = crypto
+    .createHash('sha256')
+    .update(`${process.env.GCLOUD_PROJECT || 'mina'}:${galleryId}:${ip}`)
+    .digest('hex')
+  return db.collection('galleryPasswordRateLimits').doc(key)
+}
+
+async function enforceGalleryPasswordRateLimit(request, galleryId) {
+  const rateRef = getGalleryPasswordRateLimitRef(request, galleryId)
+  const now = admin.firestore.Timestamp.now()
+  const nowMs = now.toMillis()
+
+  await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(rateRef)
+    const data = snap.exists ? (snap.data() || {}) : {}
+    const windowStartedMs = typeof data.windowStartedAt?.toMillis === 'function'
+      ? data.windowStartedAt.toMillis()
+      : 0
+    const inCurrentWindow = windowStartedMs > 0
+      && (nowMs - windowStartedMs) < GALLERY_PASSWORD_RATE_WINDOW_MS
+    const attempts = inCurrentWindow ? Math.max(0, Number(data.attempts || 0)) : 0
+
+    if (attempts >= GALLERY_PASSWORD_MAX_ATTEMPTS) {
+      throw new HttpsError(
+        'resource-exhausted',
+        'Prea multe încercări. Încearcă din nou peste 15 minute.'
+      )
+    }
+
+    transaction.set(rateRef, {
+      galleryId,
+      attempts: attempts + 1,
+      windowStartedAt: inCurrentWindow
+        ? data.windowStartedAt
+        : now,
+      lastAttemptAt: now,
+      expiresAt: admin.firestore.Timestamp.fromMillis(
+        nowMs + GALLERY_PASSWORD_RATE_WINDOW_MS + 60 * 60 * 1000
+      ),
+    }, { merge: true })
+  })
+
+  return rateRef
+}
+
 /**
  * Verifies gallery password server-side.
  * Reads passwordHash from gallerySecrets/{galleryId} (private collection).
@@ -2030,9 +2081,13 @@ exports.verifyGalleryPassword = onCall(
     if (!password) {
       throw new HttpsError('invalid-argument', 'Parola este obligatorie.')
     }
+    if (password.length > 120) {
+      throw new HttpsError('invalid-argument', 'Parola este prea lungă.')
+    }
 
+    const rateRef = await enforceGalleryPasswordRateLimit(request, galleryId)
     const storedHash = await getGalleryPasswordHash(galleryId)
-    if (!storedHash) {
+    if (!/^[a-f0-9]{64}$/.test(storedHash)) {
       throw new HttpsError('permission-denied', 'Parolă incorectă.')
     }
 
@@ -2046,6 +2101,7 @@ exports.verifyGalleryPassword = onCall(
     }
 
     const token = buildGalleryUnlockToken(galleryId, GALLERY_VERIFY_SECRET.value())
+    await rateRef.delete().catch(() => {})
     return { token }
   }
 )
@@ -2882,7 +2938,10 @@ exports.updateStorageUsed = functionsV1
 
 exports.verifyGalleryShareAccess = functionsV1
   .region('us-central1')
-  .runWith({ maxInstances: 40 })
+  .runWith({
+    maxInstances: 40,
+    secrets: ['GALLERY_VERIFY_SECRET', 'STORAGE_SYNC_SECRET'],
+  })
   .https.onRequest(async (req, res) => {
     res.set('Cache-Control', 'no-store')
     if (req.method !== 'POST') {
@@ -2891,10 +2950,26 @@ exports.verifyGalleryShareAccess = functionsV1
     }
 
     try {
+      const configuredWorkerSecret = String(process.env.STORAGE_SYNC_SECRET || '').trim()
+      const providedWorkerSecret = String(req.headers['x-worker-secret'] || '').trim()
+      if (
+        !configuredWorkerSecret
+        || !providedWorkerSecret
+        || !constantTimeSecretEquals(providedWorkerSecret, configuredWorkerSecret)
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
       const payload = parseJsonRequestBody(req)
       const galleryId = normalizeGalleryId(payload?.galleryId)
       const shareToken = String(payload?.shareToken || '').trim()
-      if (!galleryId || !shareToken || shareToken.length > 256) {
+      const unlockToken = String(payload?.unlockToken || '').trim()
+      if (
+        !galleryId
+        || shareToken.length > 256
+        || unlockToken.length > 512
+      ) {
         res.status(403).json({ error: 'Forbidden' })
         return
       }
@@ -2916,14 +2991,29 @@ exports.verifyGalleryShareAccess = functionsV1
         ? shareExpiry.toMillis()
         : Date.parse(String(shareExpiry || ''))
       const expectedHash = String(galleryData.publicShareTokenHash || '').trim().toLowerCase()
-      const incomingHash = crypto.createHash('sha256').update(shareToken).digest('hex')
+      const shareRequired = galleryData.publicShareRequired === true || !!expectedHash
+      const incomingHash = shareToken
+        ? crypto.createHash('sha256').update(shareToken).digest('hex')
+        : ''
+      const passwordProtected = galleryData.settings?.privacy?.passwordProtected === true
+      const galleryVerifySecret = String(process.env.GALLERY_VERIFY_SECRET || '').trim()
+      const shareAllowed = !shareRequired || (
+        !!shareToken
+        && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
+        && constantTimeSecretEquals(incomingHash, expectedHash)
+      )
+      const passwordAllowed = !passwordProtected || (
+        !!galleryVerifySecret
+        && !!unlockToken
+        && verifyGalleryUnlockTokenInternal(galleryId, unlockToken, galleryVerifySecret)
+      )
 
       const allowed = status !== 'trash'
         && status !== 'archived'
         && galleryData.statusActiv !== false
         && (!Number.isFinite(galleryExpiryMs) || galleryExpiryMs >= Date.now())
-        && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
-        && constantTimeSecretEquals(incomingHash, expectedHash)
+        && shareAllowed
+        && passwordAllowed
 
       if (!allowed) {
         res.status(403).json({ error: 'Forbidden' })

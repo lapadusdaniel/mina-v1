@@ -1774,7 +1774,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setLoading(true);
       await loadGalleryPhotos(galerie);
     } catch (err) {
-      const msg = err?.code === 'functions/permission-denied' ? 'Parolă incorectă.' : 'Nu am putut verifica parola. Încearcă din nou.';
+      const msg = err?.code === 'functions/permission-denied'
+        ? 'Parolă incorectă.'
+        : (err?.code === 'functions/resource-exhausted'
+            ? 'Prea multe încercări. Încearcă din nou peste 15 minute.'
+            : 'Nu am putut verifica parola. Încearcă din nou.');
       setPrivacyError(msg);
     } finally {
       setLoading(false);
