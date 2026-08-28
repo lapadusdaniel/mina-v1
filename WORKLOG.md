@@ -552,7 +552,7 @@
 - Deploy Firebase reușit și Worker final publicat cu versiunea `14bfc3e3-f659-4754-8457-ad15032fe869`.
 - Verificare live reușită: endpointul fără secret răspunde `403 Forbidden`, iar `npm run qa:worker` raportează `QA Worker E2E PASSED`.
 
-### 2026-08-29 — Protecție media pentru galeriile cu parolă (local, nepublicat)
+### 2026-08-29 — Protecție media pentru galeriile cu parolă
 
 - Corectat bypass-ul prin care linkul galeriei putea accesa fișierele media chiar dacă interfața cerea parolă.
 - Worker-ul cere acum tokenul HMAC de 24 de ore emis de `verifyGalleryPassword` pentru listarea și citirea fișierelor unei galerii cu `passwordProtected: true`.
@@ -562,7 +562,11 @@
 - Imaginile accesate cu token de parolă primesc cache privat, iar lipsa secretului intern eșuează închis.
 - Adăugate teste pentru listă și fișier individual fără token, cu token greșit, cu token valid, secret intern lipsă și cache privat.
 - Verificări locale reușite: 66/66 teste, build reușit și lint fără erori (7 avertismente existente).
-- Etapa nu este încă publicată; rollout-ul trebuie făcut coordonat pentru Function, Hosting și Worker.
+- Extins `scripts/qa-worker-e2e.mjs` cu o galerie temporară protejată: share-tokenul singur și tokenul greșit trebuie să primească `403`, iar parola corectă trebuie să permită lista și fișierul; datele QA sunt șterse automat.
+- Primul QA live a identificat că `trim()` modifica valoarea existentă a secretului HMAC față de funcția emitentă; corectat prin folosirea byte-cu-byte a valorii secrete.
+- Mutată verificarea media activă într-un endpoint Firebase generația 2, `verifyGalleryMediaAccess`, cu acces explicit la `GALLERY_VERIFY_SECRET` și `STORAGE_SYNC_SECRET`; endpointul generația 1 a fost păstrat și corectat pentru compatibilitate.
+- Publicate Hosting, Functions și Worker-ul Cloudflare versiunea `c5f09b2d-d867-4ab6-a8e6-9b20b8541205`.
+- Verificare live finală reușită: `QA Worker E2E PASSED` pentru galerie cu parolă, inclusiv refuz fără parolă și cu token greșit, acces după parola corectă și cleanup.
 
 ### 2026-08-09–10 — Foldere, planuri Admin și Analytics
 

@@ -121,7 +121,7 @@ function createFirebaseFetchStub({
       })
     }
 
-    if (u.includes('cloudfunctions.net/verifyGalleryShareAccess') && method === 'POST') {
+    if (u.includes('cloudfunctions.net/verifyGalleryMediaAccess') && method === 'POST') {
       const requestHeaders = new Headers(options.headers || {})
       const providedSecret = requestHeaders.get('X-Worker-Secret') || ''
       if (!providedSecret || providedSecret !== storageSyncSecret) {

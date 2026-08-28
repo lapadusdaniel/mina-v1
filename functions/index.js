@@ -2996,7 +2996,7 @@ exports.verifyGalleryShareAccess = functionsV1
         ? crypto.createHash('sha256').update(shareToken).digest('hex')
         : ''
       const passwordProtected = galleryData.settings?.privacy?.passwordProtected === true
-      const galleryVerifySecret = String(process.env.GALLERY_VERIFY_SECRET || '').trim()
+      const galleryVerifySecret = String(process.env.GALLERY_VERIFY_SECRET || '')
       const shareAllowed = !shareRequired || (
         !!shareToken
         && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
@@ -3028,6 +3028,108 @@ exports.verifyGalleryShareAccess = functionsV1
       res.status(500).json({ error: 'Verification failed' })
     }
   })
+
+exports.verifyGalleryMediaAccess = onRequest(
+  {
+    region: 'us-central1',
+    maxInstances: 40,
+    secrets: [GALLERY_VERIFY_SECRET, STORAGE_SYNC_SECRET],
+  },
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Method Not Allowed' })
+      return
+    }
+
+    try {
+      const configuredWorkerSecret = String(STORAGE_SYNC_SECRET.value() || '').trim()
+      const providedWorkerSecret = String(req.headers['x-worker-secret'] || '').trim()
+      if (
+        !configuredWorkerSecret
+        || !providedWorkerSecret
+        || !constantTimeSecretEquals(providedWorkerSecret, configuredWorkerSecret)
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      const payload = parseJsonRequestBody(req)
+      const galleryId = normalizeGalleryId(payload?.galleryId)
+      const shareToken = String(payload?.shareToken || '').trim()
+      const unlockToken = String(payload?.unlockToken || '').trim()
+      if (
+        !galleryId
+        || shareToken.length > 256
+        || unlockToken.length > 512
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      const gallerySnap = await db.collection('galerii').doc(galleryId).get()
+      if (!gallerySnap.exists) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      const galleryData = gallerySnap.data() || {}
+      const status = String(galleryData.status || '').trim().toLowerCase()
+      const galleryExpiry = galleryData.dataExpirareTs || galleryData.dataExpirare
+      const galleryExpiryMs = typeof galleryExpiry?.toMillis === 'function'
+        ? galleryExpiry.toMillis()
+        : Date.parse(String(galleryExpiry || ''))
+      const shareExpiry = galleryData.publicShareExpiresAt
+      const shareExpiryMs = typeof shareExpiry?.toMillis === 'function'
+        ? shareExpiry.toMillis()
+        : Date.parse(String(shareExpiry || ''))
+      const expectedHash = String(galleryData.publicShareTokenHash || '').trim().toLowerCase()
+      const shareRequired = galleryData.publicShareRequired === true || !!expectedHash
+      const incomingHash = shareToken
+        ? crypto.createHash('sha256').update(shareToken).digest('hex')
+        : ''
+      const passwordProtected = galleryData.settings?.privacy?.passwordProtected === true
+      const galleryVerifySecret = String(GALLERY_VERIFY_SECRET.value() || '')
+      const shareAllowed = !shareRequired || (
+        !!shareToken
+        && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
+        && constantTimeSecretEquals(incomingHash, expectedHash)
+      )
+      const passwordAllowed = !passwordProtected || (
+        !!galleryVerifySecret
+        && !!unlockToken
+        && verifyGalleryUnlockTokenInternal(galleryId, unlockToken, galleryVerifySecret)
+      )
+      const allowed = status !== 'trash'
+        && status !== 'archived'
+        && galleryData.statusActiv !== false
+        && (!Number.isFinite(galleryExpiryMs) || galleryExpiryMs >= Date.now())
+        && shareAllowed
+        && passwordAllowed
+
+      if (!allowed) {
+        logger.warn('verifyGalleryMediaAccess denied', {
+          galleryId,
+          shareRequired,
+          shareTokenPresent: !!shareToken,
+          shareAllowed,
+          passwordProtected,
+          unlockTokenPresent: !!unlockToken,
+          passwordAllowed,
+        })
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      res.status(200).json({ ok: true })
+    } catch (error) {
+      logger.error('verifyGalleryMediaAccess failed', {
+        error: error?.message || 'unknown error',
+      })
+      res.status(500).json({ error: 'Verification failed' })
+    }
+  }
+)
 
 exports.createCheckoutSession = onCall(
   {

@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
@@ -97,7 +98,7 @@ async function deleteAuthUser(adminAuth, uid) {
   await adminAuth.deleteUser(uid)
 }
 
-async function createGalleryDoc({ adminDb, galleryId, ownerUid }) {
+async function createGalleryDoc({ adminDb, galleryId, ownerUid, galleryPassword = '' }) {
   await adminDb.collection('galerii').doc(galleryId).set({
     userId: ownerUid,
     status: 'active',
@@ -105,7 +106,60 @@ async function createGalleryDoc({ adminDb, galleryId, ownerUid }) {
     nume: `QA ${galleryId}`,
     slug: `qa-${galleryId}`,
     data: new Date().toISOString(),
+    settings: {
+      privacy: {
+        passwordProtected: !!galleryPassword,
+      },
+    },
   })
+  if (galleryPassword) {
+    await adminDb.collection('gallerySecrets').doc(galleryId).set({
+      passwordHash: createHash('sha256').update(galleryPassword).digest('hex'),
+      updatedAt: new Date(),
+    })
+  }
+}
+
+async function unlockGallery({ projectId, galleryId, galleryPassword }) {
+  const { res, data, text } = await jsonFetch(
+    `https://us-central1-${projectId}.cloudfunctions.net/verifyGalleryPassword`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: {
+          galleryId,
+          password: galleryPassword,
+        },
+      }),
+    }
+  )
+  if (!res.ok) {
+    throw new Error(`verifyGalleryPassword failed (${res.status}): ${text}`)
+  }
+  const token = data?.result?.token || data?.data?.token || ''
+  assert(token, 'gallery unlock token missing')
+  return token
+}
+
+async function checkGalleryUnlockToken({ projectId, galleryId, token }) {
+  const { res, data, text } = await jsonFetch(
+    `https://us-central1-${projectId}.cloudfunctions.net/checkGalleryUnlockToken`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: {
+          galleryId,
+          token,
+        },
+      }),
+    }
+  )
+  if (!res.ok) {
+    throw new Error(`checkGalleryUnlockToken failed (${res.status}): ${text}`)
+  }
+  return data?.result?.valid === true || data?.data?.valid === true
 }
 
 async function deleteGalleryDoc({ adminDb, galleryId }) {
@@ -151,6 +205,7 @@ async function main() {
   const emailA = `qa-owner-${stamp}@example.com`
   const emailB = `qa-other-${stamp}@example.com`
   const password = `Qa!${stamp}Xx`
+  const galleryPassword = `Gallery!${stamp}Secure`
   const galleryId = `qa-worker-${stamp}`
   const testPath = `galerii/${galleryId}/originals/e2e-test.jpg`
   const listPrefix = `galerii/${galleryId}/originals/`
@@ -170,6 +225,7 @@ async function main() {
       adminDb,
       galleryId,
       ownerUid: userA.uid,
+      galleryPassword,
     })
 
     const putOwner = await fetch(`${workerBase}${encodeURIComponent(testPath)}`, {
@@ -225,10 +281,38 @@ async function main() {
     const listPublicWithToken = await fetch(
       `${workerBase}?prefix=${encodeURIComponent(listPrefix)}&st=${encodeURIComponent(shareToken)}`
     )
-    const listPublicWithTokenBody = await listPublicWithToken.text()
     assert(
-      listPublicWithToken.ok,
-      `public LIST with token failed (${listPublicWithToken.status}): ${listPublicWithTokenBody.slice(0, 300)}`
+      listPublicWithToken.status === 403,
+      `password-protected LIST with share token only should be 403, got ${listPublicWithToken.status}`
+    )
+
+    const unlockToken = await unlockGallery({
+      projectId,
+      galleryId,
+      galleryPassword,
+    })
+    assert(
+      await checkGalleryUnlockToken({ projectId, galleryId, token: unlockToken }),
+      'fresh gallery unlock token is rejected by checkGalleryUnlockToken'
+    )
+
+    const listWithWrongUnlock = await fetch(
+      `${workerBase}?prefix=${encodeURIComponent(listPrefix)}&st=${encodeURIComponent(shareToken)}`,
+      { headers: { 'X-Gallery-Unlock': 'wrong-unlock-token' } }
+    )
+    assert(
+      listWithWrongUnlock.status === 403,
+      `password-protected LIST with wrong unlock should be 403, got ${listWithWrongUnlock.status}`
+    )
+
+    const listPublicUnlocked = await fetch(
+      `${workerBase}?prefix=${encodeURIComponent(listPrefix)}&st=${encodeURIComponent(shareToken)}`,
+      { headers: { 'X-Gallery-Unlock': unlockToken } }
+    )
+    const listPublicWithTokenBody = await listPublicUnlocked.text()
+    assert(
+      listPublicUnlocked.ok,
+      `password-protected LIST after unlock failed (${listPublicUnlocked.status}): ${listPublicWithTokenBody.slice(0, 300)}`
     )
     const listed = JSON.parse(listPublicWithTokenBody || '[]')
     const found = Array.isArray(listed) && listed.some((item) => item?.key === testPath)
@@ -238,7 +322,15 @@ async function main() {
     assert(getWithoutToken.status === 403, `public GET without token should be 403, got ${getWithoutToken.status}`)
 
     const getWithToken = await fetch(`${workerBase}${encodeURIComponent(testPath)}?st=${encodeURIComponent(shareToken)}`)
-    assert(getWithToken.ok, `public GET with token failed (${getWithToken.status})`)
+    assert(
+      getWithToken.status === 403,
+      `password-protected GET with share token only should be 403, got ${getWithToken.status}`
+    )
+    const getUnlocked = await fetch(
+      `${workerBase}${encodeURIComponent(testPath)}?st=${encodeURIComponent(shareToken)}`,
+      { headers: { 'X-Gallery-Unlock': unlockToken } }
+    )
+    assert(getUnlocked.ok, `password-protected GET after unlock failed (${getUnlocked.status})`)
     const ownerLegacyPrefix = `${userA.uid}/${galleryId}/`
     const listLegacyNoToken = await fetch(`${workerBase}?prefix=${encodeURIComponent(ownerLegacyPrefix)}`)
     assert(listLegacyNoToken.status === 403, `legacy LIST should be 403, got ${listLegacyNoToken.status}`)
@@ -264,7 +356,8 @@ async function main() {
     assert(deleteOwnerLegacy.status === 400, `legacy DELETE should be 400, got ${deleteOwnerLegacy.status}`)
 
     const verifyNewEmptyRes = await fetch(
-      `${workerBase}?prefix=${encodeURIComponent(listPrefix)}&st=${encodeURIComponent(shareToken)}`
+      `${workerBase}?prefix=${encodeURIComponent(listPrefix)}&st=${encodeURIComponent(shareToken)}`,
+      { headers: { 'X-Gallery-Unlock': unlockToken } }
     )
     assert(verifyNewEmptyRes.ok, `verify new list failed (${verifyNewEmptyRes.status})`)
     const verifyNewEmpty = await verifyNewEmptyRes.json().catch(() => [])

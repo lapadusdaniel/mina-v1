@@ -1025,7 +1025,7 @@ async function verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockTok
     return cached.allowed === true
   }
 
-  const endpoint = `https://us-central1-${env.FIREBASE_PROJECT_ID}.cloudfunctions.net/verifyGalleryShareAccess`
+  const endpoint = `https://us-central1-${env.FIREBASE_PROJECT_ID}.cloudfunctions.net/verifyGalleryMediaAccess`
   const verification = await fetch(endpoint, {
     method: 'POST',
     headers: {
