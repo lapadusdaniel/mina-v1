@@ -687,13 +687,27 @@ function keysFromSelection(data = {}) {
 
 function listsFromSelection(data = {}) {
   if (!Array.isArray(data?.lists)) return []
-  return data.lists.slice(0, 50).map((list, index) => ({
-    id: sanitizeDisplayName(list?.id || `list_${index}`, 120),
-    name: sanitizeDisplayName(list?.name || 'Favorite', 80),
-    keys: Array.isArray(list?.keys)
-      ? list.keys.slice(0, 3000).map((key) => String(key || '').trim()).filter(Boolean)
-      : [],
-  }))
+  const seenKeys = new Set()
+  let remainingKeys = 3000
+
+  return data.lists.slice(0, 50).map((list, index) => {
+    const keys = []
+    if (Array.isArray(list?.keys) && remainingKeys > 0) {
+      for (const rawKey of list.keys) {
+        const key = String(rawKey || '').trim().slice(0, 512)
+        if (!key || seenKeys.has(key)) continue
+        seenKeys.add(key)
+        keys.push(key)
+        remainingKeys -= 1
+        if (remainingKeys === 0) break
+      }
+    }
+    return {
+      id: sanitizeDisplayName(list?.id || `list_${index}`, 120),
+      name: sanitizeDisplayName(list?.name || 'Favorite', 80),
+      keys,
+    }
+  })
 }
 
 function timestampToIso(value) {
@@ -2269,6 +2283,51 @@ async function enforceContactRateLimit(request) {
   })
 }
 
+function getPublicWriteRateLimitRef(request, scope, galleryId, clientId = '') {
+  const rawRequest = request.rawRequest
+  const forwardedFor = String(rawRequest?.headers?.['x-forwarded-for'] || '').split(',')[0].trim()
+  const ip = String(rawRequest?.ip || forwardedFor || 'unknown').trim()
+  const key = crypto
+    .createHash('sha256')
+    .update(`${process.env.GCLOUD_PROJECT || 'mina'}:${scope}:${galleryId}:${clientId}:${ip}`)
+    .digest('hex')
+  return db.collection('publicWriteRateLimits').doc(key)
+}
+
+async function enforcePublicWriteRateLimit(
+  request,
+  { scope, galleryId, clientId = '', maxCount, windowMs, minIntervalMs }
+) {
+  const rateRef = getPublicWriteRateLimitRef(request, scope, galleryId, clientId)
+  const now = admin.firestore.Timestamp.now()
+  const nowMs = now.toMillis()
+  await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(rateRef)
+    const data = snap.exists ? (snap.data() || {}) : {}
+    const startedMs = typeof data.windowStartedAt?.toMillis === 'function'
+      ? data.windowStartedAt.toMillis()
+      : 0
+    const lastMs = typeof data.lastAt?.toMillis === 'function' ? data.lastAt.toMillis() : 0
+    const inWindow = startedMs > 0 && (nowMs - startedMs) < windowMs
+    const count = inWindow ? Math.max(0, Number(data.count || 0)) : 0
+    if (lastMs && (nowMs - lastMs) < minIntervalMs) {
+      throw new HttpsError('resource-exhausted', 'Prea multe acțiuni. Așteaptă puțin și încearcă din nou.')
+    }
+    if (count >= maxCount) {
+      throw new HttpsError('resource-exhausted', 'Ai trimis prea multe actualizări. Încearcă din nou mai târziu.')
+    }
+    transaction.set(rateRef, {
+      scope,
+      galleryId,
+      clientId: clientId || null,
+      count: count + 1,
+      windowStartedAt: inWindow ? data.windowStartedAt : now,
+      lastAt: now,
+      expiresAt: admin.firestore.Timestamp.fromMillis(nowMs + windowMs + 60 * 60 * 1000),
+    }, { merge: true })
+  })
+}
+
 async function enforceVerificationEmailRateLimit(uid) {
   const rateRef = db.collection('emailVerificationRateLimits').doc(uid)
   const now = admin.firestore.Timestamp.now()
@@ -2506,6 +2565,140 @@ exports.sendContactNotification = onCall(
   },
   async () => {
     throw new HttpsError('failed-precondition', 'Acest endpoint a fost înlocuit.')
+  }
+)
+
+exports.saveGallerySelection = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 40,
+  },
+  async (request) => {
+    const galleryId = normalizeGalleryId(request.data?.galleryId)
+    const clientName = normalizeSelectionClientName(request.data?.clientName)
+    const clientId = toClientSelectionId(clientName)
+    const accessToken = normalizeAccessToken(request.data?.accessToken)
+    if (!galleryId || !clientId || !accessToken) {
+      throw new HttpsError('invalid-argument', 'Datele selecției sunt invalide.')
+    }
+
+    const lists = listsFromSelection({ lists: request.data?.lists })
+    const keys = Array.from(new Set(
+      lists.flatMap((list) => list.keys)
+    )).slice(0, 3000)
+    const clientEmail = normalizeEmail(request.data?.clientEmail)
+    const clientPhone = sanitizeContactField(request.data?.clientPhone, 40)
+    const clientAdditionalInfo = sanitizeContactField(request.data?.clientAdditionalInfo, 1000)
+    const clientComment = sanitizeContactField(request.data?.clientComment, 1000)
+    const selectionTitle = sanitizeDisplayName(request.data?.selectionTitle, 160)
+
+    await enforcePublicWriteRateLimit(request, {
+      scope: 'selection',
+      galleryId,
+      clientId,
+      maxCount: 300,
+      windowMs: 60 * 60 * 1000,
+      minIntervalMs: 250,
+    })
+
+    const galleryRef = db.collection('galerii').doc(galleryId)
+    const selectionRef = db.collection('gallerySelections').doc(galleryId).collection('clients').doc(clientId)
+    const now = admin.firestore.Timestamp.now()
+    await db.runTransaction(async (transaction) => {
+      const [gallerySnap, selectionSnap] = await Promise.all([
+        transaction.get(galleryRef),
+        transaction.get(selectionRef),
+      ])
+      if (!gallerySnap.exists || !isGalleryOpenForClientSelection(gallerySnap.data() || {})) {
+        throw new HttpsError('permission-denied', 'Galeria nu permite selecții în acest moment.')
+      }
+      const existing = selectionSnap.exists ? (selectionSnap.data() || {}) : {}
+      if (normalizeSelectionStatus(existing.status) === 'finalized') {
+        throw new HttpsError('failed-precondition', 'Selecția finală nu mai poate fi modificată.')
+      }
+      const existingToken = normalizeAccessToken(existing.clientAccessToken)
+      if (existingToken && !accessTokensMatch(existingToken, accessToken)) {
+        throw new HttpsError('permission-denied', 'Această selecție aparține altei sesiuni de client.')
+      }
+      transaction.set(selectionRef, {
+        clientId,
+        clientName,
+        clientEmail,
+        clientPhone,
+        clientAdditionalInfo,
+        clientComment,
+        lists,
+        keys,
+        count: keys.length,
+        selectionTitle,
+        clientAccessToken: existingToken || accessToken,
+        status: 'draft',
+        updatedAt: now,
+      }, { merge: true })
+    })
+
+    return {
+      ok: true,
+      clientId,
+      clientName,
+      clientEmail,
+      clientPhone,
+      clientAdditionalInfo,
+      clientComment,
+      lists,
+      keys,
+      count: keys.length,
+    }
+  }
+)
+
+exports.submitGalleryReview = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 20,
+  },
+  async (request) => {
+    if (sanitizeContactField(request.data?.websiteConfirm, 200)) {
+      return { ok: true, accepted: true }
+    }
+    const galleryId = normalizeGalleryId(request.data?.galleryId)
+    const name = sanitizeDisplayName(request.data?.name, 120)
+    const message = sanitizeContactField(request.data?.message, 2000)
+    const ratingRaw = Number(request.data?.rating)
+    const rating = Number.isFinite(ratingRaw)
+      ? Math.max(1, Math.min(5, Math.round(ratingRaw)))
+      : null
+    if (!galleryId || !name || !message) {
+      throw new HttpsError('invalid-argument', 'Numele și mesajul recenziei sunt obligatorii.')
+    }
+
+    const gallerySnap = await db.collection('galerii').doc(galleryId).get()
+    const galleryData = gallerySnap.exists ? (gallerySnap.data() || {}) : {}
+    if (
+      !gallerySnap.exists
+      || !isGalleryOpenForClientSelection(galleryData)
+      || galleryData.settings?.reviews?.allowReviews !== true
+    ) {
+      throw new HttpsError('permission-denied', 'Galeria nu acceptă recenzii.')
+    }
+
+    await enforcePublicWriteRateLimit(request, {
+      scope: 'review',
+      galleryId,
+      maxCount: 3,
+      windowMs: 60 * 60 * 1000,
+      minIntervalMs: 60 * 1000,
+    })
+
+    const reviewRef = db.collection('galleryReviews').doc(galleryId).collection('items').doc()
+    const data = {
+      name,
+      message,
+      createdAt: admin.firestore.Timestamp.now(),
+    }
+    if (rating !== null) data.rating = rating
+    await reviewRef.set(data)
+    return { ok: true, accepted: true, id: reviewRef.id }
   }
 )
 

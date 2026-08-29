@@ -1,5 +1,4 @@
 import {
-  addDoc,
   collection,
   deleteField,
   deleteDoc,
@@ -515,34 +514,24 @@ export function createGalleriesModule({ db }) {
       const cleanKeys = aggregateSelectionKeysFromLists(normalizedLists)
       const cleanMeta = sanitizeClientMeta(clientMeta)
       const clientAccessToken = getOrCreateSelectionAccessToken(galleryId, clientId)
-      await setDoc(
-        doc(db, 'gallerySelections', galleryId, 'clients', clientId),
-        {
-          clientId,
-          clientName: normalizedName,
-          ...cleanMeta,
-          lists: normalizedLists,
-          keys: cleanKeys,
-          count: cleanKeys.length,
-          selectionTitle: selectionTitle || '',
-          clientAccessToken,
-          updatedAt: new Date(),
-        },
-        { merge: true }
-      )
-
-      // Keep lightweight aggregate stats on gallery doc for dashboard counters.
-      try {
-        await syncSelectionAggregates(db, galleryId)
-      } catch (_) {
-      }
-
-      return {
-        clientId,
+      const callable = httpsCallable(functions, 'saveGallerySelection')
+      const response = await callable({
+        galleryId,
         clientName: normalizedName,
         ...cleanMeta,
         lists: normalizedLists,
-        keys: cleanKeys,
+        selectionTitle: selectionTitle || '',
+        accessToken: clientAccessToken,
+      })
+      const saved = response?.data || {}
+
+      return {
+        clientId: saved.clientId || clientId,
+        clientName: saved.clientName || normalizedName,
+        ...cleanMeta,
+        ...saved,
+        lists: Array.isArray(saved.lists) ? saved.lists : normalizedLists,
+        keys: Array.isArray(saved.keys) ? saved.keys : cleanKeys,
       }
     },
 
@@ -679,15 +668,21 @@ export function createGalleriesModule({ db }) {
       if (!clean.name) throw new Error('Numele este obligatoriu.')
       if (!clean.message) throw new Error('Mesajul recenziei este obligatoriu.')
 
-      const data = {
+      const callable = httpsCallable(functions, 'submitGalleryReview')
+      const response = await callable({
+        galleryId,
         name: clean.name,
         message: clean.message,
+        rating: clean.rating,
+        websiteConfirm: String(payload.websiteConfirm || '').slice(0, 200),
+      })
+      return {
+        id: response?.data?.id || null,
+        name: clean.name,
+        message: clean.message,
+        rating: clean.rating,
         createdAt: new Date(),
       }
-      if (Number.isFinite(clean.rating)) data.rating = clean.rating
-
-      const ref = await addDoc(collection(db, 'galleryReviews', galleryId, 'items'), data)
-      return { id: ref.id, ...data }
     },
 
     async listGalleryReviews(galleryId, maxItems = 50) {
