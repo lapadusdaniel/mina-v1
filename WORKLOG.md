@@ -574,3 +574,16 @@
 - `ae014fe` — redenumirea folderului inițial nu îl mai face să dispară.
 - `c5035d3`, `dabdefd` — acțiunile folderului sunt lângă taburi și toate folderele pot fi selectate/acționate.
 - `9569d77`, `74c012a` — GA4 cu consimțământ și CSP compatibil pentru `G-08G8W36T7M`.
+
+### 2026-08-29 — Protecție anti-spam pentru selecții și recenzii publice
+
+- Mutată salvarea selecțiilor clientului din scriere Firestore directă în funcția callable `saveGallerySelection`.
+- Funcția validează galeria publică și activă, identitatea locală prin tokenul de acces, refuză modificarea selecțiilor finalizate și sanitizează toate câmpurile.
+- Limitat payload-ul la maximum 50 de liste și 3000 de chei foto unice în total, cu maximum 512 caractere per cheie, pentru a preveni documente Firestore supradimensionate.
+- Adăugat rate limiting pentru salvarea selecțiilor pe combinația galerie/client/IP.
+- Mutată trimiterea recenziilor publice în funcția callable `submitGalleryReview`, cu validarea galeriei și a setării `allowReviews`, honeypot și limită de 3 recenzii/oră/IP, minimum 60 de secunde între trimiteri.
+- Închis în `firestore.rules` accesul public direct de create/update pentru selecții și create pentru recenzii; owner/admin își păstrează accesul necesar.
+- Adăugată colecția internă `publicWriteRateLimits`, fără acces din client.
+- Rollout fără întrerupere: funcțiile Firebase, apoi Hosting, apoi Firestore Rules. Regulile finale compilează fără avertismente.
+- Verificări: 66/66 teste, build reușit, lint fără erori (7 avertismente React Hooks preexistente); endpointurile live răspund `400 INVALID_ARGUMENT` la payload gol, confirmând validarea server-side.
+- Commit: `b8f276e` (`Secure public gallery submissions`).

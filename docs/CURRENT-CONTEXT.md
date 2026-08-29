@@ -58,7 +58,12 @@ Ultima verificare pentru schimbarea fullscreen: 62 teste și build reușite, apo
 - Endpointul media intern rulează în Firebase Functions generația 2 pentru a folosi exact aceeași valoare HMAC ca funcțiile care emit și verifică tokenul; valoarea secretului nu este normalizată cu `trim()`.
 - Verificări: 66/66 teste, build reușit, lint fără erori (7 avertismente existente) și `QA Worker E2E PASSED` pe o galerie temporară protejată, curățată automat.
 - Worker live: versiunea `c5f09b2d-d867-4ab6-a8e6-9b20b8541205`.
-- Următoarea temă rămasă din audit: protecție anti-spam pentru selecții și review-uri publice.
+- Protecția anti-spam pentru selecții și recenzii publice este publicată: browserul folosește funcțiile `saveGallerySelection` și `submitGalleryReview`, iar scrierile publice directe sunt blocate de Firestore Rules.
+- Selecțiile validează pe server galeria, sesiunea clientului, starea finalizată și payload-ul; limita este maximum 3000 de chei unice per selecție, cu limitare de frecvență pe galerie/client/IP.
+- Recenziile validează pe server galeria și activarea recenziilor, includ honeypot și permit maximum 3 trimiteri/oră/IP, cu minimum 60 de secunde între trimiteri.
+- Colecția internă `publicWriteRateLimits` este inaccesibilă clienților. Endpointurile live resping payload-uri invalide cu `400 INVALID_ARGUMENT`.
+- Verificări finale: 66/66 teste, build reușit, lint fără erori (7 avertismente existente), Functions/Hosting/Firestore Rules publicate; regulile compilează fără avertismente.
+- Commit securitate: `b8f276e`.
 
 ## Infrastructură confirmată
 
