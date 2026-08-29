@@ -2592,17 +2592,43 @@ exports.saveGallerySelection = onCall(
     const clientComment = sanitizeContactField(request.data?.clientComment, 1000)
     const selectionTitle = sanitizeDisplayName(request.data?.selectionTitle, 160)
 
-    await enforcePublicWriteRateLimit(request, {
-      scope: 'selection',
-      galleryId,
-      clientId,
-      maxCount: 300,
-      windowMs: 60 * 60 * 1000,
-      minIntervalMs: 250,
-    })
-
     const galleryRef = db.collection('galerii').doc(galleryId)
     const selectionRef = db.collection('gallerySelections').doc(galleryId).collection('clients').doc(clientId)
+    const [galleryCheck, selectionCheck] = await Promise.all([
+      galleryRef.get(),
+      selectionRef.get(),
+    ])
+    if (!galleryCheck.exists || !isGalleryOpenForClientSelection(galleryCheck.data() || {})) {
+      throw new HttpsError('permission-denied', 'Galeria nu permite selecții în acest moment.')
+    }
+
+    const existingCheck = selectionCheck.exists ? (selectionCheck.data() || {}) : {}
+    if (normalizeSelectionStatus(existingCheck.status) === 'finalized') {
+      throw new HttpsError('failed-precondition', 'Selecția finală nu mai poate fi modificată.')
+    }
+    const existingCheckToken = normalizeAccessToken(existingCheck.clientAccessToken)
+    if (existingCheckToken && !accessTokensMatch(existingCheckToken, accessToken)) {
+      throw new HttpsError('permission-denied', 'Această selecție aparține altei sesiuni de client.')
+    }
+
+    if (!selectionCheck.exists) {
+      await enforcePublicWriteRateLimit(request, {
+        scope: 'selection-create',
+        galleryId,
+        maxCount: 20,
+        windowMs: 60 * 60 * 1000,
+        minIntervalMs: 1000,
+      })
+    }
+    await enforcePublicWriteRateLimit(request, {
+      scope: 'selection-update',
+      galleryId,
+      clientId,
+      maxCount: 1000,
+      windowMs: 60 * 60 * 1000,
+      minIntervalMs: 150,
+    })
+
     const now = admin.firestore.Timestamp.now()
     await db.runTransaction(async (transaction) => {
       const [gallerySnap, selectionSnap] = await Promise.all([
