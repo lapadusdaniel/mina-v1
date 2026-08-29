@@ -64,6 +64,9 @@ Ultima verificare pentru schimbarea fullscreen: 62 teste și build reușite, apo
 - Colecția internă `publicWriteRateLimits` este inaccesibilă clienților. Endpointurile live resping payload-uri invalide cu `400 INVALID_ARGUMENT`.
 - Verificări finale: 66/66 teste, build reușit, lint fără erori (7 avertismente existente), Functions/Hosting/Firestore Rules publicate; regulile compilează fără avertismente.
 - Commit securitate: `b8f276e`.
+- Auditul final a întărit `saveGallerySelection`: galeria și sesiunea sunt verificate înaintea oricărei scrieri de rate-limit; crearea este limitată la 20 selecții noi/oră per galerie/IP, iar actualizarea la 1000/oră per client, minimum 150 ms între salvări.
+- Commit suplimentar: `ae63e20`. Preflight live: 27/27 variabile, 66/66 teste, build reușit, `npm audit --omit=dev` cu 0 vulnerabilități și `QA Public PASSED` pe desktop și mobil.
+- Verificare live: o galerie inexistentă primește `403 PERMISSION_DENIED`, confirmând că este respinsă înaintea rate-limit-ului. Testul live cu scriere și cleanup automat cere service-account; cheia nu este păstrată în proiect.
 
 ## Infrastructură confirmată
 

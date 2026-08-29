@@ -587,3 +587,14 @@
 - Rollout fără întrerupere: funcțiile Firebase, apoi Hosting, apoi Firestore Rules. Regulile finale compilează fără avertismente.
 - Verificări: 66/66 teste, build reușit, lint fără erori (7 avertismente React Hooks preexistente); endpointurile live răspund `400 INVALID_ARGUMENT` la payload gol, confirmând validarea server-side.
 - Commit: `b8f276e` (`Secure public gallery submissions`).
+
+### 2026-08-29 — Audit final și întărire rate-limit selecții
+
+- Identificat că versiunea inițială a `saveGallerySelection` aplica rate-limit înainte să verifice existența galeriei, permițând cererilor cu ID-uri inventate să creeze documente interne inutile.
+- Mutată validarea galeriei, stării selecției și tokenului de sesiune înaintea oricărei scrieri de rate-limit.
+- Adăugată o limită separată pentru selecțiile noi: maximum 20/oră per galerie/IP și minimum o secundă între creări, astfel încât schimbarea repetată a numelui clientului să nu ocolească protecția.
+- Ajustată limita actualizărilor legitime la maximum 1000/oră per client și minimum 150 ms între salvări, pentru a permite selectarea rapidă a fotografiilor fără blocaje normale.
+- Verificări locale/live: 27/27 variabile, 66/66 teste, build reușit, `npm audit --omit=dev` cu 0 vulnerabilități, `QA Public PASSED` pe `cloudbymina.com` desktop și mobil.
+- Apelul live cu galerie inexistentă este refuzat cu `403 PERMISSION_DENIED` înainte de rate-limit; funcția actualizată a fost publicată cu succes.
+- Testul live care creează și șterge selecții/recenzii temporare nu a fost rulat deoarece cheia service-account nu este păstrată în proiect și nu a fost găsită în Downloads; nu au fost lăsate date QA în producție.
+- Commit: `ae63e20` (`Harden public selection rate limits`).
