@@ -461,6 +461,12 @@ service cloud.firestore {
       allow read, write: if isGalleryOwnerById(galleryId);
     }
 
+    // Daily storage reconciliation report (written by reconcileStorageUsage)
+    match /adminStorageReports/{reportId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Default deny
     match /{document=**} {
       allow read, write: if false;

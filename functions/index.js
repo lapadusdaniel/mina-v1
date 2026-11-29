@@ -4,6 +4,12 @@ const Stripe = require('stripe')
 const logger = require('firebase-functions/logger')
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { defineSecret } = require('firebase-functions/params')
+const { onSchedule } = require('firebase-functions/v2/scheduler')
+const {
+  createVersionAccumulator,
+  computeReconciliation,
+  isTrashExpired,
+} = require('./src/services/storage-reconcile.service')
 const { SmartBillService } = require('./src/services/smartbill.service')
 const { createEmailService } = require('./src/services/email.service')
 const {
@@ -330,7 +336,7 @@ function getB2Config() {
   }
 }
 
-async function deleteB2Prefix(prefix) {
+async function openB2Session() {
   const config = getB2Config()
   const basicAuth = Buffer.from(`${config.keyId}:${config.appKey}`).toString('base64')
 
@@ -374,23 +380,28 @@ async function deleteB2Prefix(prefix) {
     throw new Error('B2 bucket not found')
   }
 
-  const filesToDelete = []
-  let startFileName = prefix
+  return { apiUrl, authorizationToken, bucketId }
+}
+
+// Iterates every stored version (uploads and hide markers) under a prefix.
+// A plain file-name listing misses old versions, which B2 keeps and bills.
+async function forEachB2FileVersion(session, prefix, onVersion) {
+  let startFileName = ''
+  let startFileId = ''
 
   while (true) {
     const listPayload = {
-      bucketId,
+      bucketId: session.bucketId,
       prefix,
       maxFileCount: 1000,
     }
-    if (startFileName) {
-      listPayload.startFileName = startFileName
-    }
+    if (startFileName) listPayload.startFileName = startFileName
+    if (startFileId) listPayload.startFileId = startFileId
 
-    const listRes = await fetch(`${apiUrl}/b2api/v4/b2_list_file_names`, {
+    const listRes = await fetch(`${session.apiUrl}/b2api/v4/b2_list_file_versions`, {
       method: 'POST',
       headers: {
-        Authorization: authorizationToken,
+        Authorization: session.authorizationToken,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(listPayload),
@@ -398,43 +409,75 @@ async function deleteB2Prefix(prefix) {
     const listText = await listRes.text()
     const listData = listText ? JSON.parse(listText) : {}
     if (!listRes.ok) {
-      throw new Error(`B2 list failed: ${listRes.status} ${listText.slice(0, 200)}`)
+      throw new Error(`B2 list versions failed: ${listRes.status} ${listText.slice(0, 200)}`)
     }
 
     for (const file of listData?.files || []) {
-      const fileId = String(file?.fileId || '').trim()
       const fileName = String(file?.fileName || '').trim()
-      if (fileId && fileName && fileName.startsWith(prefix)) {
-        filesToDelete.push({ fileId, fileName })
+      if (fileName && fileName.startsWith(prefix)) {
+        await onVersion(file)
       }
     }
 
     const nextFileName = String(listData?.nextFileName || '').trim()
     if (!nextFileName) break
     startFileName = nextFileName
+    startFileId = String(listData?.nextFileId || '').trim()
   }
+}
 
-  let deletedTotal = 0
-  for (let index = 0; index < filesToDelete.length; index += 50) {
-    const batch = filesToDelete.slice(index, index + 50)
+async function deleteB2FileVersions(session, versions) {
+  let deleted = 0
+  for (let index = 0; index < versions.length; index += 50) {
+    const batch = versions.slice(index, index + 50)
     await Promise.all(batch.map(async ({ fileId, fileName }) => {
-      const deleteRes = await fetch(`${apiUrl}/b2api/v4/b2_delete_file_version`, {
+      const deleteRes = await fetch(`${session.apiUrl}/b2api/v4/b2_delete_file_version`, {
         method: 'POST',
         headers: {
-          Authorization: authorizationToken,
+          Authorization: session.authorizationToken,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ fileId, fileName }),
       })
       const deleteText = await deleteRes.text()
-      if (!deleteRes.ok) {
+      if (!deleteRes.ok && deleteRes.status !== 404) {
         throw new Error(`B2 delete failed: ${deleteRes.status} ${deleteText.slice(0, 200)}`)
       }
     }))
-    deletedTotal += batch.length
+    deleted += batch.length
   }
+  return deleted
+}
 
-  return deletedTotal
+/**
+ * Deletes every stored version under a prefix.
+ * Returns the live objects removed and their real size measured from B2
+ * (never from client-writable Firestore fields).
+ */
+async function deleteB2Prefix(prefix, existingSession = null) {
+  const session = existingSession || await openB2Session()
+  const versions = []
+  let liveObjects = 0
+  let liveBytes = 0
+  let lastFileName = null
+
+  await forEachB2FileVersion(session, prefix, (file) => {
+    const fileId = String(file?.fileId || '').trim()
+    const fileName = String(file?.fileName || '').trim()
+    const action = String(file?.action || 'upload')
+    const isNewestOfName = fileName !== lastFileName
+    lastFileName = fileName
+    if (isNewestOfName && action === 'upload') {
+      liveObjects += 1
+      liveBytes += Math.max(0, Number(file?.contentLength || 0))
+    }
+    if (fileId && fileName && action !== 'folder' && action !== 'start') {
+      versions.push({ fileId, fileName })
+    }
+  })
+
+  await deleteB2FileVersions(session, versions)
+  return { deletedObjects: liveObjects, deletedBytes: liveBytes, deletedVersions: versions.length }
 }
 
 function normalizePlanName(value) {
@@ -3308,6 +3351,7 @@ exports.verifyGalleryMediaAccess = onRequest(
       const galleryId = normalizeGalleryId(payload?.galleryId)
       const shareToken = String(payload?.shareToken || '').trim()
       const unlockToken = String(payload?.unlockToken || '').trim()
+      const variant = String(payload?.variant || '').trim()
       if (
         !galleryId
         || shareToken.length > 256
@@ -3350,8 +3394,10 @@ exports.verifyGalleryMediaAccess = onRequest(
         && !!unlockToken
         && verifyGalleryUnlockTokenInternal(galleryId, unlockToken, galleryVerifySecret)
       )
+      const originalsAllowed = galleryData.settings?.main?.allowOriginalDownloads !== false
       const allowed = status !== 'trash'
         && status !== 'archived'
+        && (variant !== 'originals' || originalsAllowed)
         && galleryData.statusActiv !== false
         && (!Number.isFinite(galleryExpiryMs) || galleryExpiryMs >= Date.now())
         && shareAllowed
@@ -3684,10 +3730,12 @@ exports.deleteGalleryAssets = onRequest(
       }
 
       const prefix = `galerii/${galleryId}/`
-      const deletedObjects = await deleteB2Prefix(prefix)
+      const { deletedObjects, deletedBytes } = await deleteB2Prefix(prefix)
 
       const gallerySlug = String(galleryData.slug || '').trim().toLowerCase()
-      const removedBytes = Math.max(0, Number(galleryData.storageBytes || 0))
+      // Real bytes from B2: galerii.storageBytes is writable by the owner and must not
+      // drive the quota counter.
+      const removedBytes = Math.max(0, Number(deletedBytes || 0))
       const batch = db.batch()
 
       if (gallerySlug) {
@@ -3895,5 +3943,123 @@ exports.onStripeWebhook = onRequest(
         error: err?.message || 'Webhook processing failed',
       })
     }
+  }
+)
+
+const STORAGE_RECONCILE_TRASH_RETENTION_DAYS = 30
+const STORAGE_RECONCILE_MAX_TRASH_PURGES = 25
+const STORAGE_RECONCILE_MAX_STALE_DELETES = 5000
+
+/**
+ * Daily source-of-truth pass over the B2 bucket:
+ * - recomputes users/{uid}.storageUsedBytes from real object sizes, closing quota
+ *   drift (presigned uploads never confirmed, double confirms, client-side counters);
+ * - deletes stale B2 versions (old uploads, hide markers) that are billed but unused;
+ * - purges galleries left in trash longer than the retention period, even when the
+ *   photographer never opens the dashboard again;
+ * - writes adminStorageReports/latest for the Admin panel (orphans, drift, totals).
+ */
+exports.reconcileStorageUsage = onSchedule(
+  {
+    schedule: 'every day 04:00',
+    timeZone: 'Europe/Bucharest',
+    region: 'europe-west1',
+    timeoutSeconds: 540,
+    memory: '512MiB',
+    secrets: [B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME],
+  },
+  async () => {
+    const startedAt = Date.now()
+    const session = await openB2Session()
+
+    const gallerySnaps = await db.collection('galerii').select('userId', 'status', 'deletedAt', 'slug').get()
+    const galleries = gallerySnaps.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }))
+
+    // 1) Purge expired trash first, so it is not counted below.
+    const purged = []
+    const expiredTrash = galleries
+      .filter((gallery) => isTrashExpired(gallery, startedAt, STORAGE_RECONCILE_TRASH_RETENTION_DAYS))
+      .slice(0, STORAGE_RECONCILE_MAX_TRASH_PURGES)
+    for (const gallery of expiredTrash) {
+      try {
+        await deleteB2Prefix(`galerii/${gallery.id}/`, session)
+        const batch = db.batch()
+        const slug = String(gallery.slug || '').trim().toLowerCase()
+        if (slug) batch.delete(db.collection('slugs').doc(slug))
+        batch.delete(db.collection('galerii').doc(gallery.id))
+        await batch.commit()
+        purged.push(gallery.id)
+      } catch (error) {
+        logger.error('reconcileStorageUsage trash purge failed', {
+          galleryId: gallery.id,
+          error: error?.message || String(error),
+        })
+      }
+    }
+    const purgedSet = new Set(purged)
+    const liveGalleries = galleries.filter((gallery) => !purgedSet.has(gallery.id))
+
+    // 2) Measure the bucket.
+    const accumulator = createVersionAccumulator()
+    await forEachB2FileVersion(session, 'galerii/', (file) => accumulator.add(file))
+    for (const galleryId of purgedSet) accumulator.galleries.delete(galleryId)
+
+    // 3) Remove stale versions (invisible but billed).
+    const staleToDelete = accumulator.staleVersions
+      .filter((version) => !purgedSet.has(String(version.fileName).split('/')[1]))
+      .slice(0, STORAGE_RECONCILE_MAX_STALE_DELETES)
+    let staleDeleted = 0
+    try {
+      staleDeleted = await deleteB2FileVersions(session, staleToDelete)
+    } catch (error) {
+      logger.error('reconcileStorageUsage stale cleanup failed', { error: error?.message || String(error) })
+    }
+
+    // 4) Recompute per-user counters from real bytes.
+    const userSnaps = await db.collection('users').select('storageUsedBytes').get()
+    const countedBytesByUser = new Map(
+      userSnaps.docs.map((doc) => [doc.id, Math.max(0, Number(doc.data()?.storageUsedBytes || 0))])
+    )
+    const result = computeReconciliation({
+      galleryStats: accumulator.galleries,
+      galleries: liveGalleries,
+      countedBytesByUser,
+    })
+
+    const existingUsers = new Set(countedBytesByUser.keys())
+    for (let index = 0; index < result.userUpdates.length; index += 400) {
+      const batch = db.batch()
+      for (const update of result.userUpdates.slice(index, index + 400)) {
+        if (!existingUsers.has(update.uid)) continue
+        batch.set(db.collection('users').doc(update.uid), {
+          storageUsedBytes: update.actualBytes,
+          storageReconciledAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true })
+      }
+      await batch.commit()
+    }
+
+    const report = {
+      generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      durationMs: Date.now() - startedAt,
+      liveBytes: result.totals.liveBytes,
+      staleBytesFound: result.totals.staleBytes,
+      staleVersionsFound: accumulator.staleVersions.length,
+      staleVersionsDeleted: staleDeleted,
+      orphanBytes: result.totals.orphanBytes,
+      orphans: result.orphans.slice(0, 50),
+      usersCorrected: result.userUpdates.filter((update) => existingUsers.has(update.uid)).length,
+      largestDrifts: result.userUpdates.slice(0, 25),
+      trashPurged: purged,
+      galleriesScanned: galleries.length,
+    }
+    await db.collection('adminStorageReports').doc('latest').set(report)
+    logger.info('reconcileStorageUsage done', {
+      liveBytes: report.liveBytes,
+      staleVersionsDeleted: staleDeleted,
+      orphanBytes: report.orphanBytes,
+      usersCorrected: report.usersCorrected,
+      trashPurged: purged.length,
+    })
   }
 )
