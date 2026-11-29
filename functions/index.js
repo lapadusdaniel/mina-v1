@@ -11,6 +11,19 @@ const {
   isTrashExpired,
 } = require('./src/services/storage-reconcile.service')
 const { SmartBillService } = require('./src/services/smartbill.service')
+const {
+  CATALOG_PRICING_VERSION,
+  resolveCatalogCheckout,
+  buildCatalogLineItem,
+  resolveInternalPlanFromCatalogAmount,
+} = require('./src/services/plan-catalog.service')
+const {
+  DEFAULT_GALLERY_STORAGE_MONTHS,
+  addMonths: addMonthsMs,
+  galleryExpiryMs,
+  normalizeExpiryMs,
+  planGalleryLifecycle,
+} = require('./src/services/gallery-lifecycle.service')
 const { createEmailService } = require('./src/services/email.service')
 const {
   requestMinaAssistant,
@@ -547,6 +560,8 @@ function resolvePlanFromPriceId(priceId) {
 function resolvePlanFromAmount(amountMinorUnits) {
   const amount = Number(amountMinorUnits)
   if (!Number.isFinite(amount)) return ''
+  const catalogPlan = resolveInternalPlanFromCatalogAmount(amount)
+  if (catalogPlan) return catalogPlan
   if (amount === 2900  || amount === 28900)  return 'Esential'
   if (amount === 3900  || amount === 39000)  return 'Esential'
   if (amount === 4900  || amount === 48900)  return 'Plus'
@@ -1853,8 +1868,10 @@ exports.createGallery = onCall(
         slugRef = fallbackSlugRef
       }
 
-      const dataExpirare = input.dataExpirare ? String(input.dataExpirare) : null
-      const expiryDate = dataExpirare ? new Date(dataExpirare) : null
+      // Every gallery expires: 3 months by default, at most 12 months ahead.
+      const requestedExpiryMs = input.dataExpirare ? Date.parse(String(input.dataExpirare)) : NaN
+      const expiryDate = new Date(normalizeExpiryMs(requestedExpiryMs, Date.now()))
+      const dataExpirare = expiryDate.toISOString()
       const payload = {
         nume: name,
         slug,
@@ -2003,7 +2020,21 @@ exports.setGalleryStatus = onCall(
         patch.restoredAt = serverTimestamp()
         patch.deletedAt = admin.firestore.FieldValue.delete()
         patch.archivedAt = admin.firestore.FieldValue.delete()
+        patch.trashReason = admin.firestore.FieldValue.delete()
+        // A restored gallery whose storage period ended gets a fresh default period,
+        // otherwise the nightly job would move it straight back to Trash.
+        const nowMs = Date.now()
+        const currentExpiryMs = galleryExpiryMs(gallerySnap.data() || {})
+        const nextExpiryMs = currentExpiryMs && currentExpiryMs > nowMs
+          ? normalizeExpiryMs(currentExpiryMs, nowMs)
+          : addMonthsMs(nowMs, DEFAULT_GALLERY_STORAGE_MONTHS)
+        if (nextExpiryMs !== currentExpiryMs) {
+          const nextExpiry = new Date(nextExpiryMs)
+          patch.dataExpirare = nextExpiry.toISOString()
+          patch.dataExpirareTs = admin.firestore.Timestamp.fromDate(nextExpiry)
+        }
       }
+      if (nextStatus === 'trash') patch.trashReason = 'manual'
       transaction.update(galleryRef, patch)
     })
 
@@ -3440,18 +3471,22 @@ exports.createCheckoutSession = onCall(
         throw new HttpsError('unauthenticated', 'Trebuie să fii autentificat pentru checkout.')
       }
 
-      const requestedPlanKey = sanitizeCheckoutPlanKey(request.data?.planId)
-      const requestedPriceId = sanitizePriceId(request.data?.priceId)
-      const priceId = requestedPlanKey
-        ? getCheckoutPriceIdForPlanKey(requestedPlanKey)
-        : requestedPriceId
+      // Current plans (Start, Nelimitat) are priced in code and sent inline.
+      const catalogCheckout = resolveCatalogCheckout(request.data?.planId)
+      const requestedPlanKey = catalogCheckout ? '' : sanitizeCheckoutPlanKey(request.data?.planId)
+      const requestedPriceId = catalogCheckout ? '' : sanitizePriceId(request.data?.priceId)
+      const priceId = catalogCheckout
+        ? ''
+        : requestedPlanKey
+          ? getCheckoutPriceIdForPlanKey(requestedPlanKey)
+          : requestedPriceId
       const successUrl = sanitizeRedirectUrl(request.data?.successUrl, 'successUrl')
       const cancelUrl = sanitizeRedirectUrl(request.data?.cancelUrl, 'cancelUrl')
       if (request.data?.termsAccepted !== true) {
         throw new HttpsError('failed-precondition', 'Trebuie să accepți Termenii și Politica de rambursare.')
       }
 
-      if (!priceId) {
+      if (!catalogCheckout && !priceId) {
         throw new HttpsError(
           'failed-precondition',
           isFounderOfferActive()
@@ -3459,8 +3494,7 @@ exports.createCheckoutSession = onCall(
             : 'Prețul standard nu este configurat pentru acest plan.'
         )
       }
-      const allowedPriceIds = getAllowedCheckoutPriceIds()
-      if (!allowedPriceIds.has(priceId)) {
+      if (!catalogCheckout && !getAllowedCheckoutPriceIds().has(priceId)) {
         throw new HttpsError('invalid-argument', 'Price ID invalid pentru checkout.')
       }
 
@@ -3490,9 +3524,13 @@ exports.createCheckoutSession = onCall(
         )
       }
 
-      const planName = resolvePlanFromPriceId(priceId)
-      const pricingVersion = isFounderPriceId(priceId) ? 'founder-2026' : 'standard-2026'
-      const planKey = requestedPlanKey || Object.entries(
+      const planName = catalogCheckout ? catalogCheckout.internalPlan : resolvePlanFromPriceId(priceId)
+      const pricingVersion = catalogCheckout
+        ? CATALOG_PRICING_VERSION
+        : isFounderPriceId(priceId) ? 'founder-2026' : 'standard-2026'
+      const planKey = catalogCheckout
+        ? `${catalogCheckout.planKey}_${catalogCheckout.cycle}`
+        : requestedPlanKey || Object.entries(
         pricingVersion === 'founder-2026'
           ? getFounderPriceIdsByPlanKey()
           : getRegularPriceIdsByPlanKey()
@@ -3503,20 +3541,24 @@ exports.createCheckoutSession = onCall(
         priceId,
         planId: planKey,
         planName,
+        // Read by the Worker, the webhook and the dashboard to resolve the plan.
+        plan: planName,
         type: 'plan',
         pricingVersion,
-        termsVersion: '2026-08-founder',
+        termsVersion: '2026-11-30',
       }
 
       await db.collection('users').doc(uid).set({
         termsAcceptedAt: serverTimestamp(),
-        termsVersion: '2026-08-founder',
+        termsVersion: '2026-11-30',
         digitalServiceImmediateConsentAt: serverTimestamp(),
       }, { merge: true })
 
       const sessionPayload = {
         mode: 'subscription',
-        line_items: [{ price: priceId, quantity: 1 }],
+        line_items: catalogCheckout
+          ? [buildCatalogLineItem(catalogCheckout)]
+          : [{ price: priceId, quantity: 1 }],
         success_url: successUrl,
         cancel_url: cancelUrl,
         allow_promotion_codes: false,
@@ -3946,6 +3988,97 @@ exports.onStripeWebhook = onRequest(
   }
 )
 
+async function resolveUserEmail(uid) {
+  const normalizedUid = String(uid || '').trim()
+  if (!normalizedUid) return ''
+  try {
+    const userSnap = await db.collection('users').doc(normalizedUid).get()
+    const fromDoc = String(userSnap.data()?.email || '').trim()
+    if (fromDoc) return fromDoc
+  } catch (_) {}
+  try {
+    const authUser = await admin.auth().getUser(normalizedUid)
+    return String(authUser?.email || '').trim()
+  } catch (_) {
+    return ''
+  }
+}
+
+/**
+ * Applies the gallery lifecycle in place on `galleries` (expired ones get
+ * status "trash" so the purge step sees them on a later run, after 30 days).
+ */
+async function runGalleryLifecycle(galleries, nowMs) {
+  const plan = planGalleryLifecycle({ galleries, nowMs })
+  const byId = new Map(galleries.map((gallery) => [gallery.id, gallery]))
+  const summary = { clamped: 0, reminded: 0, expired: 0, emailsSent: 0, emailErrors: 0 }
+
+  const writes = []
+  for (const item of plan.clamp) {
+    const expiry = new Date(item.expiryMs)
+    writes.push([item.id, {
+      dataExpirare: expiry.toISOString(),
+      dataExpirareTs: admin.firestore.Timestamp.fromDate(expiry),
+      expiryCappedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }])
+    summary.clamped += 1
+  }
+  for (const item of plan.expire) {
+    writes.push([item.id, {
+      status: 'trash',
+      trashReason: 'expired',
+      deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }])
+    const gallery = byId.get(item.id)
+    if (gallery) {
+      gallery.status = 'trash'
+      gallery.deletedAt = new Date(nowMs)
+    }
+    summary.expired += 1
+  }
+  for (const item of plan.remind) {
+    writes.push([item.id, {
+      expiryReminderFor: admin.firestore.Timestamp.fromMillis(item.expiryMs),
+    }])
+    summary.reminded += 1
+  }
+
+  for (let index = 0; index < writes.length; index += 400) {
+    const batch = db.batch()
+    for (const [id, data] of writes.slice(index, index + 400)) {
+      batch.set(db.collection('galerii').doc(id), data, { merge: true })
+    }
+    await batch.commit()
+  }
+
+  // One digest email per photographer.
+  const byUser = new Map()
+  for (const item of plan.remind) {
+    if (!byUser.has(item.userId)) byUser.set(item.userId, { expiringSoon: [], movedToTrash: [] })
+    byUser.get(item.userId).expiringSoon.push({ name: item.name, expiresAt: new Date(item.expiryMs) })
+  }
+  for (const item of plan.expire) {
+    if (!byUser.has(item.userId)) byUser.set(item.userId, { expiringSoon: [], movedToTrash: [] })
+    byUser.get(item.userId).movedToTrash.push({ name: item.name })
+  }
+  if (byUser.size > 0) {
+    const emailService = getEmailService()
+    for (const [uid, digest] of byUser) {
+      try {
+        const toEmail = await resolveUserEmail(uid)
+        const result = await emailService.sendGalleryExpiryDigestEmail({ toEmail, ...digest })
+        if (!result?.skipped) summary.emailsSent += 1
+      } catch (error) {
+        summary.emailErrors += 1
+        logger.error('gallery lifecycle email failed', { uid, error: error?.message || String(error) })
+      }
+    }
+  }
+
+  return summary
+}
+
 const STORAGE_RECONCILE_TRASH_RETENTION_DAYS = 30
 const STORAGE_RECONCILE_MAX_TRASH_PURGES = 25
 const STORAGE_RECONCILE_MAX_STALE_DELETES = 5000
@@ -3966,14 +4099,19 @@ exports.reconcileStorageUsage = onSchedule(
     region: 'europe-west1',
     timeoutSeconds: 540,
     memory: '512MiB',
-    secrets: [B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME],
+    secrets: [B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME, RESEND_API_KEY],
   },
   async () => {
     const startedAt = Date.now()
     const session = await openB2Session()
 
-    const gallerySnaps = await db.collection('galerii').select('userId', 'status', 'deletedAt', 'slug').get()
+    const gallerySnaps = await db.collection('galerii')
+      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor')
+      .get()
     const galleries = gallerySnaps.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }))
+
+    // 0) Gallery lifecycle: cap expiry dates, remind photographers, move expired galleries to Trash.
+    const lifecycle = await runGalleryLifecycle(galleries, startedAt)
 
     // 1) Purge expired trash first, so it is not counted below.
     const purged = []
@@ -4052,6 +4190,7 @@ exports.reconcileStorageUsage = onSchedule(
       largestDrifts: result.userUpdates.slice(0, 25),
       trashPurged: purged,
       galleriesScanned: galleries.length,
+      lifecycle,
     }
     await db.collection('adminStorageReports').doc('latest').set(report)
     logger.info('reconcileStorageUsage done', {

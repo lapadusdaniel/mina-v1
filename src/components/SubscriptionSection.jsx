@@ -315,9 +315,9 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
           </div>
 
-          <div className="sub-pricing-grid sub-pricing-grid-5">
+          <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-3">
             {DASH_PLANS.map((plan) => {
-              const isCurrent = userPlan.toLowerCase() === plan.id
+              const isCurrent = userPlan.toLowerCase() === String(plan.internalPlan || plan.id).toLowerCase()
               const price = getPlanPrice(plan, billingCycle, {
                 founderEligible: hasActiveSubscription ? activeSubscriptionHasFounderPrice : undefined,
               })
@@ -343,7 +343,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   )}
 
                   <h3 className="sub-plan-name">{plan.name}</h3>
-                  <p className="sub-plan-storage-tag">{plan.storage} stocare</p>
+                  <p className="sub-plan-storage-tag">{plan.storageLabel || `${plan.storage} stocare`}</p>
 
                   {price.founderActive && <p className="sub-plan-founder-label">Preț Fondator</p>}
                   <div className="sub-plan-price">

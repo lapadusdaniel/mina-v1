@@ -120,11 +120,11 @@ function ChangePlanModal({ user, onClose, onSave }) {
           <div className="ap-modal-field">
             <label>Plan nou</label>
             <select className="ap-modal-select" value={plan} onChange={e => setPlan(e.target.value)}>
-              <option value="Free">Free (5 GB)</option>
-              <option value="Esențial">Esențial (100 GB)</option>
+              <option value="Free">Free (15 GB)</option>
+              <option value="Esențial">Start / Esențial (300 GB)</option>
               <option value="Plus">Plus (500 GB)</option>
               <option value="Pro">Pro (1 TB)</option>
-              <option value="Studio">Studio (2 TB)</option>
+              <option value="Studio">Nelimitat / Studio (2 TB fair use)</option>
             </select>
           </div>
           <div style={{ padding: '12px 14px', background: '#f5f5f7', borderRadius: '10px', fontSize: '12.5px', fontWeight: 300, color: '#6e6e73' }}>
@@ -291,9 +291,9 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
   const [selectedUser, setSelectedUser] = useState(null)
   const [changePlanUser, setChangePlanUser] = useState(null)
   const PLAN_STORAGE_LIMITS_GB = {
-    free: 5,
-    esential: 100,
-    'esențial': 100,
+    free: 15,
+    esential: 300,
+    'esențial': 300,
     plus: 500,
     pro: 1000,
     studio: 2000,

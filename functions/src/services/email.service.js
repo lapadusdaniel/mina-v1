@@ -13,10 +13,10 @@ const FALLBACK_PLAN_BY_PRICE_ID = Object.freeze({
 })
 
 const PLAN_STORAGE_BY_NAME = Object.freeze({
-  'Esențial': 100,
+  Start: 300,
   Plus: 500,
   Pro: 1000,
-  Studio: 2000,
+  Nelimitat: 2000,
 })
 
 function sanitize(value) {
@@ -39,10 +39,11 @@ function escapeHtml(value) {
 function toDisplayPlanName(value) {
   const normalized = sanitize(value).toLowerCase()
   if (!normalized) return ''
-  if (normalized.includes('studio') || normalized.includes('unlimited')) return 'Studio'
+  // Internal "Studio" is sold as "Nelimitat"; internal "Esential" as "Start".
+  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Nelimitat'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
-  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter')) return 'Esențial'
+  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter') || normalized.includes('start')) return 'Start'
   return ''
 }
 
@@ -84,10 +85,10 @@ function resolvePlanForPaymentEmail({ session = {}, paymentData = {}, priceIdToP
 
   const amount = Number(paymentData.amount)
   if (Number.isFinite(amount)) {
-    if ([29, 289, 39, 390].includes(amount)) return 'Esențial'
+    if ([19, 190, 29, 289, 39, 390].includes(amount)) return 'Start'
     if ([49, 489, 69, 690].includes(amount)) return 'Plus'
     if ([79, 789, 99, 990].includes(amount)) return 'Pro'
-    if ([129, 1289, 149, 1490].includes(amount)) return 'Studio'
+    if ([45, 440, 129, 1289, 149, 1490].includes(amount)) return 'Nelimitat'
   }
 
   return 'Plan plătit'
@@ -439,6 +440,49 @@ function buildSelectionFinalizedEmailHtml({
   `
 }
 
+function formatDateRo(value) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
+}
+
+function buildGalleryExpiryDigestEmailHtml({ expiringSoon = [], movedToTrash = [], dashboardUrl = '' } = {}) {
+  const safeDashboardUrl = escapeHtml(dashboardUrl)
+  const item = (text) => `<li style="margin:0 0 6px">${text}</li>`
+  const soonHtml = expiringSoon.length
+    ? `
+      <p style="margin:0 0 8px;font-weight:700">Expiră în curând</p>
+      <ul style="margin:0 0 22px;padding-left:20px">
+        ${expiringSoon.map((g) => item(`<strong>${escapeHtml(g.name)}</strong> — ${escapeHtml(formatDateRo(g.expiresAt))}`)).join('')}
+      </ul>
+      <p style="margin:0 0 22px;color:#666">Dacă clientul mai are nevoie de ele, prelungește perioada din setările galeriei (maximum un an).</p>`
+    : ''
+  const trashHtml = movedToTrash.length
+    ? `
+      <p style="margin:0 0 8px;font-weight:700">Mutate în coșul de gunoi</p>
+      <ul style="margin:0 0 22px;padding-left:20px">
+        ${movedToTrash.map((g) => item(`<strong>${escapeHtml(g.name)}</strong>`)).join('')}
+      </ul>
+      <p style="margin:0 0 22px;color:#666">Perioada de stocare s-a încheiat, iar clienții nu le mai pot deschide. Le poți restaura din coș timp de 30 de zile; după aceea se șterg definitiv.</p>`
+    : ''
+
+  return `
+    <div style="margin:0;background:#f5f4f1;padding:36px 18px;font-family:Arial,sans-serif;color:#1d1d1f">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e8e6e1;border-radius:18px;overflow:hidden">
+        <div style="padding:22px 28px;border-bottom:1px solid #efede8;font-family:Georgia,serif;font-size:24px;letter-spacing:0.18em">MINA</div>
+        <div style="padding:34px 28px;line-height:1.65">
+          <p style="margin:0 0 10px;color:#b8965a;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase">Galeriile tale</p>
+          <h2 style="margin:0 0 20px;font-family:Georgia,serif;font-size:28px;font-weight:400">Perioada de stocare</h2>
+          ${soonHtml}
+          ${trashHtml}
+          <a href="${safeDashboardUrl}" style="display:inline-block;padding:13px 20px;background:#1d1d1f;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:600">Deschide Mina</a>
+        </div>
+        <div style="padding:18px 28px;background:#faf9f7;color:#777;font-size:12px">cloudbymina.com · galerii profesionale pentru fotografi</div>
+      </div>
+    </div>
+  `
+}
+
 function buildGalleryLinkEmailHtml({
   galleryName = '',
   galleryUrl = '',
@@ -736,7 +780,27 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
   }
 
 
+  async function sendGalleryExpiryDigestEmail({ toEmail, expiringSoon = [], movedToTrash = [] } = {}) {
+    const to = normalizeEmail(toEmail)
+    if (!to) return { skipped: true, reason: 'missing_to_email' }
+    if (!expiringSoon.length && !movedToTrash.length) return { skipped: true, reason: 'empty_digest' }
+
+    const subject = movedToTrash.length
+      ? `[Mina] ${movedToTrash.length} ${movedToTrash.length === 1 ? 'galerie a expirat' : 'galerii au expirat'}`
+      : `[Mina] ${expiringSoon.length} ${expiringSoon.length === 1 ? 'galerie expiră' : 'galerii expiră'} în 7 zile`
+
+    await resend.emails.send({
+      from: fromEmail,
+      to: [to],
+      subject,
+      html: buildGalleryExpiryDigestEmailHtml({ expiringSoon, movedToTrash, dashboardUrl }),
+    })
+
+    return { skipped: false, email: to }
+  }
+
   return {
+    sendGalleryExpiryDigestEmail,
     sendVerificationEmail,
     sendWelcomeEmail,
     sendPaymentSuccessEmail,
@@ -751,4 +815,5 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
 
 module.exports = {
   createEmailService,
+  buildGalleryExpiryDigestEmailHtml,
 }

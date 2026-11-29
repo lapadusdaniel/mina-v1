@@ -27,66 +27,61 @@ export const REGULAR_STRIPE_PRICES = Object.freeze({
   studio_yearly: (PUBLIC_ENV.VITE_STRIPE_PRICE_STUDIO_REGULAR_YEARLY || '').trim(),
 })
 
+// Plans sold from December 2026. Prices are defined here and sent to Stripe
+// inline at checkout (functions/src/services/plan-catalog.service.js holds the
+// same amounts in bani; a unit test keeps them in sync).
+// `internalPlan` is the plan name the Worker, webhook and quota code use.
+export const PLAN_CATALOG_AMOUNTS = Object.freeze({
+  start: Object.freeze({ monthly: 1900, yearly: 19000 }),
+  nelimitat: Object.freeze({ monthly: 4500, yearly: 44000 }),
+})
+
+export const GALLERY_STORAGE_RULES = Object.freeze({
+  defaultMonths: 3,
+  maxMonths: 12,
+  trashRetentionDays: 30,
+})
+
 export const PRICING_PLANS = Object.freeze([
   {
     key: 'free',
+    internalPlan: 'Free',
     name: 'Free',
-    storage: '5 GB',
+    storage: '15 GB',
     monthly: { founder: '0 lei', regular: '0 lei', founderEquiv: null, regularEquiv: null },
     yearly: { founder: '0 lei', regular: '0 lei', founderEquiv: null, regularEquiv: null },
-    features: ['5 GB stocare', '3 galerii active', 'Galerii cu parolă', 'Selecții favorite'],
+    features: ['15 GB stocare', '3 galerii active', 'Galerii cu parolă', 'Selecții favorite'],
     lockedFeatures: ['Fără site de prezentare'],
     desc: 'Pentru început, fără card.',
     cta: 'Începe gratuit',
     featured: false,
   },
   {
-    key: 'esential',
-    name: 'Esențial',
-    storage: '100 GB',
-    monthly: { founder: '29 lei', regular: '39 lei', founderEquiv: null, regularEquiv: null },
-    yearly: { founder: '289 lei', regular: '390 lei', founderEquiv: 'aprox. 24 lei/lună', regularEquiv: 'aprox. 33 lei/lună' },
-    features: ['100 GB stocare', 'Galerii nelimitate', 'Galerii cu parolă', 'Selecții favorite', 'Site de prezentare'],
+    key: 'start',
+    internalPlan: 'Esential',
+    name: 'Start',
+    storage: '300 GB',
+    monthly: { founder: '19 lei', regular: '19 lei', founderEquiv: null, regularEquiv: null },
+    yearly: { founder: '190 lei', regular: '190 lei', founderEquiv: 'aprox. 16 lei/lună', regularEquiv: 'aprox. 16 lei/lună' },
+    features: ['300 GB stocare', 'Galerii nelimitate', 'Galerii cu parolă', 'Selecții favorite', 'Site de prezentare'],
     lockedFeatures: [],
     desc: 'Pentru fotograful care livrează constant.',
-    cta: 'Alege Esențial',
+    cta: 'Alege Start',
     featured: false,
   },
   {
-    key: 'plus',
-    name: 'Plus',
-    storage: '500 GB',
-    monthly: { founder: '49 lei', regular: '69 lei', founderEquiv: null, regularEquiv: null },
-    yearly: { founder: '489 lei', regular: '690 lei', founderEquiv: 'aprox. 41 lei/lună', regularEquiv: 'aprox. 58 lei/lună' },
-    features: ['500 GB stocare', 'Galerii nelimitate', 'Galerii cu parolă', 'Selecții favorite', 'Site de prezentare'],
+    key: 'nelimitat',
+    internalPlan: 'Studio',
+    name: 'Nelimitat',
+    storage: 'Nelimitat',
+    storageLabel: 'Stocare nelimitată*',
+    monthly: { founder: '45 lei', regular: '45 lei', founderEquiv: null, regularEquiv: null },
+    yearly: { founder: '440 lei', regular: '440 lei', founderEquiv: 'aprox. 37 lei/lună', regularEquiv: 'aprox. 37 lei/lună' },
+    features: ['Stocare nelimitată pentru fotografii*', 'Galerii nelimitate', 'Galerii cu parolă', 'Selecții favorite', 'Site de prezentare'],
     lockedFeatures: [],
-    desc: 'Volumul de care ai nevoie în sezon.',
-    cta: 'Alege Plus',
+    desc: 'Tot sezonul, fără să numeri gigaocteții.',
+    cta: 'Alege Nelimitat',
     featured: true,
-  },
-  {
-    key: 'pro',
-    name: 'Pro',
-    storage: '1 TB',
-    monthly: { founder: '79 lei', regular: '99 lei', founderEquiv: null, regularEquiv: null },
-    yearly: { founder: '789 lei', regular: '990 lei', founderEquiv: 'aprox. 66 lei/lună', regularEquiv: 'aprox. 83 lei/lună' },
-    features: ['1 TB stocare', 'Galerii nelimitate', 'Galerii cu parolă', 'Selecții favorite', 'Site de prezentare'],
-    lockedFeatures: [],
-    desc: 'Profesioniști cu volum mare.',
-    cta: 'Alege Pro',
-    featured: false,
-  },
-  {
-    key: 'studio',
-    name: 'Studio',
-    storage: '2 TB',
-    monthly: { founder: '129 lei', regular: '149 lei', founderEquiv: null, regularEquiv: null },
-    yearly: { founder: '1.289 lei', regular: '1.490 lei', founderEquiv: 'aprox. 107 lei/lună', regularEquiv: 'aprox. 124 lei/lună' },
-    features: ['2 TB stocare', 'Galerii nelimitate', 'Galerii cu parolă', 'Selecții favorite', 'Site de prezentare'],
-    lockedFeatures: [],
-    desc: 'Fără compromisuri.',
-    cta: 'Alege Studio',
-    featured: false,
   },
 ])
 
@@ -102,7 +97,7 @@ export function getPlanPrice(plan, billingCycle = 'monthly', options = {}) {
   const founderEligible = hasEligibilityOverride
     ? options.founderEligible
     : isFounderOfferActive(options?.now || new Date())
-  const founderActive = plan?.key !== 'free' && founderEligible
+  const founderActive = plan?.key !== 'free' && !PLAN_CATALOG_AMOUNTS[plan?.key] && founderEligible
 
   return {
     display: founderActive ? pricing.founder : pricing.regular,

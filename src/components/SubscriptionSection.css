@@ -219,6 +219,13 @@
   .sub-pricing-grid-5 .sub-plan-card {
     padding: 32px 28px;
   }
+
+  /* Three public plans (Free, Start, Nelimitat) */
+  .sub-pricing-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 1040px;
+    margin-inline: auto;
+  }
   
   .sub-plan-card {
     background: #ffffff;

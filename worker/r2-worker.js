@@ -10,7 +10,8 @@
  *   - B2_APPLICATION_KEY
  */
 
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+// Single presigned PUT; large camera JPEGs and TIFFs fit comfortably.
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 const PRESIGN_EXPIRES_SECONDS = 3600
 const PRESIGN_MAX_FILES = 150
 const ALLOWED_TYPES = new Set([
@@ -42,7 +43,7 @@ const PLAN_PRIORITY = {
 }
 const DEFAULT_STORAGE_LIMITS_GB = {
   Free: 15,
-  Esential: 100,
+  Esential: 300,
   Plus: 500,
   Pro: 1000,
   Studio: 2000,
@@ -550,10 +551,10 @@ async function checkRateLimit(request, env) {
 
 function normalizePlan(raw) {
   const normalized = String(raw || '').trim().toLowerCase()
-  if (normalized.includes('studio') || normalized.includes('unlimited')) return 'Studio'
+  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Studio'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
-  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter')) return 'Esential'
+  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('start')) return 'Esential'
   if (normalized.includes('free')) return 'Free'
   return ''
 }
@@ -720,10 +721,10 @@ function inferPlanFromSubscription(docData, env) {
   if (fromLabels) return fromLabels
   const unitAmount = Number(priceObj?.unit_amount ?? priceObj?.unitAmount ?? priceObj?.unit_amount_decimal ?? docData?.unit_amount ?? docData?.unitAmount ?? docData?.unit_amount_decimal)
   if (Number.isFinite(unitAmount)) {
-    if ([12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
+    if ([4500, 44000, 12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
     if ([7900, 78900, 9900, 99000].includes(unitAmount)) return 'Pro'
     if ([4900, 48900, 6900, 69000].includes(unitAmount)) return 'Plus'
-    if ([2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
+    if ([1900, 19000, 2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
   }
   return 'Free'
 }
@@ -1404,7 +1405,7 @@ export default {
         const bodyBuffer = await request.arrayBuffer()
         const uploadBytes = Number(bodyBuffer.byteLength || 0)
         if (!uploadBytes) return text('Body upload lipsă', 400)
-        if (uploadBytes > MAX_UPLOAD_BYTES) return text('Fișier prea mare (max 25 MB)', 413)
+        if (uploadBytes > MAX_UPLOAD_BYTES) return text(`Fișier prea mare (max ${MAX_UPLOAD_BYTES / 1024 / 1024} MB)`, 413)
         const quota = await assertStorageQuotaBeforeUpload({ authContext, pathInfo, uploadBytes, env })
         if (!quota.ok) return text(quota.message, quota.status)
         await b2Put(pathInfo.key, bodyBuffer, contentType, env)

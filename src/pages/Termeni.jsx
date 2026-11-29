@@ -2,7 +2,7 @@ import LegalPage from './LegalPage'
 
 export default function Termeni() {
   return (
-    <LegalPage title="Termeni și Condiții" updatedAt="29 noiembrie 2026">
+    <LegalPage title="Termeni și Condiții" updatedAt="30 noiembrie 2026">
       <section>
         <h2>1. Definiții</h2>
         <p>
@@ -30,16 +30,22 @@ export default function Termeni() {
           <strong>4.1. Înregistrare:</strong> Pentru utilizarea serviciilor Mina este necesară crearea unui cont cu adresă de email validă și parolă. Sunteți responsabil pentru securitatea credențialelor contului dumneavoastră.
         </p>
         <p>
-          <strong>4.2. Planuri și prețuri standard:</strong> Free: 5 GB stocare și maximum 3 galerii active, 0 lei. Esențial: 100 GB, 39 lei/lună sau 390 lei/an. Plus: 500 GB, 69 lei/lună sau 690 lei/an. Pro: 1 TB, 99 lei/lună sau 990 lei/an. Studio: 2 TB, 149 lei/lună sau 1.490 lei/an. Planurile plătite includ galerii nelimitate și site de prezentare. Funcționalitățile și prețul final aplicabil sunt afișate înainte de confirmarea plății.
+          <strong>4.2. Planuri și prețuri:</strong> Free: 15 GB stocare și maximum 3 galerii active, 0 lei. Start: 300 GB, 19 lei/lună sau 190 lei/an. Nelimitat: stocare nelimitată pentru fotografii, 45 lei/lună sau 440 lei/an. Planurile plătite includ galerii nelimitate și site de prezentare. Abonamentele Esențial, Plus, Pro și Studio încheiate anterior continuă la prețul și cu spațiul contractate, iar Esențial include de acum 300 GB. Funcționalitățile și prețul final aplicabil sunt afișate înainte de confirmarea plății.
         </p>
         <p>
           <strong>4.3. Oferta „Preț Fondator” (închisă):</strong> Oferta nu mai este disponibilă pentru abonamente noi. Pentru abonamentele încheiate în cadrul ofertei se aplică în continuare condițiile de mai jos. Oferta este disponibilă pentru abonamentele plătite a căror primă plată este confirmată până la 30 septembrie 2026, ora 23:59, ora României. Prețurile Fondator sunt: Esențial — 29 lei/lună sau 289 lei/an; Plus — 49 lei/lună sau 489 lei/an; Pro — 79 lei/lună sau 789 lei/an; Studio — 129 lei/lună sau 1.289 lei/an. Prețul Fondator se aplică la fiecare reînnoire cât timp abonamentul plătit al aceluiași cont rămâne activ fără întrerupere. Schimbarea planului sau a perioadei de facturare prin portalul oficial Mina nu întrerupe eligibilitatea; se aplică Prețul Fondator corespunzător noii opțiuni. Eligibilitatea încetează când abonamentul este anulat și perioada deja plătită se încheie, când abonamentul expiră în urma unei plăți neachitate sau când contul este șters. O plată reîncercată și confirmată înainte de încetarea abonamentului nu întrerupe eligibilitatea. După pierderea eligibilității, un abonament nou se încheie la prețurile disponibile la acel moment. Oferta nu se aplică opțiunilor suplimentare, dacă acestea nu sunt marcate explicit ca eligibile.
         </p>
         <p>
-          <strong>4.4. Facturare și reînnoire:</strong> Abonamentele plătite sunt facturate în avans, lunar sau anual, conform opțiunii selectate la cumpărare. Plata se procesează prin Stripe. Prin confirmarea achiziției, autorizați taxarea automată la începutul fiecărei perioade de facturare, până la anulare.
+          <strong>4.4. Utilizare corectă pentru planul Nelimitat:</strong> Stocarea nelimitată acoperă fotografiile livrate clienților în activitatea obișnuită a unui fotograf, orientativ până la 1,5 TB încărcați pe an. Fișierele RAW, video și arhivele nu intră în această garanție. Dacă utilizarea depășește constant acest nivel, vă contactăm înainte de orice limitare, pentru a găsi împreună o soluție.
         </p>
         <p>
-          <strong>4.5. Anulare:</strong> Puteți anula reînnoirea din dashboard. În lipsa unei rambursări datorate conform legii sau Politicii de Rambursare, accesul la planul plătit rămâne activ până la sfârșitul perioadei deja achitate.
+          <strong>4.5. Perioada de păstrare a galeriilor:</strong> Fiecare galerie are o dată de expirare, aleasă de dumneavoastră: implicit 3 luni, maximum un an de la data setării, cu posibilitate de prelungire. Vă trimitem un email cu 7 zile înainte de expirare. La expirare, galeria devine indisponibilă pentru clienți și este mutată în coșul de gunoi, de unde o puteți restaura timp de 30 de zile. După acest termen, fotografiile se șterg definitiv.
+        </p>
+        <p>
+          <strong>4.6. Facturare și reînnoire:</strong> Abonamentele plătite sunt facturate în avans, lunar sau anual, conform opțiunii selectate la cumpărare. Plata se procesează prin Stripe. Prin confirmarea achiziției, autorizați taxarea automată la începutul fiecărei perioade de facturare, până la anulare.
+        </p>
+        <p>
+          <strong>4.7. Anulare:</strong> Puteți anula reînnoirea din dashboard. În lipsa unei rambursări datorate conform legii sau Politicii de Rambursare, accesul la planul plătit rămâne activ până la sfârșitul perioadei deja achitate.
         </p>
       </section>
 

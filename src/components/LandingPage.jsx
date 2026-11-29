@@ -14,7 +14,7 @@ const LANDING_TITLE = 'Mina — Galerii foto online pentru fotografi'
 const LANDING_DESCRIPTION = 'Livrează galerii foto elegante, protejate și ușor de selectat. Mina oferă stocare, galerii pentru clienți și site de prezentare pentru fotografi.'
 const sitesService = getAppServices().sites
 
-const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'esential', 'plus'].includes(key))
+const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'start', 'nelimitat'].includes(key))
 const VOLUME_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['pro', 'studio'].includes(key))
 
 function LandingPage({ user }) {
@@ -142,7 +142,7 @@ function LandingPage({ user }) {
             </a>
           </div>
           <div className="fl-hero-trust" aria-label="Avantajele planului gratuit">
-            <span>5 GB gratuit</span>
+            <span>15 GB gratuit</span>
             <span>Fără card</span>
             <span>Galerii cu parolă</span>
           </div>
@@ -293,7 +293,7 @@ function LandingPage({ user }) {
                 >
                   {plan.featured && <span className="fl-plan-badge">Recomandat</span>}
                   <h3 className="fl-plan-name">{plan.name}</h3>
-                  <p className="fl-plan-storage">{plan.storage} stocare</p>
+                  <p className="fl-plan-storage">{plan.storageLabel || `${plan.storage} stocare`}</p>
                   <div className="fl-plan-price">
                     <span className={`fl-plan-founder-label${plan.key === 'free' || !price.founderActive ? ' fl-plan-placeholder' : ''}`}>
                       {price.founderActive ? 'Preț Fondator' : 'Preț standard'}
@@ -334,6 +334,10 @@ function LandingPage({ user }) {
               )
             })}
           </div>
+          <p className="fl-pricing-includes">
+            * Stocare nelimitată pentru fotografii, în limita utilizării corecte. Fiecare galerie e păstrată 3 luni implicit, maximum un an, apoi 30 de zile în coș.
+          </p>
+          {VOLUME_PRICING_PLANS.length > 0 && (
           <div className="fl-volume-plans fl-reveal">
             <div className="fl-volume-heading">
               <div>
@@ -367,6 +371,7 @@ function LandingPage({ user }) {
               })}
             </div>
           </div>
+          )}
           {founderOfferActive && (
             <p className="fl-founder-terms">
               Oferta se aplică abonamentelor plătite activate până la {FOUNDER_OFFER.endsAtLabel}, inclusiv. Dacă abonamentul este anulat sau expiră, oferta se pierde. Prețul final este afișat înainte de plată. <Link to="/termeni">Detalii în Termeni</Link>.
@@ -383,7 +388,7 @@ function LandingPage({ user }) {
           <div className="fl-faq-list fl-reveal">
             <details>
               <summary>Pot încerca Mina fără card?</summary>
-              <p>Da. Planul Free include 5 GB de stocare, trei galerii active, parole și selecții favorite.</p>
+              <p>Da. Planul Free include 15 GB de stocare, trei galerii active, parole și selecții favorite.</p>
             </details>
             <details>
               <summary>Cum funcționează selecțiile clienților?</summary>

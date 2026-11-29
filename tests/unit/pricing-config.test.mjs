@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { createRequire } from 'node:module'
+
 import {
   FOUNDER_OFFER,
+  PLAN_CATALOG_AMOUNTS,
   PRICING_PLANS,
   getPlanPrice,
   isFounderOfferActive,
@@ -14,30 +17,40 @@ test('oferta Fondator se încheie la finalul zilei de 30 septembrie în România
   assert.equal(isFounderOfferActive('2026-09-30T21:00:00.000Z'), false)
 })
 
-test('catalogul păstrează cele cinci trepte și cotele publice', () => {
+test('catalogul public are Free, Start și Nelimitat', () => {
   assert.deepEqual(
-    PRICING_PLANS.map((plan) => [plan.name, plan.storage]),
+    PRICING_PLANS.map((plan) => [plan.key, plan.internalPlan, plan.storage]),
     [
-      ['Free', '5 GB'],
-      ['Esențial', '100 GB'],
-      ['Plus', '500 GB'],
-      ['Pro', '1 TB'],
-      ['Studio', '2 TB'],
+      ['free', 'Free', '15 GB'],
+      ['start', 'Esential', '300 GB'],
+      ['nelimitat', 'Studio', 'Nelimitat'],
     ]
   )
 })
 
-test('prețul afișat se schimbă între Fondator și Standard fără a schimba planul', () => {
-  const plus = PRICING_PLANS.find((plan) => plan.key === 'plus')
-  const founderMonthly = getPlanPrice(plus, 'monthly', { founderEligible: true })
-  const regularMonthly = getPlanPrice(plus, 'monthly', { founderEligible: false })
-  const founderYearly = getPlanPrice(plus, 'yearly', { founderEligible: true })
+test('planurile din catalog nu afișează preț Fondator și au ID de checkout corect', () => {
+  const start = PRICING_PLANS.find((plan) => plan.key === 'start')
+  const nelimitat = PRICING_PLANS.find((plan) => plan.key === 'nelimitat')
+  const startMonthly = getPlanPrice(start, 'monthly', { founderEligible: true })
+  assert.equal(startMonthly.display, '19 lei')
+  assert.equal(startMonthly.founderActive, false)
+  assert.equal(startMonthly.planId, 'start_monthly')
+  assert.equal(getPlanPrice(start, 'yearly').display, '190 lei')
+  assert.equal(getPlanPrice(nelimitat, 'monthly').display, '45 lei')
+  const nelimitatYearly = getPlanPrice(nelimitat, 'yearly')
+  assert.equal(nelimitatYearly.display, '440 lei')
+  assert.equal(nelimitatYearly.planId, 'nelimitat_yearly')
+})
 
-  assert.equal(founderMonthly.display, '49 lei')
-  assert.equal(founderMonthly.standardDisplay, '69 lei')
-  assert.equal(founderMonthly.planId, 'plus_monthly')
-  assert.equal(regularMonthly.display, '69 lei')
-  assert.equal(regularMonthly.standardDisplay, null)
-  assert.equal(founderYearly.display, '489 lei')
-  assert.equal(founderYearly.planId, 'plus_yearly')
+test('prețurile afișate pe site sunt aceleași cu cele trimise la Stripe', async () => {
+  const require = createRequire(import.meta.url)
+  const { PLAN_CATALOG } = require('../../functions/src/services/plan-catalog.service.js')
+  for (const plan of PRICING_PLANS.filter((p) => p.key !== 'free')) {
+    const server = PLAN_CATALOG[plan.key]
+    assert.ok(server, `lipsește planul ${plan.key} din catalogul serverului`)
+    assert.equal(server.internalPlan, plan.internalPlan)
+    assert.deepEqual(PLAN_CATALOG_AMOUNTS[plan.key], { ...server.amounts })
+    assert.equal(plan.monthly.regular, `${server.amounts.monthly / 100} lei`)
+    assert.equal(plan.yearly.regular, `${server.amounts.yearly / 100} lei`)
+  }
 })

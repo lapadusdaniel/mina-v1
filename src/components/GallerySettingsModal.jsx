@@ -7,6 +7,8 @@ import {
   buildGalleryFormState,
   buildGalleryPayload,
   STORAGE_DURATION_OPTIONS,
+  STORAGE_RULES_HINT,
+  getExpiryDateBounds,
 } from '../utils/gallerySettings'
 
 const {
@@ -337,6 +339,11 @@ export default function GallerySettingsModal({
     setFormState((prev) => ({ ...prev, [field]: value }))
   }
 
+  // Picking a period recomputes the expiry from today, so drop any manual date.
+  const setStorageDuration = (value) => {
+    setFormState((prev) => ({ ...prev, storageMode: 'lifetime', storageDuration: value, storeUntil: '' }))
+  }
+
   const setSetting = (section, key, value) => {
     setFormState((prev) => ({
       ...prev,
@@ -569,37 +576,16 @@ export default function GallerySettingsModal({
               />
 
               <label className="gallery-config-label">Timp de stocare</label>
-              <div className="gallery-config-segmented">
-                <button
-                  type="button"
-                  className={formState.storageMode === 'lifetime' ? 'active' : ''}
-                  onClick={() => setField('storageMode', 'lifetime')}
-                >
-                  Durată limitată
-                </button>
-                <button
-                  type="button"
-                  className={formState.storageMode === 'indefinite' ? 'active' : ''}
-                  onClick={() => setField('storageMode', 'indefinite')}
-                >
-                  Durată nelimitată
-                </button>
-              </div>
-
-              {formState.storageMode === 'lifetime' && (
-                <>
-                  <label className="gallery-config-label">Perioadă</label>
-                  <select
-                    value={formState.storageDuration}
-                    onChange={(event) => setField('storageDuration', event.target.value)}
-                    className="gallery-config-input"
-                  >
-                    {STORAGE_DURATION_OPTIONS.map((option) => (
-                      <option key={option.key} value={option.key}>{option.label}</option>
-                    ))}
-                  </select>
-                </>
-              )}
+              <select
+                value={formState.storageDuration}
+                onChange={(event) => setStorageDuration(event.target.value)}
+                className="gallery-config-input"
+              >
+                {STORAGE_DURATION_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>{option.label}</option>
+                ))}
+              </select>
+              <p className="gallery-config-sub-label">{STORAGE_RULES_HINT}</p>
 
               <div className="gallery-config-create-toggle-wrap">
                 <ToggleField
@@ -672,45 +658,27 @@ export default function GallerySettingsModal({
                   className="gallery-config-input"
                 />
 
-                <label className="gallery-config-label">Timp de stocare</label>
-                <div className="gallery-config-segmented">
-                  <button
-                    type="button"
-                    className={formState.storageMode === 'lifetime' ? 'active' : ''}
-                    onClick={() => setField('storageMode', 'lifetime')}
-                  >
-                    Durată limitată
-                  </button>
-                  <button
-                    type="button"
-                    className={formState.storageMode === 'indefinite' ? 'active' : ''}
-                    onClick={() => setField('storageMode', 'indefinite')}
-                  >
-                    Durată nelimitată
-                  </button>
-                </div>
+                <label className="gallery-config-label">Timp de stocare (de azi)</label>
+                <select
+                  value={formState.storageDuration}
+                  onChange={(event) => setStorageDuration(event.target.value)}
+                  className="gallery-config-input"
+                >
+                  {STORAGE_DURATION_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>{option.label}</option>
+                  ))}
+                </select>
 
-                {formState.storageMode === 'lifetime' && (
-                  <>
-                    <select
-                      value={formState.storageDuration}
-                      onChange={(event) => setField('storageDuration', event.target.value)}
-                      className="gallery-config-input"
-                    >
-                      {STORAGE_DURATION_OPTIONS.map((option) => (
-                        <option key={option.key} value={option.key}>{option.label}</option>
-                      ))}
-                    </select>
-
-                    <label className="gallery-config-sub-label">Sau alege manual data expirării</label>
-                    <input
-                      type="date"
-                      value={formState.storeUntil}
-                      onChange={(event) => setField('storeUntil', event.target.value)}
-                      className="gallery-config-input"
-                    />
-                  </>
-                )}
+                <label className="gallery-config-sub-label">Sau alege manual data expirării</label>
+                <input
+                  type="date"
+                  value={formState.storeUntil}
+                  min={getExpiryDateBounds().min}
+                  max={getExpiryDateBounds().max}
+                  onChange={(event) => setField('storeUntil', event.target.value)}
+                  className="gallery-config-input"
+                />
+                <p className="gallery-config-sub-label">{STORAGE_RULES_HINT}</p>
 
               </section>
 

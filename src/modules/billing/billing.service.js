@@ -37,8 +37,8 @@ export const PLAN_PRICES = {
 }
 
 export const STORAGE_LIMITS = {
-  Free:    5,
-  Esential: 100,
+  Free:    15,
+  Esential: 300,
   Plus:    500,
   Pro:     1000,
   Studio:  2000,
@@ -161,10 +161,12 @@ function toStripeStatus(raw) {
 function normalizeSubscription(docSnap) {
   const data = docSnap.data() || {}
   const priceId = getPriceIdFromSubscription(data)
+  // Plans bought with inline prices carry the plan in metadata, not in a known price ID.
+  const metadataPlan = normalizePlanName(data.metadata?.plan || data.metadata?.planName)
   return {
     id: docSnap.id,
     status: toStripeStatus(data.status),
-    plan: priceIdToPlan(priceId),
+    plan: metadataPlan !== 'Free' ? metadataPlan : priceIdToPlan(priceId),
     priceId,
     cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
     createdAt: toDate(data.created ?? data.createdAt),
@@ -238,10 +240,10 @@ function normalizePlanName(value) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-  if (raw === 'studio' || raw === 'unlimited') return 'Studio'
+  if (raw === 'studio' || raw === 'unlimited' || raw === 'nelimitat') return 'Studio'
   if (raw === 'pro') return 'Pro'
   if (raw === 'plus') return 'Plus'
-  if (raw === 'esential' || raw === 'starter') return 'Esential'
+  if (raw === 'esential' || raw === 'starter' || raw === 'start') return 'Esential'
   return 'Free'
 }
 
@@ -305,19 +307,27 @@ export function createBillingModule({ db, functions }) {
       if (!uid) throw new Error('billing.startCheckout: uid este obligatoriu')
       if (!planId || planId === 'free') return null
 
-      const allowedPlanIds = new Set([
+      const catalogPlanIds = new Set([
+        'start_monthly', 'start_yearly',
+        'nelimitat_monthly', 'nelimitat_yearly',
+      ])
+      const legacyPlanIds = new Set([
         'esential_monthly', 'esential_yearly',
         'plus_monthly', 'plus_yearly',
         'pro_monthly', 'pro_yearly',
         'studio_monthly', 'studio_yearly',
       ])
-      if (!allowedPlanIds.has(planId)) {
+      const isCatalogPlan = catalogPlanIds.has(planId)
+      if (!isCatalogPlan && !legacyPlanIds.has(planId)) {
         throw new Error(`Plan invalid pentru checkout: "${planId}".`)
       }
 
-      const configuredPrice = isFounderOfferActive()
-        ? FOUNDER_STRIPE_PRICES[planId]
-        : REGULAR_STRIPE_PRICES[planId]
+      // Catalog plans are priced on the server; legacy plans still need a Stripe price ID.
+      const configuredPrice = isCatalogPlan
+        ? planId
+        : isFounderOfferActive()
+          ? FOUNDER_STRIPE_PRICES[planId]
+          : REGULAR_STRIPE_PRICES[planId]
       if (!configuredPrice) {
         throw new Error(
           `Config Stripe lipsa pentru planul "${planId}". ` +
