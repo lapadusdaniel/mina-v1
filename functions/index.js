@@ -500,10 +500,11 @@ function normalizePlanName(value) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
   if (!normalized) return ''
-  if (normalized.includes('studio') || normalized.includes('unlimited')) return 'Studio'
+  // Catalog products are named "Mina Nelimitat" and "Mina Start (300 GB)".
+  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Studio'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
-  if (normalized.includes('esential') || normalized.includes('starter')) return 'Esential'
+  if (normalized.includes('esential') || normalized.includes('start')) return 'Esential'
   if (normalized.includes('free')) return 'Free'
   return ''
 }
@@ -1330,6 +1331,7 @@ async function handleCustomerSubscriptionDeleted(event) {
   const deletedPriceId = extractPrimarySubscriptionPriceId(subscription)
   const planName =
     resolvePlanFromPriceId(deletedPriceId) ||
+    normalizePlanName(subscription.metadata?.plan || subscription.metadata?.planName) ||
     normalizePlanName(userData.plan || userData.subscriptionPlan || userData.currentPlan) ||
     normalizePlanName(subscription.items?.data?.[0]?.price?.nickname) || 'Plan activ'
   const addonPriceId = getAddonPriceId()

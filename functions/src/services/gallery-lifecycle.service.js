@@ -10,6 +10,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const DEFAULT_GALLERY_STORAGE_MONTHS = 3
 const MAX_GALLERY_STORAGE_MONTHS = 12
 const EXPIRY_REMINDER_DAYS = 7
+// Galleries whose expiry passed before this rule existed were only archived,
+// never deleted. Instead of trashing them on the first run, they get a grace
+// period (and the 7-day reminder) so nothing old disappears without warning.
+const LIFECYCLE_ROLLOUT_MS = Date.parse('2026-12-01T00:00:00.000Z')
+const ROLLOUT_GRACE_DAYS = 30
 
 function addMonths(baseMs, months) {
   const date = new Date(baseMs)
@@ -81,6 +86,10 @@ function planGalleryLifecycle({ galleries = [], nowMs }) {
       clamp.push({ id: gallery.id, userId, expiryMs: addMonths(nowMs, MAX_GALLERY_STORAGE_MONTHS) })
       continue
     }
+    if (expiry <= nowMs && expiry < LIFECYCLE_ROLLOUT_MS) {
+      clamp.push({ id: gallery.id, userId, expiryMs: nowMs + ROLLOUT_GRACE_DAYS * DAY_MS })
+      continue
+    }
     if (expiry <= nowMs) {
       expire.push({ id: gallery.id, userId, name })
       continue
@@ -100,6 +109,8 @@ module.exports = {
   DEFAULT_GALLERY_STORAGE_MONTHS,
   MAX_GALLERY_STORAGE_MONTHS,
   EXPIRY_REMINDER_DAYS,
+  LIFECYCLE_ROLLOUT_MS,
+  ROLLOUT_GRACE_DAYS,
   addMonths,
   galleryExpiryMs,
   normalizeExpiryMs,

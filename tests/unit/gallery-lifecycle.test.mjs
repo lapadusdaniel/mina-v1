@@ -32,8 +32,8 @@ test('jobul de noapte: plafonează, amintește și mută în coș', () => {
     { id: 'tooLong', userId: 'u1', status: 'active', dataExpirare: new Date(addMonths(NOW, 30)).toISOString() },
     { id: 'soon', userId: 'u1', status: 'active', nume: 'Ana & Mihai', dataExpirare: new Date(NOW + 3 * DAY_MS).toISOString() },
     { id: 'later', userId: 'u1', status: 'active', dataExpirare: new Date(NOW + 30 * DAY_MS).toISOString() },
-    { id: 'expired', userId: 'u2', status: 'active', nume: 'Botez', dataExpirare: new Date(NOW - DAY_MS).toISOString() },
-    { id: 'archivedExpired', userId: 'u2', status: 'archived', dataExpirare: new Date(NOW - DAY_MS).toISOString() },
+    { id: 'expired', userId: 'u2', status: 'active', nume: 'Botez', dataExpirare: new Date(NOW - 2 * 3600 * 1000).toISOString() },
+    { id: 'archivedExpired', userId: 'u2', status: 'archived', dataExpirare: new Date(NOW - 3600 * 1000).toISOString() },
     { id: 'inTrash', userId: 'u2', status: 'trash', dataExpirare: new Date(NOW - 5 * DAY_MS).toISOString() },
   ]
   const plan = planGalleryLifecycle({ galleries, nowMs: NOW })
@@ -42,6 +42,19 @@ test('jobul de noapte: plafonează, amintește și mută în coș', () => {
   assert.deepEqual(plan.remind.map((g) => g.id), ['soon'])
   assert.equal(plan.remind[0].name, 'Ana & Mihai')
   assert.deepEqual(plan.expire.map((g) => g.id).sort(), ['archivedExpired', 'expired'])
+})
+
+test('galeriile expirate înainte de lansarea regulii primesc 30 de zile de grație, nu coșul', () => {
+  const firstRun = Date.parse('2026-11-30T02:00:00.000Z')
+  const legacyExpired = { id: 'old', userId: 'u', status: 'archived', dataExpirare: '2026-09-21T00:00:00.000Z' }
+  const plan = planGalleryLifecycle({ galleries: [legacyExpired], nowMs: firstRun })
+  assert.equal(plan.expire.length, 0)
+  assert.equal(plan.clamp.length, 1)
+  assert.equal(plan.clamp[0].expiryMs, firstRun + 30 * DAY_MS)
+  // After the grace period it expires normally.
+  const later = { ...legacyExpired, dataExpirare: new Date(firstRun + 30 * DAY_MS).toISOString() }
+  const laterPlan = planGalleryLifecycle({ galleries: [later], nowMs: firstRun + 31 * DAY_MS })
+  assert.deepEqual(laterPlan.expire.map((g) => g.id), ['old'])
 })
 
 test('reamintirea se trimite o singură dată pentru aceeași dată de expirare', () => {
