@@ -9,6 +9,7 @@ import {
   isFounderOfferActive,
 } from '../modules/billing/pricing.config'
 import './LandingPage.css'
+import './LandingPageLight.css'
 
 const LANDING_TITLE = 'Mina — Galerii foto online pentru fotografi'
 const LANDING_DESCRIPTION = 'Livrează galerii foto elegante, protejate și ușor de selectat. Mina oferă stocare, galerii pentru clienți și site de prezentare pentru fotografi.'
@@ -150,17 +151,7 @@ function LandingPage({ user }) {
 
         {/* ── PRODUCT SHOWCASE ── */}
         <section className="fl-product-showcase">
-          <div className="fl-product-showcase-copy fl-reveal">
-            <p className="fl-eyebrow">Produsul Mina</p>
-            <h2 className="fl-section-title">
-              Tot fluxul tău, <em>într-un singur loc.</em>
-            </h2>
-            <p>
-              Organizezi galeriile, primești selecțiile clienților și îți publici site-ul — fără să schimbi platforma.
-            </p>
-          </div>
-
-          <figure className="fl-product-frame fl-reveal">
+          <figure className="fl-product-frame">
             <img
               src="/landing/mina-product-showcase.jpg"
               alt="Interfața Mina cu dashboardul fotografului, galeria clientului și site-ul de prezentare"
@@ -175,6 +166,16 @@ function LandingPage({ user }) {
               <span>Site de prezentare</span>
             </figcaption>
           </figure>
+
+          <div className="fl-product-showcase-copy fl-reveal">
+            <p className="fl-eyebrow">Produsul Mina</p>
+            <h2 className="fl-section-title">
+              Tot fluxul tău, <em>într-un singur loc.</em>
+            </h2>
+            <p>
+              Organizezi galeriile, primești selecțiile clienților și îți publici site-ul — fără să schimbi platforma.
+            </p>
+          </div>
         </section>
 
         {/* ── HOW IT WORKS ── */}

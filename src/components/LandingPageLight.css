@@ -1,0 +1,224 @@
+/* ============================================
+   MINA — Landing, tema „Lumină de dimineață”
+   Strat peste LandingPage.css: alb cald, serif subțire,
+   butoane cu contur, accent șampanie doar pe detalii.
+   Pentru revenire la tema veche: scoate importul din LandingPage.jsx.
+   ============================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap');
+
+.fl {
+  --white:       #fcfbf9;
+  --off-white:   #f6f3ee;
+  --gray-1:      #ece8e1;
+  --gray-2:      #ddd7cd;
+  --gray-3:      #a8a299;
+  --gray-4:      #7d776f;
+  --gray-5:      #4a4641;
+  --black:       #2b2a28;
+  --black-pure:  #2b2a28;
+  --gold:        #a8895a;
+  --gold-light:  #c2a67a;
+  --gold-subtle: rgba(194, 166, 122, 0.14);
+  --line:        #ece8e1;
+  --paper:       #ffffff;
+
+  --font-display: 'Cormorant Garamond', 'DM Serif Display', Georgia, serif;
+  --font-ui:      'Jost', 'DM Sans', -apple-system, sans-serif;
+
+  font-weight: 300;
+  font-variant-numeric: lining-nums;
+}
+
+/* ── Header ── */
+.fl .fl-header {
+  background: rgba(252, 251, 249, 0.85);
+  border-bottom-color: var(--line);
+}
+.fl .fl-logo span { font-weight: 400; letter-spacing: 0.32em !important; color: var(--black) !important; }
+.fl .fl-nav a,
+.fl .fl-btn-link { font-size: 0.8rem; letter-spacing: 0.04em; color: var(--gray-5); }
+.fl .fl-btn-pill {
+  background: transparent;
+  color: var(--black);
+  border: 1px solid var(--black);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+.fl .fl-btn-pill:hover { background: var(--black); color: var(--white); transform: none; }
+
+/* ── Titluri: serif subțire ── */
+.fl .fl-hero-title,
+.fl .fl-section-title,
+.fl .fl-how-card h3,
+.fl .fl-feature-title,
+.fl .fl-despre-title,
+.fl .fl-plan-name,
+.fl .fl-volume-heading h3 {
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+.fl .fl-hero-title { font-size: clamp(3.1rem, 7.4vw, 5.8rem); line-height: 1.02; }
+.fl .fl-section-title { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.05; }
+.fl .fl-hero-title em,
+.fl .fl-section-title em { color: var(--gray-4); font-weight: 300; }
+.fl .fl-how-card h3,
+.fl .fl-feature-title { font-size: 1.7rem; font-weight: 400; }
+
+/* ── Etichete mici: litere mari rărite ── */
+.fl .fl-hero-eyebrow,
+.fl .fl-eyebrow,
+.fl .fl-despre-label,
+.fl .fl-volume-eyebrow {
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  font-size: 0.7rem;
+}
+
+/* ── Hero ── */
+.fl .fl-hero {
+  min-height: 0;
+  padding: 148px 24px 64px;
+  background: var(--white);
+}
+.fl .fl-hero::before { background: radial-gradient(circle, rgba(194,166,122,0.08) 0%, transparent 70%); }
+.fl .fl-hero-sub { color: var(--gray-4); line-height: 1.8; }
+.fl .fl-hero-actions { gap: 26px; }
+.fl .fl-hero-trust { color: var(--gray-4); letter-spacing: 0.06em; }
+.fl .fl-hero-trust span + span::before { background: var(--gold-light); }
+
+/* ── Butoane: contur subțire, litere mari ── */
+.fl .fl-btn-cta,
+.fl .fl-btn-send {
+  background: transparent;
+  color: var(--black);
+  border: 1px solid var(--black);
+  border-radius: 2px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 17px 38px;
+}
+.fl .fl-btn-cta:hover,
+.fl .fl-btn-send:hover {
+  background: var(--black);
+  color: var(--white);
+  transform: none;
+  box-shadow: none;
+}
+.fl .fl-btn-text {
+  color: var(--gray-4);
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* ── Imaginea produsului, imediat sub hero ── */
+.fl .fl-product-showcase {
+  padding: 0 24px 112px;
+  background: linear-gradient(180deg, var(--white) 0%, var(--white) 42%, var(--off-white) 42%, var(--off-white) 100%);
+}
+.fl .fl-product-frame { margin-bottom: 72px; }
+.fl .fl-product-frame img {
+  border-radius: 6px;
+  box-shadow: 0 40px 90px -40px rgba(60, 48, 30, 0.28);
+}
+.fl .fl-product-frame figcaption span { font-weight: 400; letter-spacing: 0.2em; color: var(--gray-4); }
+.fl .fl-product-frame figcaption span::before { background: var(--gold-light); }
+.fl .fl-product-showcase-copy { margin-bottom: 0; }
+
+/* ── Carduri și secțiuni ── */
+.fl .fl-how,
+.fl .fl-features,
+.fl .fl-faq { background: var(--white); }
+.fl .fl-feature-card { border-color: var(--line); background: var(--paper); box-shadow: none; }
+.fl .fl-how-number { font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; letter-spacing: 0.1em; }
+.fl .fl-cta-final { background: var(--off-white); }
+
+/* ── Prețuri: secțiune luminoasă în loc de neagră ── */
+.fl .fl-pricing { background: var(--off-white); color: var(--black); }
+.fl .fl-pricing-header .fl-section-title { color: var(--black); }
+.fl .fl-pricing-header .fl-section-title em,
+.fl .fl-pricing-sub,
+.fl .fl-pricing-includes,
+.fl .fl-founder-terms { color: var(--gray-4); }
+.fl .fl-founder-terms a { color: var(--gray-5); }
+
+.fl .fl-billing-toggle { background: var(--paper); border: 1px solid var(--line); }
+.fl .fl-billing-option { color: var(--gray-4); }
+.fl .fl-billing-option-active { background: var(--black); color: var(--white); }
+.fl .fl-billing-save { color: var(--gold); background: var(--gold-subtle); }
+.fl .fl-plan-price-equiv { color: var(--gray-4); }
+
+.fl .fl-plan {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.fl .fl-plan + .fl-plan { border-left: none; }
+.fl .fl-plan-featured {
+  background: var(--paper);
+  border: 1px solid var(--gold-light);
+  box-shadow: 0 30px 70px -40px rgba(60, 48, 30, 0.35);
+}
+.fl .fl-plan-badge { color: var(--gold); border-color: var(--gold-light); font-weight: 400; letter-spacing: 0.18em; }
+.fl .fl-plan-name,
+.fl .fl-plan-price-amount { color: var(--black); }
+.fl .fl-plan-price-amount { font-weight: 300; font-size: 3.4rem; }
+.fl .fl-plan-storage,
+.fl .fl-plan-summary,
+.fl .fl-plan-price-amount span,
+.fl .fl-plan-features li,
+.fl .fl-plan-featured .fl-plan-features li,
+.fl .fl-plan-desc,
+.fl .fl-plan-featured .fl-plan-desc { color: var(--gray-4); }
+.fl .fl-plan-price-standard { color: var(--gray-3); }
+.fl .fl-plan-divider { background: var(--line); }
+.fl .fl-plan-features li::before { color: var(--gold-light); }
+
+.fl .fl-btn-plan {
+  border-radius: 2px;
+  font-size: 0.74rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.fl .fl-btn-plan-ghost { border: 1px solid var(--gray-2); color: var(--black); }
+.fl .fl-btn-plan-ghost:hover { border-color: var(--black); background: transparent; }
+.fl .fl-btn-plan-gold { background: var(--black); color: var(--white); }
+.fl .fl-btn-plan-gold:hover { background: var(--gray-5); transform: none; }
+
+.fl .fl-volume-plans { background: var(--paper); border-color: var(--line); }
+.fl .fl-volume-heading h3,
+.fl .fl-volume-plan > div:first-child strong,
+.fl .fl-volume-price strong { color: var(--black); font-weight: 400; }
+.fl .fl-volume-heading > p,
+.fl .fl-volume-name,
+.fl .fl-volume-price span,
+.fl .fl-volume-price small { color: var(--gray-4); }
+.fl .fl-volume-plan { background: var(--off-white); }
+.fl .fl-btn-volume {
+  border-color: var(--gray-2);
+  color: var(--black);
+  border-radius: 2px;
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.fl .fl-btn-volume:hover { border-color: var(--black); background: transparent; }
+
+/* ── Footer: gri cald în loc de negru pur ── */
+.fl .fl-footer { background: #2b2a28; }
+
+@media (max-width: 768px) {
+  .fl .fl-hero { padding: 112px 20px 40px; }
+  /* App.css forțează h1 la 22px pe mobil; aici titlul hero-ului își păstrează mărimea */
+  .fl .fl-hero-title { font-size: 2.9rem !important; }
+  .fl .fl-hero-eyebrow { letter-spacing: 0.2em; }
+  .fl .fl-hero-actions { gap: 18px; flex-wrap: wrap; }
+  .fl .fl-btn-cta { padding: 15px 26px; white-space: nowrap; letter-spacing: 0.18em; }
+  .fl .fl-product-showcase { padding: 0 16px 80px; }
+  .fl .fl-product-frame { margin-bottom: 48px; }
+  .fl .fl-product-frame img { border-radius: 4px; }
+  .fl .fl-plan + .fl-plan { border-left: 1px solid var(--line); }
+}
