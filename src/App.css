@@ -197,8 +197,9 @@
    .logo:hover { opacity: 0.8; }
    
    /* ── Inputs globali (folosiți în Login/Register/Contact) ── */
-   /* Checkboxes and radios are excluded: as full-width text boxes they looked like empty fields. */
-   input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+   /* Checkboxes and radios are excluded: as full-width text boxes they looked like empty fields.
+      :where() keeps these defaults at the lowest specificity so component styles still win. */
+   :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
      font-family: var(--font-ui);
      width: 100%;
      padding: 14px 18px;
@@ -213,7 +214,7 @@
      -webkit-appearance: none;
    }
    
-   input[type="checkbox"], input[type="radio"] {
+   :where(input[type="checkbox"], input[type="radio"]) {
      width: 18px;
      height: 18px;
      flex: 0 0 auto;
@@ -222,7 +223,7 @@
      cursor: pointer;
    }
 
-   input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, select:focus {
+   :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus {
      outline: none;
      border-color: var(--gold);
      box-shadow: 0 0 0 3px var(--gold-subtle);
