@@ -40,6 +40,7 @@ const B2_APPLICATION_KEY = defineSecret('B2_APPLICATION_KEY')
 const B2_BUCKET_NAME = defineSecret('B2_BUCKET_NAME')
 const GALLERY_VERIFY_SECRET = defineSecret('GALLERY_VERIFY_SECRET')
 const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY')
+const STORAGE_SYNC_SECRET = defineSecret('STORAGE_SYNC_SECRET')
 
 const MINA_EMAIL_FROM = 'Mina <hello@cloudbymina.com>'
 const MINA_DASHBOARD_URL = 'https://cloudbymina.com/dashboard'
@@ -686,13 +687,27 @@ function keysFromSelection(data = {}) {
 
 function listsFromSelection(data = {}) {
   if (!Array.isArray(data?.lists)) return []
-  return data.lists.slice(0, 50).map((list, index) => ({
-    id: sanitizeDisplayName(list?.id || `list_${index}`, 120),
-    name: sanitizeDisplayName(list?.name || 'Favorite', 80),
-    keys: Array.isArray(list?.keys)
-      ? list.keys.slice(0, 3000).map((key) => String(key || '').trim()).filter(Boolean)
-      : [],
-  }))
+  const seenKeys = new Set()
+  let remainingKeys = 3000
+
+  return data.lists.slice(0, 50).map((list, index) => {
+    const keys = []
+    if (Array.isArray(list?.keys) && remainingKeys > 0) {
+      for (const rawKey of list.keys) {
+        const key = String(rawKey || '').trim().slice(0, 512)
+        if (!key || seenKeys.has(key)) continue
+        seenKeys.add(key)
+        keys.push(key)
+        remainingKeys -= 1
+        if (remainingKeys === 0) break
+      }
+    }
+    return {
+      id: sanitizeDisplayName(list?.id || `list_${index}`, 120),
+      name: sanitizeDisplayName(list?.name || 'Favorite', 80),
+      keys,
+    }
+  })
 }
 
 function timestampToIso(value) {
@@ -1576,6 +1591,10 @@ async function handleChargeDisputeCreated(event) {
 
 const crypto = require('crypto')
 const GALLERY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
+const GALLERY_PASSWORD_RATE_WINDOW_MS = 15 * 60 * 1000
+const GALLERY_PASSWORD_MAX_ATTEMPTS = 10
+// Cap across all IPs per gallery, so spoofed/rotating IPs cannot brute-force a password.
+const GALLERY_PASSWORD_MAX_ATTEMPTS_PER_GALLERY = 50
 
 function normalizeGalleryId(value) {
   const galleryId = String(value || '').trim()
@@ -2008,6 +2027,84 @@ function verifyGalleryUnlockTokenInternal(galleryId, token, secret) {
   }
 }
 
+function getGalleryPasswordRateLimitRef(request, galleryId) {
+  const rawRequest = request.rawRequest
+  const forwardedFor = String(rawRequest?.headers?.['x-forwarded-for'] || '').split(',')[0].trim()
+  const ip = String(rawRequest?.ip || forwardedFor || 'unknown').trim()
+  const key = crypto
+    .createHash('sha256')
+    .update(`${process.env.GCLOUD_PROJECT || 'mina'}:${galleryId}:${ip}`)
+    .digest('hex')
+  return db.collection('galleryPasswordRateLimits').doc(key)
+}
+
+function getGalleryPasswordGlobalRateLimitRef(galleryId) {
+  const key = crypto
+    .createHash('sha256')
+    .update(`${process.env.GCLOUD_PROJECT || 'mina'}:${galleryId}:all-ips`)
+    .digest('hex')
+  return db.collection('galleryPasswordRateLimits').doc(key)
+}
+
+function readRateWindow(data, nowMs) {
+  const windowStartedMs = typeof data.windowStartedAt?.toMillis === 'function'
+    ? data.windowStartedAt.toMillis()
+    : 0
+  const inCurrentWindow = windowStartedMs > 0
+    && (nowMs - windowStartedMs) < GALLERY_PASSWORD_RATE_WINDOW_MS
+  const attempts = inCurrentWindow ? Math.max(0, Number(data.attempts || 0)) : 0
+  return { inCurrentWindow, attempts }
+}
+
+async function enforceGalleryPasswordRateLimit(request, galleryId) {
+  const rateRef = getGalleryPasswordRateLimitRef(request, galleryId)
+  const globalRef = getGalleryPasswordGlobalRateLimitRef(galleryId)
+  const now = admin.firestore.Timestamp.now()
+  const nowMs = now.toMillis()
+  const expiresAt = admin.firestore.Timestamp.fromMillis(
+    nowMs + GALLERY_PASSWORD_RATE_WINDOW_MS + 60 * 60 * 1000
+  )
+
+  await db.runTransaction(async (transaction) => {
+    const [snap, globalSnap] = await Promise.all([
+      transaction.get(rateRef),
+      transaction.get(globalRef),
+    ])
+    const data = snap.exists ? (snap.data() || {}) : {}
+    const globalData = globalSnap.exists ? (globalSnap.data() || {}) : {}
+    const ipWindow = readRateWindow(data, nowMs)
+    const galleryWindow = readRateWindow(globalData, nowMs)
+
+    if (
+      ipWindow.attempts >= GALLERY_PASSWORD_MAX_ATTEMPTS
+      || galleryWindow.attempts >= GALLERY_PASSWORD_MAX_ATTEMPTS_PER_GALLERY
+    ) {
+      throw new HttpsError(
+        'resource-exhausted',
+        'Prea multe încercări. Încearcă din nou peste 15 minute.'
+      )
+    }
+
+    transaction.set(rateRef, {
+      galleryId,
+      attempts: ipWindow.attempts + 1,
+      windowStartedAt: ipWindow.inCurrentWindow ? data.windowStartedAt : now,
+      lastAttemptAt: now,
+      expiresAt,
+    }, { merge: true })
+    transaction.set(globalRef, {
+      galleryId,
+      scope: 'gallery',
+      attempts: galleryWindow.attempts + 1,
+      windowStartedAt: galleryWindow.inCurrentWindow ? globalData.windowStartedAt : now,
+      lastAttemptAt: now,
+      expiresAt,
+    }, { merge: true })
+  })
+
+  return rateRef
+}
+
 /**
  * Verifies gallery password server-side.
  * Reads passwordHash from gallerySecrets/{galleryId} (private collection).
@@ -2029,9 +2126,13 @@ exports.verifyGalleryPassword = onCall(
     if (!password) {
       throw new HttpsError('invalid-argument', 'Parola este obligatorie.')
     }
+    if (password.length > 120) {
+      throw new HttpsError('invalid-argument', 'Parola este prea lungă.')
+    }
 
+    const rateRef = await enforceGalleryPasswordRateLimit(request, galleryId)
     const storedHash = await getGalleryPasswordHash(galleryId)
-    if (!storedHash) {
+    if (!/^[a-f0-9]{64}$/.test(storedHash)) {
       throw new HttpsError('permission-denied', 'Parolă incorectă.')
     }
 
@@ -2045,6 +2146,7 @@ exports.verifyGalleryPassword = onCall(
     }
 
     const token = buildGalleryUnlockToken(galleryId, GALLERY_VERIFY_SECRET.value())
+    await rateRef.delete().catch(() => {})
     return { token }
   }
 )
@@ -2208,6 +2310,51 @@ async function enforceContactRateLimit(request) {
       lastAt: now,
       windowStartedAt: inCurrentWindow ? (data.windowStartedAt || now) : now,
       expiresAt: admin.firestore.Timestamp.fromMillis(nowMs + 2 * 60 * 60 * 1000),
+    }, { merge: true })
+  })
+}
+
+function getPublicWriteRateLimitRef(request, scope, galleryId, clientId = '') {
+  const rawRequest = request.rawRequest
+  const forwardedFor = String(rawRequest?.headers?.['x-forwarded-for'] || '').split(',')[0].trim()
+  const ip = String(rawRequest?.ip || forwardedFor || 'unknown').trim()
+  const key = crypto
+    .createHash('sha256')
+    .update(`${process.env.GCLOUD_PROJECT || 'mina'}:${scope}:${galleryId}:${clientId}:${ip}`)
+    .digest('hex')
+  return db.collection('publicWriteRateLimits').doc(key)
+}
+
+async function enforcePublicWriteRateLimit(
+  request,
+  { scope, galleryId, clientId = '', maxCount, windowMs, minIntervalMs }
+) {
+  const rateRef = getPublicWriteRateLimitRef(request, scope, galleryId, clientId)
+  const now = admin.firestore.Timestamp.now()
+  const nowMs = now.toMillis()
+  await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(rateRef)
+    const data = snap.exists ? (snap.data() || {}) : {}
+    const startedMs = typeof data.windowStartedAt?.toMillis === 'function'
+      ? data.windowStartedAt.toMillis()
+      : 0
+    const lastMs = typeof data.lastAt?.toMillis === 'function' ? data.lastAt.toMillis() : 0
+    const inWindow = startedMs > 0 && (nowMs - startedMs) < windowMs
+    const count = inWindow ? Math.max(0, Number(data.count || 0)) : 0
+    if (lastMs && (nowMs - lastMs) < minIntervalMs) {
+      throw new HttpsError('resource-exhausted', 'Prea multe acțiuni. Așteaptă puțin și încearcă din nou.')
+    }
+    if (count >= maxCount) {
+      throw new HttpsError('resource-exhausted', 'Ai trimis prea multe actualizări. Încearcă din nou mai târziu.')
+    }
+    transaction.set(rateRef, {
+      scope,
+      galleryId,
+      clientId: clientId || null,
+      count: count + 1,
+      windowStartedAt: inWindow ? data.windowStartedAt : now,
+      lastAt: now,
+      expiresAt: admin.firestore.Timestamp.fromMillis(nowMs + windowMs + 60 * 60 * 1000),
     }, { merge: true })
   })
 }
@@ -2449,6 +2596,166 @@ exports.sendContactNotification = onCall(
   },
   async () => {
     throw new HttpsError('failed-precondition', 'Acest endpoint a fost înlocuit.')
+  }
+)
+
+exports.saveGallerySelection = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 40,
+  },
+  async (request) => {
+    const galleryId = normalizeGalleryId(request.data?.galleryId)
+    const clientName = normalizeSelectionClientName(request.data?.clientName)
+    const clientId = toClientSelectionId(clientName)
+    const accessToken = normalizeAccessToken(request.data?.accessToken)
+    if (!galleryId || !clientId || !accessToken) {
+      throw new HttpsError('invalid-argument', 'Datele selecției sunt invalide.')
+    }
+
+    const lists = listsFromSelection({ lists: request.data?.lists })
+    const keys = Array.from(new Set(
+      lists.flatMap((list) => list.keys)
+    )).slice(0, 3000)
+    const clientEmail = normalizeEmail(request.data?.clientEmail)
+    const clientPhone = sanitizeContactField(request.data?.clientPhone, 40)
+    const clientAdditionalInfo = sanitizeContactField(request.data?.clientAdditionalInfo, 1000)
+    const clientComment = sanitizeContactField(request.data?.clientComment, 1000)
+    const selectionTitle = sanitizeDisplayName(request.data?.selectionTitle, 160)
+
+    const galleryRef = db.collection('galerii').doc(galleryId)
+    const selectionRef = db.collection('gallerySelections').doc(galleryId).collection('clients').doc(clientId)
+    const [galleryCheck, selectionCheck] = await Promise.all([
+      galleryRef.get(),
+      selectionRef.get(),
+    ])
+    if (!galleryCheck.exists || !isGalleryOpenForClientSelection(galleryCheck.data() || {})) {
+      throw new HttpsError('permission-denied', 'Galeria nu permite selecții în acest moment.')
+    }
+
+    const existingCheck = selectionCheck.exists ? (selectionCheck.data() || {}) : {}
+    if (normalizeSelectionStatus(existingCheck.status) === 'finalized') {
+      throw new HttpsError('failed-precondition', 'Selecția finală nu mai poate fi modificată.')
+    }
+    const existingCheckToken = normalizeAccessToken(existingCheck.clientAccessToken)
+    if (existingCheckToken && !accessTokensMatch(existingCheckToken, accessToken)) {
+      throw new HttpsError('permission-denied', 'Această selecție aparține altei sesiuni de client.')
+    }
+
+    if (!selectionCheck.exists) {
+      await enforcePublicWriteRateLimit(request, {
+        scope: 'selection-create',
+        galleryId,
+        maxCount: 20,
+        windowMs: 60 * 60 * 1000,
+        minIntervalMs: 1000,
+      })
+    }
+    await enforcePublicWriteRateLimit(request, {
+      scope: 'selection-update',
+      galleryId,
+      clientId,
+      maxCount: 1000,
+      windowMs: 60 * 60 * 1000,
+      minIntervalMs: 150,
+    })
+
+    const now = admin.firestore.Timestamp.now()
+    await db.runTransaction(async (transaction) => {
+      const [gallerySnap, selectionSnap] = await Promise.all([
+        transaction.get(galleryRef),
+        transaction.get(selectionRef),
+      ])
+      if (!gallerySnap.exists || !isGalleryOpenForClientSelection(gallerySnap.data() || {})) {
+        throw new HttpsError('permission-denied', 'Galeria nu permite selecții în acest moment.')
+      }
+      const existing = selectionSnap.exists ? (selectionSnap.data() || {}) : {}
+      if (normalizeSelectionStatus(existing.status) === 'finalized') {
+        throw new HttpsError('failed-precondition', 'Selecția finală nu mai poate fi modificată.')
+      }
+      const existingToken = normalizeAccessToken(existing.clientAccessToken)
+      if (existingToken && !accessTokensMatch(existingToken, accessToken)) {
+        throw new HttpsError('permission-denied', 'Această selecție aparține altei sesiuni de client.')
+      }
+      transaction.set(selectionRef, {
+        clientId,
+        clientName,
+        clientEmail,
+        clientPhone,
+        clientAdditionalInfo,
+        clientComment,
+        lists,
+        keys,
+        count: keys.length,
+        selectionTitle,
+        clientAccessToken: existingToken || accessToken,
+        status: 'draft',
+        updatedAt: now,
+      }, { merge: true })
+    })
+
+    return {
+      ok: true,
+      clientId,
+      clientName,
+      clientEmail,
+      clientPhone,
+      clientAdditionalInfo,
+      clientComment,
+      lists,
+      keys,
+      count: keys.length,
+    }
+  }
+)
+
+exports.submitGalleryReview = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 20,
+  },
+  async (request) => {
+    if (sanitizeContactField(request.data?.websiteConfirm, 200)) {
+      return { ok: true, accepted: true }
+    }
+    const galleryId = normalizeGalleryId(request.data?.galleryId)
+    const name = sanitizeDisplayName(request.data?.name, 120)
+    const message = sanitizeContactField(request.data?.message, 2000)
+    const ratingRaw = Number(request.data?.rating)
+    const rating = Number.isFinite(ratingRaw)
+      ? Math.max(1, Math.min(5, Math.round(ratingRaw)))
+      : null
+    if (!galleryId || !name || !message) {
+      throw new HttpsError('invalid-argument', 'Numele și mesajul recenziei sunt obligatorii.')
+    }
+
+    const gallerySnap = await db.collection('galerii').doc(galleryId).get()
+    const galleryData = gallerySnap.exists ? (gallerySnap.data() || {}) : {}
+    if (
+      !gallerySnap.exists
+      || !isGalleryOpenForClientSelection(galleryData)
+      || galleryData.settings?.reviews?.allowReviews !== true
+    ) {
+      throw new HttpsError('permission-denied', 'Galeria nu acceptă recenzii.')
+    }
+
+    await enforcePublicWriteRateLimit(request, {
+      scope: 'review',
+      galleryId,
+      maxCount: 3,
+      windowMs: 60 * 60 * 1000,
+      minIntervalMs: 60 * 1000,
+    })
+
+    const reviewRef = db.collection('galleryReviews').doc(galleryId).collection('items').doc()
+    const data = {
+      name,
+      message,
+      createdAt: admin.firestore.Timestamp.now(),
+    }
+    if (rating !== null) data.rating = rating
+    await reviewRef.set(data)
+    return { ok: true, accepted: true, id: reviewRef.id }
   }
 )
 
@@ -2811,7 +3118,7 @@ exports.sendGalleryLink = onCall(
 
 exports.updateStorageUsed = functionsV1
   .region('us-central1')
-  .runWith({ maxInstances: 40 })
+  .runWith({ maxInstances: 40, secrets: ['STORAGE_SYNC_SECRET'] })
   .https.onRequest(async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ error: 'Method Not Allowed' })
@@ -2821,7 +3128,17 @@ exports.updateStorageUsed = functionsV1
     let uid = ''
 
     try {
-      const authenticatedUid = await verifyRequestAuth(req)
+      const configuredSecret = String(process.env.STORAGE_SYNC_SECRET || '').trim()
+      const providedSecret = String(req.headers['x-worker-secret'] || '').trim()
+      if (
+        !configuredSecret
+        || !providedSecret
+        || !constantTimeSecretEquals(providedSecret, configuredSecret)
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
       const payload = parseJsonRequestBody(req)
       uid = String(payload?.uid || '').trim()
       const deltaBytes = Math.trunc(Number(payload?.deltaBytes || 0))
@@ -2829,12 +3146,9 @@ exports.updateStorageUsed = functionsV1
         res.status(400).json({ error: 'uid invalid.' })
         return
       }
-      if (!Number.isFinite(deltaBytes) || deltaBytes === 0) {
+      const maxAbsoluteDelta = 5 * 1024 * 1024 * 1024 * 1024
+      if (!Number.isFinite(deltaBytes) || deltaBytes === 0 || Math.abs(deltaBytes) > maxAbsoluteDelta) {
         res.status(400).json({ error: 'deltaBytes invalid.' })
-        return
-      }
-      if (authenticatedUid !== uid) {
-        res.status(403).json({ error: 'Forbidden' })
         return
       }
 
@@ -2874,7 +3188,10 @@ exports.updateStorageUsed = functionsV1
 
 exports.verifyGalleryShareAccess = functionsV1
   .region('us-central1')
-  .runWith({ maxInstances: 40 })
+  .runWith({
+    maxInstances: 40,
+    secrets: ['GALLERY_VERIFY_SECRET', 'STORAGE_SYNC_SECRET'],
+  })
   .https.onRequest(async (req, res) => {
     res.set('Cache-Control', 'no-store')
     if (req.method !== 'POST') {
@@ -2883,10 +3200,26 @@ exports.verifyGalleryShareAccess = functionsV1
     }
 
     try {
+      const configuredWorkerSecret = String(process.env.STORAGE_SYNC_SECRET || '').trim()
+      const providedWorkerSecret = String(req.headers['x-worker-secret'] || '').trim()
+      if (
+        !configuredWorkerSecret
+        || !providedWorkerSecret
+        || !constantTimeSecretEquals(providedWorkerSecret, configuredWorkerSecret)
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
       const payload = parseJsonRequestBody(req)
       const galleryId = normalizeGalleryId(payload?.galleryId)
       const shareToken = String(payload?.shareToken || '').trim()
-      if (!galleryId || !shareToken || shareToken.length > 256) {
+      const unlockToken = String(payload?.unlockToken || '').trim()
+      if (
+        !galleryId
+        || shareToken.length > 256
+        || unlockToken.length > 512
+      ) {
         res.status(403).json({ error: 'Forbidden' })
         return
       }
@@ -2908,14 +3241,29 @@ exports.verifyGalleryShareAccess = functionsV1
         ? shareExpiry.toMillis()
         : Date.parse(String(shareExpiry || ''))
       const expectedHash = String(galleryData.publicShareTokenHash || '').trim().toLowerCase()
-      const incomingHash = crypto.createHash('sha256').update(shareToken).digest('hex')
+      const shareRequired = galleryData.publicShareRequired === true || !!expectedHash
+      const incomingHash = shareToken
+        ? crypto.createHash('sha256').update(shareToken).digest('hex')
+        : ''
+      const passwordProtected = galleryData.settings?.privacy?.passwordProtected === true
+      const galleryVerifySecret = String(process.env.GALLERY_VERIFY_SECRET || '')
+      const shareAllowed = !shareRequired || (
+        !!shareToken
+        && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
+        && constantTimeSecretEquals(incomingHash, expectedHash)
+      )
+      const passwordAllowed = !passwordProtected || (
+        !!galleryVerifySecret
+        && !!unlockToken
+        && verifyGalleryUnlockTokenInternal(galleryId, unlockToken, galleryVerifySecret)
+      )
 
       const allowed = status !== 'trash'
         && status !== 'archived'
         && galleryData.statusActiv !== false
         && (!Number.isFinite(galleryExpiryMs) || galleryExpiryMs >= Date.now())
-        && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
-        && constantTimeSecretEquals(incomingHash, expectedHash)
+        && shareAllowed
+        && passwordAllowed
 
       if (!allowed) {
         res.status(403).json({ error: 'Forbidden' })
@@ -2930,6 +3278,108 @@ exports.verifyGalleryShareAccess = functionsV1
       res.status(500).json({ error: 'Verification failed' })
     }
   })
+
+exports.verifyGalleryMediaAccess = onRequest(
+  {
+    region: 'us-central1',
+    maxInstances: 40,
+    secrets: [GALLERY_VERIFY_SECRET, STORAGE_SYNC_SECRET],
+  },
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Method Not Allowed' })
+      return
+    }
+
+    try {
+      const configuredWorkerSecret = String(STORAGE_SYNC_SECRET.value() || '').trim()
+      const providedWorkerSecret = String(req.headers['x-worker-secret'] || '').trim()
+      if (
+        !configuredWorkerSecret
+        || !providedWorkerSecret
+        || !constantTimeSecretEquals(providedWorkerSecret, configuredWorkerSecret)
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      const payload = parseJsonRequestBody(req)
+      const galleryId = normalizeGalleryId(payload?.galleryId)
+      const shareToken = String(payload?.shareToken || '').trim()
+      const unlockToken = String(payload?.unlockToken || '').trim()
+      if (
+        !galleryId
+        || shareToken.length > 256
+        || unlockToken.length > 512
+      ) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      const gallerySnap = await db.collection('galerii').doc(galleryId).get()
+      if (!gallerySnap.exists) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      const galleryData = gallerySnap.data() || {}
+      const status = String(galleryData.status || '').trim().toLowerCase()
+      const galleryExpiry = galleryData.dataExpirareTs || galleryData.dataExpirare
+      const galleryExpiryMs = typeof galleryExpiry?.toMillis === 'function'
+        ? galleryExpiry.toMillis()
+        : Date.parse(String(galleryExpiry || ''))
+      const shareExpiry = galleryData.publicShareExpiresAt
+      const shareExpiryMs = typeof shareExpiry?.toMillis === 'function'
+        ? shareExpiry.toMillis()
+        : Date.parse(String(shareExpiry || ''))
+      const expectedHash = String(galleryData.publicShareTokenHash || '').trim().toLowerCase()
+      const shareRequired = galleryData.publicShareRequired === true || !!expectedHash
+      const incomingHash = shareToken
+        ? crypto.createHash('sha256').update(shareToken).digest('hex')
+        : ''
+      const passwordProtected = galleryData.settings?.privacy?.passwordProtected === true
+      const galleryVerifySecret = String(GALLERY_VERIFY_SECRET.value() || '')
+      const shareAllowed = !shareRequired || (
+        !!shareToken
+        && (!Number.isFinite(shareExpiryMs) || shareExpiryMs >= Date.now())
+        && constantTimeSecretEquals(incomingHash, expectedHash)
+      )
+      const passwordAllowed = !passwordProtected || (
+        !!galleryVerifySecret
+        && !!unlockToken
+        && verifyGalleryUnlockTokenInternal(galleryId, unlockToken, galleryVerifySecret)
+      )
+      const allowed = status !== 'trash'
+        && status !== 'archived'
+        && galleryData.statusActiv !== false
+        && (!Number.isFinite(galleryExpiryMs) || galleryExpiryMs >= Date.now())
+        && shareAllowed
+        && passwordAllowed
+
+      if (!allowed) {
+        logger.warn('verifyGalleryMediaAccess denied', {
+          galleryId,
+          shareRequired,
+          shareTokenPresent: !!shareToken,
+          shareAllowed,
+          passwordProtected,
+          unlockTokenPresent: !!unlockToken,
+          passwordAllowed,
+        })
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
+      res.status(200).json({ ok: true })
+    } catch (error) {
+      logger.error('verifyGalleryMediaAccess failed', {
+        error: error?.message || 'unknown error',
+      })
+      res.status(500).json({ error: 'Verification failed' })
+    }
+  }
+)
 
 exports.createCheckoutSession = onCall(
   {

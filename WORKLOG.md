@@ -520,3 +520,92 @@
 - Adăugate protecții împotriva abonamentelor principale duplicate și păstrarea eligibilității Fondator la schimbarea planului prin portalul oficial
 - Publicate cu succes toate funcțiile Firebase, Worker-ul Cloudflare (versiunea `1e7e0653-5007-4301-99cc-01b7cbb45b14`) și Firebase Hosting
 - Verificări finale: 30/30 teste, build reușit, 27/27 variabile live, QA public pe `cloudbymina.com`, QA Worker, desktop și mobil fără erori de pagină sau overflow orizontal
+### 2026-08-14 — Context consolidat pentru conversații noi
+
+- Adăugat `docs/CURRENT-CONTEXT.md` cu starea live, schimbările recente, deciziile de produs, lucrurile rămase de verificat și infrastructura confirmată.
+- Actualizat `docs/START-HERE.md` cu ordinea exactă în care trebuie citit contextul la începutul unei conversații noi.
+- Marcat `WORKLOG.md` din rădăcină drept jurnal canonic; `docs/WORKLOG.md` rămâne doar istoric inițial.
+- Stabilită regula ca fiecare etapă publicată să actualizeze și contextul, fără a salva secrete.
+
+### 2026-08-12 — Galerie client: fullscreen premium și descărcări rezistente
+
+- `1a80b18` — fullscreen pe mobil și desktop cu controale auto-hide, contor foto și acțiuni favorite/download; 62 teste + build PASS, deploy live verificat.
+- `72259b6` — manager de descărcări mai rezistent la erori și descărcări multiple.
+
+### 2026-08-11 — Galerie client: performanță și navigare continuă
+
+- `6091801` — fereastră limitată de imagini în lightbox pentru a reduce memoria consumată de galerii mari.
+- `6fee0a1` — corectată revenirea nedorită în partea de sus la schimbarea folderului.
+- `f06b368` — scroll continuu între foldere în galeria clientului.
+- `61a8e70`, `7ac7506`, `ecb83d1` — încărcare foto și acțiuni favorite/download rafinate.
+
+### 2026-08-29 — Securizare sincronizare cotă de stocare
+
+- Auditul a identificat că `updateStorageUsed` accepta tokenul Firebase al utilizatorului împreună cu un `deltaBytes` controlat de client, permițând manipularea cotei de stocare.
+- În `functions/index.js`, endpointul validează acum `X-Worker-Secret` prin comparație constant-time și folosește secretul Firebase `STORAGE_SYNC_SECRET`; tokenurile utilizatorilor nu mai autorizează actualizarea cotei.
+- În `worker/r2-worker.js`, sincronizarea stocării folosește secretul server-to-server și eșuează închis dacă secretul sau proiectul Firebase lipsesc.
+- Adăugate teste pentru secret absent și secret respins; în ambele cazuri obiectul încărcat este eliminat pentru a evita fișiere necontabilizate.
+- Actualizat `docs/worker-deploy.md` cu cerința configurării aceluiași secret în Firebase și Cloudflare, fără salvarea lui în Git.
+- Verificări locale reușite: `npm run test` 64/64, `npm run build` reușit, `npm run lint` fără erori și cu 7 avertismente existente.
+- Configurat același `STORAGE_SYNC_SECRET` în Firebase Secret Manager și în Cloudflare Worker, fără afișarea sau salvarea valorii în proiect.
+- Efectuat rollout fără întrerupere: Worker de tranziție, funcția Firebase `updateStorageUsed`, apoi Worker-ul final fără transmiterea tokenului utilizatorului.
+- Deploy Firebase reușit și Worker final publicat cu versiunea `14bfc3e3-f659-4754-8457-ad15032fe869`.
+- Verificare live reușită: endpointul fără secret răspunde `403 Forbidden`, iar `npm run qa:worker` raportează `QA Worker E2E PASSED`.
+
+### 2026-08-29 — Protecție media pentru galeriile cu parolă
+
+- Corectat bypass-ul prin care linkul galeriei putea accesa fișierele media chiar dacă interfața cerea parolă.
+- Worker-ul cere acum tokenul HMAC de 24 de ore emis de `verifyGalleryPassword` pentru listarea și citirea fișierelor unei galerii cu `passwordProtected: true`.
+- Frontendul transmite automat tokenul păstrat în `sessionStorage` prin headerul `X-Gallery-Unlock`; tokenul nu este inclus în URL.
+- `verifyGalleryShareAccess` verifică împreună starea galeriei, share-tokenul când este necesar și tokenul de deblocare; endpointul acceptă numai apeluri Worker autentificate cu `STORAGE_SYNC_SECRET`.
+- Adăugat rate limiting pentru parolă: maximum 10 încercări pe galerie și IP în 15 minute, cu mesaj dedicat în galeria clientului.
+- Imaginile accesate cu token de parolă primesc cache privat, iar lipsa secretului intern eșuează închis.
+- Adăugate teste pentru listă și fișier individual fără token, cu token greșit, cu token valid, secret intern lipsă și cache privat.
+- Verificări locale reușite: 66/66 teste, build reușit și lint fără erori (7 avertismente existente).
+- Extins `scripts/qa-worker-e2e.mjs` cu o galerie temporară protejată: share-tokenul singur și tokenul greșit trebuie să primească `403`, iar parola corectă trebuie să permită lista și fișierul; datele QA sunt șterse automat.
+- Primul QA live a identificat că `trim()` modifica valoarea existentă a secretului HMAC față de funcția emitentă; corectat prin folosirea byte-cu-byte a valorii secrete.
+- Mutată verificarea media activă într-un endpoint Firebase generația 2, `verifyGalleryMediaAccess`, cu acces explicit la `GALLERY_VERIFY_SECRET` și `STORAGE_SYNC_SECRET`; endpointul generația 1 a fost păstrat și corectat pentru compatibilitate.
+- Publicate Hosting, Functions și Worker-ul Cloudflare versiunea `c5f09b2d-d867-4ab6-a8e6-9b20b8541205`.
+- Verificare live finală reușită: `QA Worker E2E PASSED` pentru galerie cu parolă, inclusiv refuz fără parolă și cu token greșit, acces după parola corectă și cleanup.
+
+### 2026-08-09–10 — Foldere, planuri Admin și Analytics
+
+- `09d859b` — override-ul de plan din Admin este respectat în fluxul galeriei.
+- `ae014fe` — redenumirea folderului inițial nu îl mai face să dispară.
+- `c5035d3`, `dabdefd` — acțiunile folderului sunt lângă taburi și toate folderele pot fi selectate/acționate.
+- `9569d77`, `74c012a` — GA4 cu consimțământ și CSP compatibil pentru `G-08G8W36T7M`.
+
+### 2026-08-29 — Protecție anti-spam pentru selecții și recenzii publice
+
+- Mutată salvarea selecțiilor clientului din scriere Firestore directă în funcția callable `saveGallerySelection`.
+- Funcția validează galeria publică și activă, identitatea locală prin tokenul de acces, refuză modificarea selecțiilor finalizate și sanitizează toate câmpurile.
+- Limitat payload-ul la maximum 50 de liste și 3000 de chei foto unice în total, cu maximum 512 caractere per cheie, pentru a preveni documente Firestore supradimensionate.
+- Adăugat rate limiting pentru salvarea selecțiilor pe combinația galerie/client/IP.
+- Mutată trimiterea recenziilor publice în funcția callable `submitGalleryReview`, cu validarea galeriei și a setării `allowReviews`, honeypot și limită de 3 recenzii/oră/IP, minimum 60 de secunde între trimiteri.
+- Închis în `firestore.rules` accesul public direct de create/update pentru selecții și create pentru recenzii; owner/admin își păstrează accesul necesar.
+- Adăugată colecția internă `publicWriteRateLimits`, fără acces din client.
+- Rollout fără întrerupere: funcțiile Firebase, apoi Hosting, apoi Firestore Rules. Regulile finale compilează fără avertismente.
+- Verificări: 66/66 teste, build reușit, lint fără erori (7 avertismente React Hooks preexistente); endpointurile live răspund `400 INVALID_ARGUMENT` la payload gol, confirmând validarea server-side.
+- Commit: `b8f276e` (`Secure public gallery submissions`).
+
+### 2026-08-29 — Audit final și întărire rate-limit selecții
+
+- Identificat că versiunea inițială a `saveGallerySelection` aplica rate-limit înainte să verifice existența galeriei, permițând cererilor cu ID-uri inventate să creeze documente interne inutile.
+- Mutată validarea galeriei, stării selecției și tokenului de sesiune înaintea oricărei scrieri de rate-limit.
+- Adăugată o limită separată pentru selecțiile noi: maximum 20/oră per galerie/IP și minimum o secundă între creări, astfel încât schimbarea repetată a numelui clientului să nu ocolească protecția.
+- Ajustată limita actualizărilor legitime la maximum 1000/oră per client și minimum 150 ms între salvări, pentru a permite selectarea rapidă a fotografiilor fără blocaje normale.
+- Verificări locale/live: 27/27 variabile, 66/66 teste, build reușit, `npm audit --omit=dev` cu 0 vulnerabilități, `QA Public PASSED` pe `cloudbymina.com` desktop și mobil.
+- Apelul live cu galerie inexistentă este refuzat cu `403 PERMISSION_DENIED` înainte de rate-limit; funcția actualizată a fost publicată cu succes.
+- Testul live care creează și șterge selecții/recenzii temporare nu a fost rulat deoarece cheia service-account nu este păstrată în proiect și nu a fost găsită în Downloads; nu au fost lăsate date QA în producție.
+- Commit: `ae63e20` (`Harden public selection rate limits`).
+
+### 2026-11-29 — Review pre-lansare și întărire
+
+- Review complet după 3 luni de pauză: build, 66/66 teste, lint fără erori (7 avertismente existente), QA live desktop/mobil.
+- Branch-ul `agent/premium-client-lightbox` (10 commit-uri de securitate deja live) urcat pe GitHub; până acum exista doar local.
+- `e735d79` — limită globală de 50 încercări / 15 min per galerie la `verifyGalleryPassword`, pe lângă limita de 10 per IP (IP-ul din `x-forwarded-for` poate fi falsificat).
+- `npm audit fix` în rădăcină și `functions`: eliminate vulnerabilitățile critical (`proxy-addr`) și high din Functions; rămân 8 moderate (`uuid`, tranzitiv Google) și 4 high în frontend din `@grpc/grpc-js` (cod server, neîncărcat în browser).
+- Adăugat `public/og-image.jpg` (1200×630) și tag-urile `og:image` / `summary_large_image` pentru preview-uri pe social.
+- Deploy: toate Functions + Hosting. Verificat live: `og-image.jpg` 200, `QA Public PASSED`, apel parolă pe galerie inexistentă → `PERMISSION_DENIED` (tranzacția cu două documente funcționează).
+- Rămase pentru lansare: date firmă + ANPC/SOL în Termeni, clauză GDPR persoană împuternicită (art. 28), decizie redeschidere Preț Fondator (expirat 30.09.2026), traducere `Favorites`/`Share` în `ClientGallery.jsx` (fișier protejat).
+- `0681944`, `865ab4d` — Termeni/Confidențialitate actualizate cu LAPADUS S.R.L. (CUI 41893743, J2019001739017, date din ANAF), secțiunea 7 „persoană împuternicită” (art. 28 GDPR), oferta Fondator marcată închisă cu condițiile păstrate pentru abonații existenți, link ANPC SAL (platforma SOL închisă din iulie 2025); footer landing și pagini legale cu datele firmei; eticheta „Preț standard” ascunsă; `Favorites`/`Share` → `Favorite`/`Distribuie`. Hosting publicat și verificat live.

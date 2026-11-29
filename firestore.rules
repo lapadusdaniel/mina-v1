@@ -149,36 +149,6 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
     }
 
-    function validPublicSelectionCreate() {
-      return ('clientAccessToken' in request.resource.data)
-        && (!('status' in request.resource.data) || request.resource.data.status == 'draft')
-        && !('finalizedAt' in request.resource.data)
-        && !('reopenedAt' in request.resource.data);
-    }
-
-    function validPublicSelectionUpdate() {
-      return (
-          (
-            !('status' in resource.data)
-            && !('status' in request.resource.data)
-          )
-          || (
-            ('status' in resource.data)
-            && resource.data.status == 'draft'
-            && ('status' in request.resource.data)
-            && request.resource.data.status == 'draft'
-          )
-        )
-        && (
-          !('clientAccessToken' in resource.data)
-          || request.resource.data.clientAccessToken == resource.data.clientAccessToken
-        )
-        && !('finalizedAt' in request.resource.data)
-        && (
-          !('reopenedAt' in resource.data)
-          || request.resource.data.reopenedAt == resource.data.reopenedAt
-        );
-    }
 
     function validBillingDetailsMap(details) {
       return details is map
@@ -251,29 +221,6 @@ service cloud.firestore {
       return !('billingDetails' in data) || validBillingDetailsMap(data.billingDetails);
     }
 
-    function validGalleryReviewCreate() {
-      return request.resource.data.keys().hasOnly([
-          'name',
-          'message',
-          'rating',
-          'createdAt',
-        ])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120
-        && request.resource.data.message is string
-        && request.resource.data.message.size() > 0
-        && request.resource.data.message.size() <= 2000
-        && (
-          !('rating' in request.resource.data)
-          || (
-            request.resource.data.rating is int
-            && request.resource.data.rating >= 1
-            && request.resource.data.rating <= 5
-          )
-        )
-        && request.resource.data.createdAt is timestamp;
-    }
 
     // --- Utilizatori ---
     match /users/{userId} {
@@ -434,18 +381,9 @@ service cloud.firestore {
     // Client selections per gallery (new scalable structure)
     match /gallerySelections/{galleryId}/clients/{clientId} {
       allow read: if isGalleryOwnerById(galleryId) || isAdmin();
-      allow create: if validGallerySelectionWrite(clientId)
-        && (
-          isGalleryOwnerById(galleryId)
-          || isAdmin()
-          || (isGalleryPublicById(galleryId) && validPublicSelectionCreate())
-        );
-      allow update: if validGallerySelectionWrite(clientId)
-        && (
-          isGalleryOwnerById(galleryId)
-          || isAdmin()
-          || (isGalleryPublicById(galleryId) && validPublicSelectionUpdate())
-        );
+      // Public client writes go through saveGallerySelection for validation and rate limiting.
+      allow create, update: if validGallerySelectionWrite(clientId)
+        && (isGalleryOwnerById(galleryId) || isAdmin());
       allow delete: if isGalleryOwnerById(galleryId) || isAdmin();
     }
 
@@ -502,9 +440,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /publicWriteRateLimits/{rateKey} {
+      allow read, write: if false;
+    }
+
     // Public review submissions on gallery pages
     match /galleryReviews/{galleryId}/items/{reviewId} {
-      allow create: if isGalleryPublicById(galleryId) && validGalleryReviewCreate();
+      // Public client writes go through submitGalleryReview for validation and rate limiting.
+      allow create: if false;
       allow read: if isGalleryOwnerById(galleryId) || isAdmin();
       allow update, delete: if isGalleryOwnerById(galleryId) || isAdmin();
     }

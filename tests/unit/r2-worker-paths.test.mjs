@@ -81,6 +81,7 @@ test('rateLimitKeyForRequest uses only ip+method for write scope', () => {
 test('publicAssetCacheControl differentiates token vs public assets', () => {
   assert.equal(publicAssetCacheControl(''), 'public, max-age=31536000, immutable')
   assert.equal(publicAssetCacheControl('abc123'), 'private, max-age=86400')
+  assert.equal(publicAssetCacheControl('', 'gallery-unlock-token'), 'private, max-age=86400')
 })
 
 test('quota plan names match the five plans sold by Mina', () => {

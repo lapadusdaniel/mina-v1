@@ -1,5 +1,7 @@
 # WORKLOG (Mina v1)
 
+> Notă: acest fișier păstrează istoricul inițial. Pentru starea curentă citește `docs/CURRENT-CONTEXT.md`, iar pentru jurnalul canonic complet citește `WORKLOG.md` din rădăcina proiectului.
+
 Log retroactiv pentru lucrul făcut în `/Users/daniellapadus/Desktop/mina-v1` (fără modificări în proiectul original `fotolio`).
 
 ## Reguli de lucru

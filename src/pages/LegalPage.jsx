@@ -39,8 +39,13 @@ export default function LegalPage({ title, updatedAt, children }) {
           <span>·</span>
           <button type="button" className="legal-footer-cookie-btn" onClick={openCookieSettings}>Preferințe cookie</button>
           <span>·</span>
+          <a href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer">ANPC — SAL</a>
+          <span>·</span>
           <Link to="/">Acasă</Link>
         </nav>
+        <p className="legal-footer-company">
+          LAPADUS S.R.L. · CUI 41893743 · J2019001739017 · Cugir, jud. Alba · hello@cloudbymina.com
+        </p>
       </footer>
     </div>
   )

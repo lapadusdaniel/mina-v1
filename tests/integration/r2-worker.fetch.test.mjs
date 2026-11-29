@@ -52,6 +52,7 @@ function createWorkerEnv(overrides = {}) {
     B2_BUCKET_NAME: 'fake-bucket',
     B2_KEY_ID: 'fake-key-id',
     B2_APPLICATION_KEY: 'fake-application-key',
+    STORAGE_SYNC_SECRET: 'test-storage-sync-secret',
     ...overrides,
   }
 }
@@ -98,6 +99,8 @@ function createFirebaseFetchStub({
   usersByUid = {},
   subscriptionsByUid = {},
   b2Store = new Map(),
+  storageSyncSecret = 'test-storage-sync-secret',
+  galleryUnlockTokensById = {},
 } = {}) {
   return async function fetchStub(url, options = {}) {
     const u = String(url)
@@ -105,11 +108,8 @@ function createFirebaseFetchStub({
 
     if (u.includes('cloudfunctions.net/updateStorageUsed') && method === 'POST') {
       const requestHeaders = new Headers(options.headers || {})
-      const forwardedToken = requestHeaders.get('X-Firebase-Auth') || ''
-      const authHeader = requestHeaders.get('Authorization') || ''
-      const idToken = forwardedToken || (authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : '')
-      const payload = JSON.parse(options.body || '{}')
-      if (!idToken || tokenToUid[idToken] !== payload.uid) {
+      const providedSecret = requestHeaders.get('X-Worker-Secret') || ''
+      if (!providedSecret || providedSecret !== storageSyncSecret) {
         return new Response(JSON.stringify({ error: 'Forbidden' }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' },
@@ -117,6 +117,35 @@ function createFirebaseFetchStub({
       }
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    if (u.includes('cloudfunctions.net/verifyGalleryMediaAccess') && method === 'POST') {
+      const requestHeaders = new Headers(options.headers || {})
+      const providedSecret = requestHeaders.get('X-Worker-Secret') || ''
+      if (!providedSecret || providedSecret !== storageSyncSecret) {
+        return new Response(JSON.stringify({ error: 'Forbidden' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+
+      const payload = JSON.parse(options.body || '{}')
+      const galleryData = galleryDataById[payload.galleryId] || {}
+      const expectedShareHash = String(galleryData.publicShareTokenHash || '')
+      const shareRequired = galleryData.publicShareRequired === true || !!expectedShareHash
+      const incomingShareHash = payload.shareToken ? await sha256Hex(payload.shareToken) : ''
+      const passwordProtected = galleryData?.settings?.privacy?.passwordProtected === true
+      const expectedUnlockToken = String(galleryUnlockTokensById[payload.galleryId] || '')
+      const allowed = (!shareRequired || incomingShareHash === expectedShareHash)
+        && (!passwordProtected || (
+          !!expectedUnlockToken
+          && payload.unlockToken === expectedUnlockToken
+        ))
+
+      return new Response(JSON.stringify(allowed ? { ok: true } : { error: 'Forbidden' }), {
+        status: allowed ? 200 : 403,
         headers: { 'Content-Type': 'application/json' },
       })
     }
@@ -438,6 +467,65 @@ test('PUT with owner token succeeds and writes object', async () => {
   }
 })
 
+test('PUT fails closed and removes the object when storage sync secret is missing', async () => {
+  const originalFetch = globalThis.fetch
+  const b2Store = new Map()
+  globalThis.fetch = createFirebaseFetchStub({
+    tokenToUid: { ownerToken: 'owner-uid' },
+    galleryOwnerById: { g1: 'owner-uid' },
+    b2Store,
+  })
+
+  try {
+    const env = createWorkerEnv({ STORAGE_SYNC_SECRET: '' })
+    const req = new Request('https://worker.example/galerii/g1/originals/no-secret.jpg', {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ownerToken',
+        'Content-Type': 'image/jpeg',
+      },
+      body: new Uint8Array([9, 8, 7]),
+    })
+
+    const res = await worker.fetch(req, env)
+    assert.equal(res.status, 500)
+    assert.match(await res.text(), /Storage sync failed/)
+    assert.equal(b2Store.has('galerii/g1/originals/no-secret.jpg'), false)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('PUT fails closed and removes the object when storage sync secret is rejected', async () => {
+  const originalFetch = globalThis.fetch
+  const b2Store = new Map()
+  globalThis.fetch = createFirebaseFetchStub({
+    tokenToUid: { ownerToken: 'owner-uid' },
+    galleryOwnerById: { g1: 'owner-uid' },
+    b2Store,
+    storageSyncSecret: 'expected-storage-sync-secret',
+  })
+
+  try {
+    const env = createWorkerEnv({ STORAGE_SYNC_SECRET: 'wrong-storage-sync-secret' })
+    const req = new Request('https://worker.example/galerii/g1/originals/wrong-secret.jpg', {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ownerToken',
+        'Content-Type': 'image/jpeg',
+      },
+      body: new Uint8Array([9, 8, 7]),
+    })
+
+    const res = await worker.fetch(req, env)
+    assert.equal(res.status, 500)
+    assert.match(await res.text(), /Storage sync failed/)
+    assert.equal(b2Store.has('galerii/g1/originals/wrong-secret.jpg'), false)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
 test('PUT is rejected with 403 when storage quota is exceeded', async () => {
   const originalFetch = globalThis.fetch
   const quotaUid = 'owner-uid-quota'
@@ -511,6 +599,112 @@ test('GET list enforces share token when gallery is protected', async () => {
     const listed = await withToken.json()
     assert.equal(Array.isArray(listed), true)
     assert.equal(listed.length, 1)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('password-protected gallery media requires a valid unlock token', async () => {
+  const originalFetch = globalThis.fetch
+  const galleryId = 'g-password-protected'
+  const unlockToken = 'signed-gallery-unlock-token'
+  const key = `galerii/${galleryId}/originals/a.jpg`
+  const prefix = `galerii/${galleryId}/originals/`
+  const b2Store = new Map([[key, {
+    body: new Uint8Array([1, 2, 3]),
+    contentType: 'image/jpeg',
+  }]])
+  globalThis.fetch = createFirebaseFetchStub({
+    galleryDataById: {
+      [galleryId]: {
+        statusActiv: true,
+        publicShareRequired: false,
+        settings: {
+          privacy: {
+            passwordProtected: true,
+          },
+        },
+      },
+    },
+    galleryUnlockTokensById: {
+      [galleryId]: unlockToken,
+    },
+    b2Store,
+  })
+
+  try {
+    const env = createWorkerEnv()
+    const withoutToken = await worker.fetch(
+      new Request(`https://worker.example/?prefix=${encodeURIComponent(prefix)}`),
+      env
+    )
+    assert.equal(withoutToken.status, 403)
+
+    const withWrongToken = await worker.fetch(
+      new Request(`https://worker.example/?prefix=${encodeURIComponent(prefix)}`, {
+        headers: { 'X-Gallery-Unlock': 'wrong-token' },
+      }),
+      env
+    )
+    assert.equal(withWrongToken.status, 403)
+
+    const withToken = await worker.fetch(
+      new Request(`https://worker.example/?prefix=${encodeURIComponent(prefix)}`, {
+        headers: { 'X-Gallery-Unlock': unlockToken },
+      }),
+      env
+    )
+    assert.equal(withToken.status, 200)
+    assert.equal((await withToken.json()).length, 1)
+
+    const objectWithoutToken = await worker.fetch(
+      new Request(`https://worker.example/${key}`),
+      env
+    )
+    assert.equal(objectWithoutToken.status, 403)
+
+    const objectWithToken = await worker.fetch(
+      new Request(`https://worker.example/${key}`, {
+        headers: { 'X-Gallery-Unlock': unlockToken },
+      }),
+      env
+    )
+    assert.equal(objectWithToken.status, 200)
+    assert.deepEqual(
+      [...new Uint8Array(await objectWithToken.arrayBuffer())],
+      [1, 2, 3]
+    )
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('password-protected media fails closed when the internal Worker secret is missing', async () => {
+  const originalFetch = globalThis.fetch
+  const galleryId = 'g-password-no-secret'
+  globalThis.fetch = createFirebaseFetchStub({
+    galleryDataById: {
+      [galleryId]: {
+        statusActiv: true,
+        publicShareRequired: false,
+        settings: { privacy: { passwordProtected: true } },
+      },
+    },
+    galleryUnlockTokensById: {
+      [galleryId]: 'signed-gallery-unlock-token',
+    },
+  })
+
+  try {
+    const prefix = `galerii/${galleryId}/originals/`
+    const res = await worker.fetch(
+      new Request(
+        `https://worker.example/?prefix=${encodeURIComponent(prefix)}`,
+        { headers: { 'X-Gallery-Unlock': 'signed-gallery-unlock-token' } }
+      ),
+      createWorkerEnv({ STORAGE_SYNC_SECRET: '' })
+    )
+    assert.equal(res.status, 403)
   } finally {
     globalThis.fetch = originalFetch
   }
