@@ -598,3 +598,13 @@
 - Apelul live cu galerie inexistentă este refuzat cu `403 PERMISSION_DENIED` înainte de rate-limit; funcția actualizată a fost publicată cu succes.
 - Testul live care creează și șterge selecții/recenzii temporare nu a fost rulat deoarece cheia service-account nu este păstrată în proiect și nu a fost găsită în Downloads; nu au fost lăsate date QA în producție.
 - Commit: `ae63e20` (`Harden public selection rate limits`).
+
+### 2026-11-29 — Review pre-lansare și întărire
+
+- Review complet după 3 luni de pauză: build, 66/66 teste, lint fără erori (7 avertismente existente), QA live desktop/mobil.
+- Branch-ul `agent/premium-client-lightbox` (10 commit-uri de securitate deja live) urcat pe GitHub; până acum exista doar local.
+- `e735d79` — limită globală de 50 încercări / 15 min per galerie la `verifyGalleryPassword`, pe lângă limita de 10 per IP (IP-ul din `x-forwarded-for` poate fi falsificat).
+- `npm audit fix` în rădăcină și `functions`: eliminate vulnerabilitățile critical (`proxy-addr`) și high din Functions; rămân 8 moderate (`uuid`, tranzitiv Google) și 4 high în frontend din `@grpc/grpc-js` (cod server, neîncărcat în browser).
+- Adăugat `public/og-image.jpg` (1200×630) și tag-urile `og:image` / `summary_large_image` pentru preview-uri pe social.
+- Deploy: toate Functions + Hosting. Verificat live: `og-image.jpg` 200, `QA Public PASSED`, apel parolă pe galerie inexistentă → `PERMISSION_DENIED` (tranzacția cu două documente funcționează).
+- Rămase pentru lansare: date firmă + ANPC/SOL în Termeni, clauză GDPR persoană împuternicită (art. 28), decizie redeschidere Preț Fondator (expirat 30.09.2026), traducere `Favorites`/`Share` în `ClientGallery.jsx` (fișier protejat).

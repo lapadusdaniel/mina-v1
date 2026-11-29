@@ -1,6 +1,6 @@
 # Context curent — Mina
 
-> Ultima actualizare: 29 august 2026
+> Ultima actualizare: 29 noiembrie 2026
 > Proiect activ: `/Users/daniellapadus/Desktop/mina-v1`
 > Live: `https://cloudbymina.com`
 
@@ -9,6 +9,8 @@
 Mina este funcțională și publicată. Prioritatea curentă este rafinarea experienței premium a clientului și verificarea ei cu o galerie reală, mare. Diferențiatorul urmărit față de Google Drive este prezentarea fotografiilor, brandingul fotografului, selecțiile, livrarea și descărcarea fără fricțiune.
 
 ## Schimbări publicate recent
+
+- `e735d79` (29 nov 2026) — limită globală pe galerie pentru încercările de parolă, dependențe reparate, `og:image` pentru preview social. Branch `feature/launch-hardening`.
 
 - `5ab1b1d` — Site-ul meu refăcut ca portofoliu editorial; editor și preview publicate.
 - `5c6a7ef` — eliminare artefacte QA și filtrare utilizatori de test din Admin.
