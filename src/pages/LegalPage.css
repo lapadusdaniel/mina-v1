@@ -1,8 +1,8 @@
 .legal-page {
   min-height: 100vh;
   background: #ffffff;
-  color: #1d1d1f;
-  font-family: 'DM Sans', sans-serif;
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
 }
 
 .legal-header {
@@ -21,7 +21,7 @@
   font-weight: 300;
   font-size: 2.2rem;
   letter-spacing: 0.15em;
-  color: #1d1d1f;
+  color: #2b2a28;
   text-decoration: none;
   line-height: 1;
 }
@@ -37,7 +37,7 @@
   max-width: 720px;
   font-size: 16px;
   line-height: 1.8;
-  color: #1d1d1f;
+  color: #2b2a28;
 }
 
 .legal-article h1 {
@@ -50,7 +50,7 @@
 .legal-updated {
   margin: 0 0 28px;
   font-size: 14px;
-  color: #6e6e73;
+  color: #6f6a63;
 }
 
 .legal-article section + section {
@@ -90,13 +90,13 @@
   border: 1px solid rgba(0, 0, 0, 0.16);
   border-radius: 8px;
   background: #fff;
-  color: #1d1d1f;
+  color: #2b2a28;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
-.legal-inline-button:hover { background: #f5f5f7; }
+.legal-inline-button:hover { background: #f7f5f1; }
 
 .legal-footer {
   border-top: 1px solid rgba(0, 0, 0, 0.08);
@@ -111,7 +111,7 @@
   margin: 0;
   text-align: center;
   font-size: 12px;
-  color: #86868b;
+  color: #857f77;
 }
 
 .legal-footer-links {
@@ -120,13 +120,13 @@
   justify-content: center;
   align-items: center;
   gap: 10px;
-  color: #6e6e73;
+  color: #6f6a63;
   font-size: 14px;
 }
 
 .legal-footer-links a,
 .legal-footer-cookie-btn {
-  color: #1d1d1f;
+  color: #2b2a28;
   text-decoration: none;
 }
 

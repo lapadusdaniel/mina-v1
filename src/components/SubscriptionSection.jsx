@@ -315,6 +315,18 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
           </div>
 
+          {!hasActiveSubscription && (
+            <label className="sub-legal-consent">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(event) => setTermsAccepted(event.target.checked)}
+              />
+              <span>
+                Bifează ca să poți alege un plan: am citit și accept <Link to="/termeni">Termenii</Link> și <Link to="/refund">Politica de rambursare</Link> și solicit activarea serviciului imediat după plată.
+              </span>
+            </label>
+          )}
           <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-3">
             {DASH_PLANS.map((plan) => {
               const isCurrent = userPlan.toLowerCase() === String(plan.internalPlan || plan.id).toLowerCase()
@@ -436,18 +448,6 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
               Oferta se aplică abonamentelor plătite activate până la {FOUNDER_OFFER.endsAtLabel}, inclusiv. Dacă abonamentul este anulat sau expiră, oferta se pierde. <Link to="/termeni">Vezi condițiile complete</Link>.
             </p>
           )}
-          {!hasActiveSubscription && (
-            <label className="sub-legal-consent">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(event) => setTermsAccepted(event.target.checked)}
-              />
-              <span>
-                Am citit și accept <Link to="/termeni">Termenii</Link> și <Link to="/refund">Politica de rambursare</Link> și solicit activarea serviciului imediat după plată.
-              </span>
-            </label>
-          )}
         </>
       )}
 
@@ -504,12 +504,12 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
           </div>
 
-          <div style={{ marginTop: '16px', fontSize: '13px', color: '#6e6e73' }}>
-            <Link to="/termeni" style={{ color: '#6e6e73', textDecoration: 'underline' }}>Termeni</Link>
+          <div style={{ marginTop: '16px', fontSize: '13px', color: '#6f6a63' }}>
+            <Link to="/termeni" style={{ color: '#6f6a63', textDecoration: 'underline' }}>Termeni</Link>
             {' · '}
-            <Link to="/confidentialitate" style={{ color: '#6e6e73', textDecoration: 'underline' }}>Confidențialitate</Link>
+            <Link to="/confidentialitate" style={{ color: '#6f6a63', textDecoration: 'underline' }}>Confidențialitate</Link>
             {' · '}
-            <Link to="/refund" style={{ color: '#6e6e73', textDecoration: 'underline' }}>Refund</Link>
+            <Link to="/refund" style={{ color: '#6f6a63', textDecoration: 'underline' }}>Refund</Link>
           </div>
 
           {activeSubscription && (

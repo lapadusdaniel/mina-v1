@@ -331,9 +331,9 @@ function LazyGalleryImage({
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); onFavoriteClick(pozaKey, 'grid'); }}
                 className={`cg-action-btn cg-action-btn--favorite ${isFav ? 'cg-action-btn--active' : ''}`}
                 aria-label={isFav ? 'Elimină din selecție' : 'Adaugă la selecție'}
-                style={{ color: isFav ? (accentColor || '#b8965a') : 'rgba(255,255,255,0.9)' }}
+                style={{ color: isFav ? (accentColor || '#a8895a') : 'rgba(255,255,255,0.9)' }}
               >
-                <Heart size={20} fill={isFav ? (accentColor || '#b8965a') : 'none'} strokeWidth={1.5} />
+                <Heart size={20} fill={isFav ? (accentColor || '#a8895a') : 'none'} strokeWidth={1.5} />
               </button>
             )}
             {allowOriginalDownloads && (
@@ -472,7 +472,7 @@ function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInter
   const { currentIndex } = useLightboxState();
   const poza = pozeAfisate[currentIndex];
   const isFav = poza && galerie?.favorite?.includes(poza.key);
-  const heartColor = accentColor || '#b8965a';
+  const heartColor = accentColor || '#a8895a';
   if (!poza) return null;
   return (
     <button
@@ -492,9 +492,9 @@ function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInter
 }
 
 function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = 'Selecție', accentColor }) {
-  const limitColor = accentColor || '#b8965a';
+  const limitColor = accentColor || '#a8895a';
   return (
-    <div key="lightbox-selection-counter" style={{ display: 'flex', alignItems: 'center', padding: '8px 12px', color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontFamily: "'DM Sans', sans-serif", fontWeight: 400, marginRight: 'auto' }}>
+    <div key="lightbox-selection-counter" style={{ display: 'flex', alignItems: 'center', padding: '8px 12px', color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontFamily: "'Jost', sans-serif", fontWeight: 400, marginRight: 'auto' }}>
       {limit != null ? (
         <span style={{ background: count >= limit ? limitColor : 'rgba(255,255,255,0.12)', padding: '4px 12px', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.15)', fontSize: '13px', fontWeight: 500 }}>
           {count} / {limit}
@@ -605,7 +605,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [downloadManager, setDownloadManager] = useState(EMPTY_DOWNLOAD_MANAGER);
   const [profile, setProfile] = useState({
     brandName: '', logoUrl: '', instagramUrl: '', whatsappNumber: '',
-    websiteUrl: '', accentColor: '#b8965a', logoPreviewUrl: null
+    websiteUrl: '', accentColor: '#a8895a', logoPreviewUrl: null
   });
   const [hasPublicCardProfile, setHasPublicCardProfile] = useState(false);
 
@@ -1057,7 +1057,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 instagramUrl: profileData.instagramUrl || cardData?.instagram || '',
                 whatsappNumber: profileData.whatsappNumber || cardData?.whatsapp || '',
                 websiteUrl: profileData.websiteUrl || cardData?.website || '',
-                accentColor: profileData.accentColor || cardData?.accentColor || '#b8965a',
+                accentColor: profileData.accentColor || cardData?.accentColor || '#a8895a',
                 logoPreviewUrl,
               });
             } else if (cardData) {
@@ -1824,35 +1824,35 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   // Loading state
   if (loading) {
     return (
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', fontFamily: "'DM Sans', sans-serif" }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', fontFamily: "'Jost', sans-serif" }}>
         <p style={{ margin: '0 0 12px' }}><span style={{
   fontFamily: "'Cormorant Garamond', Georgia, serif",
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></p>
-        <p style={{ fontSize: '13px', color: '#a1a1a6', fontWeight: 300 }}>Se încarcă galeria...</p>
+        <p style={{ fontSize: '13px', color: '#a8a299', fontWeight: 300 }}>Se încarcă galeria...</p>
       </div>
     );
   }
 
   if (eroare) {
     return (
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f5f5f7', fontFamily: "'DM Sans', sans-serif", textAlign: 'center', padding: '40px' }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f7f5f1', fontFamily: "'Jost', sans-serif", textAlign: 'center', padding: '40px' }}>
         <p style={{ margin: '0 0 16px' }}><span style={{
   fontFamily: "'Cormorant Garamond', Georgia, serif",
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></p>
-        <p style={{ fontSize: '15px', color: '#3a3a3c', fontWeight: 400, margin: '0 0 8px' }}>{eroare}</p>
-        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '12px 28px', background: '#1d1d1f', color: '#fff', border: 'none', borderRadius: '100px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px' }}>Acasă</button>
+        <p style={{ fontSize: '15px', color: '#4a4641', fontWeight: 400, margin: '0 0 8px' }}>{eroare}</p>
+        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '12px 28px', background: '#2b2a28', color: '#fff', border: 'none', borderRadius: '100px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px' }}>Acasă</button>
       </div>
     );
   }
@@ -1869,7 +1869,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></p>
@@ -2055,8 +2055,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 <Heart
                   size={16}
                   strokeWidth={1.6}
-                  fill={doarFavorite ? (profile.accentColor || '#1d1d1f') : 'none'}
-                  style={{ color: doarFavorite ? (profile.accentColor || '#1d1d1f') : '#6e6e73' }}
+                  fill={doarFavorite ? (profile.accentColor || '#2b2a28') : 'none'}
+                  style={{ color: doarFavorite ? (profile.accentColor || '#2b2a28') : '#6f6a63' }}
                 />
                 <span>Favorite</span>
                 {favCount > 0 && (
@@ -2410,7 +2410,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   type="submit"
                   className="cg-reviews-btn"
                   disabled={reviewSubmitting}
-                  style={{ background: profile.accentColor || '#1d1d1f' }}
+                  style={{ background: profile.accentColor || '#2b2a28' }}
                 >
                   {reviewSubmitting ? 'Se trimite...' : 'Trimite recenzia'}
                 </button>
@@ -2436,12 +2436,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               {(profile.whatsappNumber || profile.instagramUrl) && (
                 <div className="cg-footer-social">
                   {profile.whatsappNumber && (
-                    <a href={`https://wa.me/${profile.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="WhatsApp" style={{ background: profile.accentColor || '#1d1d1f' }}>
+                    <a href={`https://wa.me/${profile.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="WhatsApp" style={{ background: profile.accentColor || '#2b2a28' }}>
                       <MessageCircle size={20} strokeWidth={1.5} />
                     </a>
                   )}
                   {profile.instagramUrl && (
-                    <a href={profile.instagramUrl.startsWith('http') ? profile.instagramUrl : `https://instagram.com/${profile.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="Instagram" style={{ background: profile.accentColor || '#1d1d1f' }}>
+                    <a href={profile.instagramUrl.startsWith('http') ? profile.instagramUrl : `https://instagram.com/${profile.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="Instagram" style={{ background: profile.accentColor || '#2b2a28' }}>
                       <Instagram size={20} strokeWidth={1.5} />
                     </a>
                   )}
@@ -2743,10 +2743,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         .cg-root {
-          font-family: 'DM Sans', -apple-system, sans-serif;
+          font-family: 'Jost', -apple-system, sans-serif;
           background: #f9f8f6;
           min-height: 100vh;
-          color: #1d1d1f;
+          color: #2b2a28;
           -webkit-font-smoothing: antialiased;
           overflow-x: hidden;
           animation: cgPageIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2778,7 +2778,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-cover-fallback {
           position: absolute;
           inset: 0;
-          background: linear-gradient(135deg, #111 0%, #1a1a1a 100%);
+          background: linear-gradient(135deg, #2b2a28 0%, #1a1a1a 100%);
         }
         .cg-cover-overlay {
           position: absolute;
@@ -2809,7 +2809,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           opacity: 0.9;
         }
         .cg-cover-brand-name {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
           font-size: 1rem;
           font-weight: 400;
@@ -2827,7 +2827,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           margin: 0 auto;
         }
         .cg-cover-title {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-size: clamp(2.2rem, 7vw, 5rem);
           font-weight: 400;
           line-height: 1.06;
@@ -2837,7 +2837,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           margin: 0;
         }
         .cg-cover-meta {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 0.75rem;
           font-weight: 400;
           letter-spacing: 0.12em;
@@ -2857,7 +2857,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(255,255,255,0.3);
           color: #fff;
           border-radius: 100px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 15px;
           font-weight: 400;
           cursor: pointer;
@@ -2873,7 +2873,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           left: 50%;
           bottom: 32px;
           transform: translateX(-50%);
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           font-weight: 300;
           opacity: 0.5;
@@ -2894,13 +2894,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: center;
           justify-content: center;
           padding: 48px 24px;
-          background: #f5f5f7;
+          background: #f7f5f1;
         }
         .cg-expired-message {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 1.1rem;
           font-weight: 400;
-          color: #3a3a3c;
+          color: #4a4641;
           text-align: center;
           margin: 0;
           max-width: 360px;
@@ -2911,7 +2911,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: center;
           justify-content: center;
           padding: 24px;
-          background: #f5f5f7;
+          background: #f7f5f1;
         }
         .cg-privacy-card {
           width: 100%;
@@ -2926,44 +2926,44 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           gap: 12px;
         }
         .cg-privacy-brand {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #1d1d1f;
+          color: #2b2a28;
           font-size: 1.25rem;
           margin: 0;
         }
         .cg-privacy-title {
           margin: 0;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 1.15rem;
           font-weight: 600;
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-privacy-subtitle {
           margin: 0 0 8px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           line-height: 1.45;
           color: #60636a;
         }
         .cg-privacy-input {
           width: 100%;
-          border: 1px solid #dddde3;
+          border: 1px solid #ddd7cd;
           border-radius: 11px;
           height: 44px;
           padding: 0 14px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           outline: none;
           background: #fff;
         }
         .cg-privacy-input:focus {
-          border-color: #b8965a;
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.15);
+          border-color: #a8895a;
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.15);
         }
         .cg-privacy-error {
           margin: 2px 0 0;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           color: #b91c1c;
           font-size: 13px;
         }
@@ -2977,9 +2977,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           height: 42px;
           padding: 0 18px;
-          background: #1d1d1f;
+          background: #2b2a28;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 600;
           cursor: pointer;
@@ -3029,9 +3029,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
-          color: #9a9a9a;
+          color: #a8a299;
           white-space: nowrap;
           flex: 0 0 auto;
         }
@@ -3040,10 +3040,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           background: transparent;
           padding: 0;
           margin: 0;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           line-height: 1;
-          color: #9a9a9a;
+          color: #a8a299;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
@@ -3051,17 +3051,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           transition: color 0.15s ease;
         }
         .cg-client-name-clear:hover {
-          color: #1a1a1f;
+          color: #2b2a28;
         }
         .cg-tab-all {
           border: none;
           border-bottom: 1.5px solid transparent;
           background: none;
           cursor: pointer;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 13px;
           font-weight: 400;
-          color: #9a9a9a;
+          color: #a8a299;
           padding: 0;
           height: 100%;
           display: inline-flex;
@@ -3073,11 +3073,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           transition: color 0.15s ease, border-color 0.15s ease;
         }
         .cg-tab-all:hover {
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-tab-all.is-active {
-          color: #1d1d1f;
-          border-bottom-color: #1a1a1f;
+          color: #2b2a28;
+          border-bottom-color: #2b2a28;
         }
         .cg-toolbar-right {
           display: flex;
@@ -3094,18 +3094,18 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(0,0,0,0.1);
           border-radius: 999px;
           cursor: pointer;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 13px;
           font-weight: 500;
-          color: #6e6e73;
+          color: #6f6a63;
           padding: 9px 14px;
           transition: background 0.15s, border-color 0.15s, color 0.15s;
           white-space: nowrap;
         }
         .cg-toolbar-btn:hover {
-          background: #f7f7f7;
+          background: #f8f6f2;
           border-color: rgba(0,0,0,0.2);
-          color: #1a1a1f;
+          color: #2b2a28;
         }
         .cg-toolbar-btn:disabled {
           opacity: 0.55;
@@ -3135,7 +3135,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           max-width: 1120px;
           margin: 18px auto 0;
           padding: 16px 18px;
-          border: 1px solid rgba(184,150,90,0.3);
+          border: 1px solid rgba(168, 137, 90,0.3);
           border-radius: 16px;
           background: #fffdf8;
           display: flex;
@@ -3152,14 +3152,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: flex-start;
           gap: 12px;
           min-width: 0;
-          color: #b8965a;
+          color: #a8895a;
         }
         .cg-selection-submit-bar.is-finalized .cg-selection-submit-copy { color: #337e53; }
         .cg-selection-submit-copy div { min-width: 0; }
         .cg-selection-submit-copy strong,
         .cg-selection-submit-copy span { display: block; }
         .cg-selection-submit-copy strong {
-          color: #1d1d1f;
+          color: #2b2a28;
           font-size: 13px;
           font-weight: 600;
           margin-bottom: 3px;
@@ -3178,9 +3178,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           padding: 11px 16px;
           border: none;
           border-radius: 999px;
-          background: #1d1d1f;
+          background: #2b2a28;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           font-weight: 600;
           cursor: pointer;
@@ -3204,7 +3204,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           background: #fff;
           color: #5f5f65;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           font-weight: 500;
           cursor: pointer;
@@ -3212,12 +3212,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           white-space: nowrap;
         }
         .cg-favorite-list-tab:hover {
-          color: #1a1a1f;
+          color: #2b2a28;
           border-color: rgba(0,0,0,0.15);
         }
         .cg-favorite-list-tab.is-active {
-          background: #1a1a1f;
-          border-color: #1a1a1f;
+          background: #2b2a28;
+          border-color: #2b2a28;
           color: #fff;
         }
         .cg-favorite-list-count {
@@ -3241,7 +3241,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-favorite-list-menu-toggle:hover {
           background: rgba(0,0,0,0.05);
-          color: #1a1a1f;
+          color: #2b2a28;
         }
         .cg-favorite-list-menu {
           position: absolute;
@@ -3264,8 +3264,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           text-align: left;
           padding: 9px 10px;
           border-radius: 8px;
-          color: #1a1a1f;
-          font-family: 'DM Sans', sans-serif;
+          color: #2b2a28;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           cursor: pointer;
         }
@@ -3281,8 +3281,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           padding: 8px 12px;
           background: #fff;
-          color: #1a1a1f;
-          font-family: 'DM Sans', sans-serif;
+          color: #2b2a28;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           outline: none;
         }
@@ -3299,7 +3299,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(0,0,0,0.08);
           border-radius: 999px;
           background: rgba(255,255,255,0.96);
-          color: #1d1d1f;
+          color: #2b2a28;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -3325,9 +3325,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(0,0,0,0.08);
           border-radius: 17px;
           background: #fff;
-          color: #202022;
+          color: #2f2d2a;
           box-shadow: 0 22px 65px rgba(24,24,26,0.2);
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
         }
         .cg-download-manager-head {
           display: flex;
@@ -3370,7 +3370,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           font-size: 12px;
         }
         .cg-download-manager-progress-copy strong { color: #38383b; font-weight: 600; }
-        .cg-download-manager-progress-copy span { color: #929297; white-space: nowrap; }
+        .cg-download-manager-progress-copy span { color: #9a948b; white-space: nowrap; }
         .cg-download-manager-track {
           height: 5px;
           overflow: hidden;
@@ -3381,7 +3381,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           display: block;
           height: 100%;
           border-radius: inherit;
-          background: #202022;
+          background: #2f2d2a;
           transition: width 220ms ease;
         }
         .cg-download-manager-current {
@@ -3411,7 +3411,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-download-manager-note {
           margin: 13px 0 0;
-          color: #929297;
+          color: #9a948b;
           font-size: 11px;
           line-height: 1.45;
         }
@@ -3432,8 +3432,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           cursor: pointer;
         }
         .cg-download-manager-actions button.is-primary {
-          border-color: #202022;
-          background: #202022;
+          border-color: #2f2d2a;
+          background: #2f2d2a;
           color: #fff;
         }
         .cg-download-manager-result {
@@ -3468,7 +3468,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           gap: 10px;
           border: 0;
           background: #fff;
-          color: #202022;
+          color: #2f2d2a;
           padding: 13px 15px;
           font: inherit;
           text-align: left;
@@ -3481,7 +3481,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           gap: 3px;
         }
         .cg-download-manager-collapsed-copy strong { font-size: 12px; font-weight: 600; }
-        .cg-download-manager-collapsed-copy small { color: #929297; font-size: 11px; }
+        .cg-download-manager-collapsed-copy small { color: #9a948b; font-size: 11px; }
 
         /* ── Gallery ── */
         .cg-gallery { padding: 48px 40px 0; }
@@ -3507,11 +3507,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           line-height: 1;
           font-weight: 500;
           letter-spacing: -0.015em;
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-folder-section-header span {
           flex: 0 0 auto;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           font-weight: 400;
           color: #99989b;
@@ -3519,17 +3519,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-folder-section-empty {
           margin: 0;
           padding: 22px 0 8px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 13px;
-          color: #a1a1a6;
+          color: #a8a299;
         }
         .cg-empty {
           text-align: center;
           padding: 80px 24px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 15px;
           font-weight: 300;
-          color: #a1a1a6;
+          color: #a8a299;
         }
         .cg-masonry { display: flex; margin-left: -6px; width: auto; }
         .cg-masonry-col { padding-left: 6px; background-clip: padding-box; }
@@ -3542,7 +3542,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           width: 100%;
           height: 100%;
           overflow: hidden;
-          background: #eceae7;
+          background: #ece8e1;
         }
         .cg-item-img {
           width: 100%;
@@ -3562,7 +3562,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           inset: 0;
           z-index: 0;
           overflow: hidden;
-          background: #eceae7;
+          background: #ece8e1;
           pointer-events: none;
         }
         .cg-item-placeholder::after {
@@ -3594,7 +3594,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           position: absolute;
           inset: auto 8px 8px auto;
           pointer-events: none;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           letter-spacing: 0.03em;
           color: rgba(255,255,255,0.9);
@@ -3648,7 +3648,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           -webkit-tap-highlight-color: transparent;
         }
         .cg-action-btn:hover { background: rgba(5,5,7,0.9); transform: scale(1.06); }
-        .cg-action-btn--active { color: #b8965a !important; }
+        .cg-action-btn--active { color: #a8895a !important; }
         .cg-fav-picker {
           width: min(210px, calc(100% - 20px));
           border-radius: 14px;
@@ -3690,7 +3690,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           color: rgba(255,255,255,0.88);
           text-align: left;
           cursor: pointer;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
         }
         .cg-fav-picker-item:hover,
         .cg-fav-picker-item.is-current {
@@ -3714,7 +3714,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-top: 1px solid rgba(255,255,255,0.12);
           background: transparent;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           font-weight: 500;
           padding: 11px 12px;
@@ -3735,7 +3735,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           background: rgba(255,255,255,0.1);
           color: #fff;
           padding: 10px 12px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           outline: none;
         }
@@ -3754,19 +3754,19 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           transition: box-shadow 0.25s ease, transform 0.25s ease;
         }
         .cg-reviews--nudge {
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.2), 0 14px 30px rgba(0,0,0,0.07);
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.2), 0 14px 30px rgba(0,0,0,0.07);
           transform: translateY(-2px);
         }
         .cg-reviews-title {
           margin: 0;
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-size: 1.6rem;
           font-weight: 400;
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-reviews-message {
           margin: 10px 0 18px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           color: #555a62;
           line-height: 1.5;
@@ -3779,18 +3779,18 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-reviews-input,
         .cg-reviews-textarea {
           width: 100%;
-          border: 1px solid #dddde3;
+          border: 1px solid #ddd7cd;
           border-radius: 11px;
           padding: 11px 13px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           outline: none;
           background: #fff;
         }
         .cg-reviews-input:focus,
         .cg-reviews-textarea:focus {
-          border-color: #b8965a;
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.15);
+          border-color: #a8895a;
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.15);
         }
         .cg-reviews-textarea {
           min-height: 110px;
@@ -3803,7 +3803,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           height: 42px;
           padding: 0 18px;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 600;
           cursor: pointer;
@@ -3815,7 +3815,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-reviews-success {
           margin: 0;
           color: #0b7a3d;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 500;
         }
@@ -3838,22 +3838,22 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           opacity: 0.8;
         }
         .cg-footer-brand {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
           font-size: 1.1rem;
           font-weight: 400;
-          color: #1d1d1f;
+          color: #2b2a28;
           letter-spacing: 0.01em;
         }
         .cg-footer-website {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           font-weight: 300;
-          color: #86868b;
+          color: #857f77;
           text-decoration: none;
           transition: color 0.15s;
         }
-        .cg-footer-website:hover { color: #1d1d1f; }
+        .cg-footer-website:hover { color: #2b2a28; }
         .cg-footer-social { display: flex; gap: 10px; }
         .cg-footer-social-btn {
           display: flex;
@@ -3868,7 +3868,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-footer-social-btn:hover { transform: scale(1.06); opacity: 0.88; }
         .cg-footer-copy {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           font-weight: 300;
           color: #c0c0c8;
@@ -3904,25 +3904,25 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           box-shadow: 0 24px 80px rgba(0,0,0,0.2);
         }
         .cg-modal-title {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-size: 1.3rem;
           font-weight: 400;
-          color: #1d1d1f;
+          color: #2b2a28;
           letter-spacing: -0.02em;
           margin: 0 0 10px;
         }
         .cg-modal-sub {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 300;
-          color: #86868b;
+          color: #857f77;
           line-height: 1.6;
           margin: 0 0 24px;
         }
         .cg-modal-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
         .cg-modal-field { display: flex; flex-direction: column; gap: 7px; }
         .cg-modal-label {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11.5px;
           font-weight: 500;
           color: rgba(0,0,0,0.45);
@@ -3932,30 +3932,30 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-modal-input {
           width: 100%;
           padding: 12px 14px;
-          border: 1px solid #e5e5e7;
+          border: 1px solid #ece8e1;
           border-radius: 10px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 15px;
           font-weight: 300;
-          color: #1d1d1f;
-          background: #fafafa;
+          color: #2b2a28;
+          background: #fbfaf7;
           outline: none;
           transition: border-color 0.15s, box-shadow 0.15s;
           box-sizing: border-box;
         }
         .cg-modal-input:focus {
-          border-color: #b8965a;
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.1);
+          border-color: #a8895a;
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.1);
           background: #fff;
         }
-        .cg-modal-input::placeholder { color: #a1a1a6; }
+        .cg-modal-input::placeholder { color: #a8a299; }
         .cg-modal-actions { display: flex; gap: 10px; }
         .cg-modal-btn {
           flex: 1;
           padding: 13px;
           border: none;
           border-radius: 100px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14.5px;
           font-weight: 500;
           cursor: pointer;
@@ -3963,15 +3963,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           letter-spacing: 0.01em;
         }
         .cg-modal-btn--cancel {
-          background: #f0f0f5;
-          color: #3a3a3c;
+          background: #f4f1ec;
+          color: #4a4641;
         }
-        .cg-modal-btn--cancel:hover { background: #e5e5ea; }
+        .cg-modal-btn--cancel:hover { background: #ece8e1; }
         .cg-modal-btn--confirm {
-          background: #1d1d1f;
+          background: #2b2a28;
           color: #fff;
         }
-        .cg-modal-btn--confirm:hover { background: #3a3a3c; }
+        .cg-modal-btn--confirm:hover { background: #4a4641; }
         .cg-modal-btn:disabled { opacity: 0.58; cursor: wait; }
         .cg-finalize-modal { max-width: 440px; }
         .cg-finalize-modal-icon {
@@ -3983,15 +3983,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: center;
           justify-content: center;
           color: #8c6d39;
-          background: rgba(184,150,90,0.12);
+          background: rgba(168, 137, 90,0.12);
         }
-        .cg-finalize-modal .cg-modal-sub strong { color: #1d1d1f; font-weight: 600; }
+        .cg-finalize-modal .cg-modal-sub strong { color: #2b2a28; font-weight: 600; }
         .cg-finalize-modal-note {
           margin: -6px 0 22px;
           padding: 12px 14px;
           border-radius: 12px;
           background: #f6f5f2;
-          color: #6e6e73;
+          color: #6f6a63;
           font-size: 12.5px;
           line-height: 1.5;
         }
@@ -4162,7 +4162,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           background: rgba(12,12,14,0.42);
           color: rgba(255,255,255,0.78);
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           letter-spacing: 0.04em;
           pointer-events: none;
@@ -4190,7 +4190,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           padding: 6px 12px;
           font-size: 12px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           letter-spacing: 0.04em;
           text-shadow: 0 1px 1px rgba(0,0,0,0.4);
           pointer-events: none;

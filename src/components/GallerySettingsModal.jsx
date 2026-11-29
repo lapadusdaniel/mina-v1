@@ -190,7 +190,7 @@ function CoverPhotoOption({ photoKey, isSelected, onSelect }) {
       type="button"
       onClick={() => onSelect?.(photoKey)}
       style={{
-        border: isSelected ? '2px solid #1d1d1f' : '1px solid #e5e5ea',
+        border: isSelected ? '2px solid #2b2a28' : '1px solid #ece8e1',
         borderRadius: 12,
         overflow: 'hidden',
         background: '#fff',
@@ -210,7 +210,7 @@ function CoverPhotoOption({ photoKey, isSelected, onSelect }) {
           loading="lazy"
         />
       ) : (
-        <div style={{ width: '100%', height: '100%', background: '#f5f5f7' }} />
+        <div style={{ width: '100%', height: '100%', background: '#f7f5f1' }} />
       )}
     </button>
   )

@@ -29,12 +29,14 @@ service cloud.firestore {
         || data.dataExpirareTs > request.time;
     }
 
+    // Gallery metadata (name, settings, folders, photo list) is readable for any
+    // active, non-expired gallery so clients can open their link without an account.
+    // The photos themselves stay protected by the Worker, which checks the share
+    // token and the gallery password before serving any file.
     function isGalleryPublic(data) {
-      return data.status != 'trash'
-        && data.status != 'archived'
-        && (!('statusActiv' in data) || data.statusActiv == true)
-        && ('publicShareRequired' in data)
-        && data.publicShareRequired == false
+      return data.get('status', 'active') != 'trash'
+        && data.get('status', 'active') != 'archived'
+        && data.get('statusActiv', true) == true
         && isGalleryNotExpired(data);
     }
 

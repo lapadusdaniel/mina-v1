@@ -159,7 +159,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     logoUrl: '',
     numeBrand: '',
     slogan: '',
-    accentColor: '#1d1d1f',
+    accentColor: '#2b2a28',
     whatsapp: '',
     instagram: '',
     email: '',
@@ -1039,7 +1039,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           logoUrl: cardData?.logoUrl ?? brandingData?.logoUrl ?? '',
           numeBrand: cardData?.numeBrand ?? brandingData?.brandName ?? '',
           slogan: cardData?.slogan ?? '',
-          accentColor: cardData?.accentColor ?? brandingData?.accentColor ?? '#1d1d1f',
+          accentColor: cardData?.accentColor ?? brandingData?.accentColor ?? '#2b2a28',
           whatsapp: cardData?.whatsapp ?? cardData?.telefon ?? brandingData?.whatsappNumber ?? '',
           instagram: cardData?.instagram ?? brandingData?.instagramUrl ?? '',
           email: cardData?.email ?? brandingData?.emailContact ?? '',
@@ -1077,7 +1077,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       logoUrl: String(profileData.logoUrl || '').trim(),
       numeBrand: String(profileData.numeBrand || '').trim(),
       slogan: String(profileData.slogan || '').trim(),
-      accentColor: String(profileData.accentColor || '#1d1d1f').trim() || '#1d1d1f',
+      accentColor: String(profileData.accentColor || '#2b2a28').trim() || '#2b2a28',
       whatsapp: String(profileData.whatsapp || '').trim(),
       instagram: String(profileData.instagram || '').trim(),
       email: String(profileData.email || '').trim(),
@@ -1211,7 +1211,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1a1a1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span>
@@ -1461,15 +1461,15 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                       <input
                         className="brand-card-color-input"
                         type="color"
-                        value={profileData.accentColor || '#1d1d1f'}
+                        value={profileData.accentColor || '#2b2a28'}
                         onChange={(e) => setProfileData((p) => ({ ...p, accentColor: e.target.value }))}
                       />
                       <input
                         className="brand-card-input brand-card-color-text"
                         type="text"
-                        value={profileData.accentColor || '#1d1d1f'}
+                        value={profileData.accentColor || '#2b2a28'}
                         onChange={(e) => setProfileData((p) => ({ ...p, accentColor: e.target.value }))}
-                        placeholder="#1d1d1f"
+                        placeholder="#2b2a28"
                       />
                     </div>
                   </div>

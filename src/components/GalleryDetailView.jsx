@@ -38,13 +38,13 @@ const uploadProgressOverlayCss = `
   }
 
   .gallery-upload-progress-overlay__count {
-    color: #1d1d1f;
+    color: #2b2a28;
     font-size: 16px;
     font-weight: 700;
   }
 
   .gallery-upload-progress-overlay__speed {
-    color: #86868b;
+    color: #857f77;
     font-size: 14px;
     font-weight: 500;
   }
@@ -67,18 +67,18 @@ const uploadProgressOverlayCss = `
   }
 
   .gallery-upload-progress-overlay__bar::-webkit-progress-value {
-    background: #1d1d1f;
+    background: #2b2a28;
     border-radius: 3px;
   }
 
   .gallery-upload-progress-overlay__bar::-moz-progress-bar {
-    background: #1d1d1f;
+    background: #2b2a28;
     border-radius: 3px;
   }
 
   .gallery-upload-progress-overlay__percent {
     margin-top: 10px;
-    color: #86868b;
+    color: #857f77;
     font-size: 12px;
     text-align: center;
   }
@@ -137,17 +137,17 @@ const shareOptionsModalCss = `
     background: transparent;
     border-bottom: 2px solid transparent;
     padding: 0 0 10px;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 13px;
     line-height: 1;
-    color: #a0a0a7;
+    color: #a8a299;
     cursor: pointer;
     transition: color 0.15s ease, border-color 0.15s ease;
   }
 
   .gallery-share-tab.is-active {
-    color: #1a1a1f;
-    border-bottom-color: #1a1a1f;
+    color: #2b2a28;
+    border-bottom-color: #2b2a28;
   }
 
   .gallery-share-link-panel,
@@ -167,9 +167,9 @@ const shareOptionsModalCss = `
     min-width: 0;
     border: none;
     border-radius: 10px;
-    background: #f4f5f8;
-    color: #1a1a1f;
-    font-family: 'DM Sans', sans-serif;
+    background: #f7f5f1;
+    color: #2b2a28;
+    font-family: 'Jost', sans-serif;
     font-size: 13px;
     line-height: 1.4;
     padding: 10px 14px;
@@ -182,9 +182,9 @@ const shareOptionsModalCss = `
   .gallery-share-copy-btn {
     border: none;
     border-radius: 999px;
-    background: #1a1a1f;
+    background: #2b2a28;
     color: #fff;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 12px;
     font-weight: 500;
     padding: 10px 14px;
@@ -207,7 +207,7 @@ const shareOptionsModalCss = `
     min-width: 0;
     border: none;
     border-radius: 10px;
-    background: #f4f5f8;
+    background: #f7f5f1;
     padding: 12px;
     display: flex;
     align-items: center;
@@ -218,7 +218,7 @@ const shareOptionsModalCss = `
   }
 
   .gallery-share-social-btn:hover {
-    background: #e8e8ed;
+    background: #ece8e1;
   }
 
   .gallery-share-social-btn:disabled {
@@ -230,22 +230,22 @@ const shareOptionsModalCss = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #1a1a1f;
+    color: #2b2a28;
     flex-shrink: 0;
   }
 
   .gallery-share-social-btn__icon--messenger {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 18px;
     font-weight: 700;
     line-height: 1;
   }
 
   .gallery-share-social-btn__label {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 14px;
     line-height: 1;
-    color: #1a1a1f;
+    color: #2b2a28;
   }
 
   .gallery-share-divider {
@@ -264,10 +264,10 @@ const shareOptionsModalCss = `
   }
 
   .gallery-share-divider__text {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 13px;
     line-height: 1;
-    color: #a0a0a7;
+    color: #a8a299;
     white-space: nowrap;
   }
 
@@ -275,9 +275,9 @@ const shareOptionsModalCss = `
     width: 100%;
     border: none;
     border-radius: 10px;
-    background: #1a1a1f;
+    background: #2b2a28;
     color: #fff;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 14px;
     font-weight: 500;
     padding: 12px 16px;
@@ -712,7 +712,7 @@ export default function GalleryDetailView({
             width: 2,
             height: isActive ? 24 : 8,
             borderRadius: 999,
-            background: isActive ? '#1a1a1f' : 'transparent',
+            background: isActive ? '#2b2a28' : 'transparent',
             transition: 'height 0.15s ease, background 0.15s ease',
             pointerEvents: 'none',
           }}
@@ -1399,7 +1399,7 @@ export default function GalleryDetailView({
                 <button
                   type="button"
                   onClick={() => onCancelUpload?.()}
-                  style={{ background: 'transparent', color: '#86868b', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontSize: 11, letterSpacing: '0.02em' }}
+                  style={{ background: 'transparent', color: '#857f77', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontSize: 11, letterSpacing: '0.02em' }}
                 >
                   ✕ Oprește
                 </button>
