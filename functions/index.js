@@ -1593,6 +1593,8 @@ const crypto = require('crypto')
 const GALLERY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
 const GALLERY_PASSWORD_RATE_WINDOW_MS = 15 * 60 * 1000
 const GALLERY_PASSWORD_MAX_ATTEMPTS = 10
+// Cap across all IPs per gallery, so spoofed/rotating IPs cannot brute-force a password.
+const GALLERY_PASSWORD_MAX_ATTEMPTS_PER_GALLERY = 50
 
 function normalizeGalleryId(value) {
   const galleryId = String(value || '').trim()
@@ -2036,22 +2038,47 @@ function getGalleryPasswordRateLimitRef(request, galleryId) {
   return db.collection('galleryPasswordRateLimits').doc(key)
 }
 
+function getGalleryPasswordGlobalRateLimitRef(galleryId) {
+  const key = crypto
+    .createHash('sha256')
+    .update(`${process.env.GCLOUD_PROJECT || 'mina'}:${galleryId}:all-ips`)
+    .digest('hex')
+  return db.collection('galleryPasswordRateLimits').doc(key)
+}
+
+function readRateWindow(data, nowMs) {
+  const windowStartedMs = typeof data.windowStartedAt?.toMillis === 'function'
+    ? data.windowStartedAt.toMillis()
+    : 0
+  const inCurrentWindow = windowStartedMs > 0
+    && (nowMs - windowStartedMs) < GALLERY_PASSWORD_RATE_WINDOW_MS
+  const attempts = inCurrentWindow ? Math.max(0, Number(data.attempts || 0)) : 0
+  return { inCurrentWindow, attempts }
+}
+
 async function enforceGalleryPasswordRateLimit(request, galleryId) {
   const rateRef = getGalleryPasswordRateLimitRef(request, galleryId)
+  const globalRef = getGalleryPasswordGlobalRateLimitRef(galleryId)
   const now = admin.firestore.Timestamp.now()
   const nowMs = now.toMillis()
+  const expiresAt = admin.firestore.Timestamp.fromMillis(
+    nowMs + GALLERY_PASSWORD_RATE_WINDOW_MS + 60 * 60 * 1000
+  )
 
   await db.runTransaction(async (transaction) => {
-    const snap = await transaction.get(rateRef)
+    const [snap, globalSnap] = await Promise.all([
+      transaction.get(rateRef),
+      transaction.get(globalRef),
+    ])
     const data = snap.exists ? (snap.data() || {}) : {}
-    const windowStartedMs = typeof data.windowStartedAt?.toMillis === 'function'
-      ? data.windowStartedAt.toMillis()
-      : 0
-    const inCurrentWindow = windowStartedMs > 0
-      && (nowMs - windowStartedMs) < GALLERY_PASSWORD_RATE_WINDOW_MS
-    const attempts = inCurrentWindow ? Math.max(0, Number(data.attempts || 0)) : 0
+    const globalData = globalSnap.exists ? (globalSnap.data() || {}) : {}
+    const ipWindow = readRateWindow(data, nowMs)
+    const galleryWindow = readRateWindow(globalData, nowMs)
 
-    if (attempts >= GALLERY_PASSWORD_MAX_ATTEMPTS) {
+    if (
+      ipWindow.attempts >= GALLERY_PASSWORD_MAX_ATTEMPTS
+      || galleryWindow.attempts >= GALLERY_PASSWORD_MAX_ATTEMPTS_PER_GALLERY
+    ) {
       throw new HttpsError(
         'resource-exhausted',
         'Prea multe încercări. Încearcă din nou peste 15 minute.'
@@ -2060,14 +2087,18 @@ async function enforceGalleryPasswordRateLimit(request, galleryId) {
 
     transaction.set(rateRef, {
       galleryId,
-      attempts: attempts + 1,
-      windowStartedAt: inCurrentWindow
-        ? data.windowStartedAt
-        : now,
+      attempts: ipWindow.attempts + 1,
+      windowStartedAt: ipWindow.inCurrentWindow ? data.windowStartedAt : now,
       lastAttemptAt: now,
-      expiresAt: admin.firestore.Timestamp.fromMillis(
-        nowMs + GALLERY_PASSWORD_RATE_WINDOW_MS + 60 * 60 * 1000
-      ),
+      expiresAt,
+    }, { merge: true })
+    transaction.set(globalRef, {
+      galleryId,
+      scope: 'gallery',
+      attempts: galleryWindow.attempts + 1,
+      windowStartedAt: galleryWindow.inCurrentWindow ? globalData.windowStartedAt : now,
+      lastAttemptAt: now,
+      expiresAt,
     }, { merge: true })
   })
 
