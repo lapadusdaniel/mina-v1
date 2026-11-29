@@ -699,6 +699,58 @@ export function createGalleriesModule({ db }) {
           message: String(data.message || ''),
           rating: Number.isFinite(Number(data.rating)) ? Number(data.rating) : null,
           createdAt: data.createdAt || null,
+          published: data.published === true,
+        }
+      })
+    },
+
+    // Publică / retrage o recenzie pe profilul public și pe site-ul fotografului.
+    // Copia publică stă în publicReviews/{uid}/items/{reviewId} (citire publică, scriere doar de proprietar).
+    async setGalleryReviewPublished({ galleryId, reviewId, userId, galleryName = '', review = {}, published }) {
+      if (!galleryId || !reviewId || !userId) throw new Error('setGalleryReviewPublished: date lipsă')
+      const privateRef = doc(db, 'galleryReviews', galleryId, 'items', reviewId)
+      const publicRef = doc(db, 'publicReviews', userId, 'items', reviewId)
+      if (published) {
+        const rating = Number(review.rating)
+        await setDoc(publicRef, {
+          // Textul rămâne identic cu recenzia originală (regulile Firestore verifică asta).
+          name: String(review.name || ''),
+          message: String(review.message || ''),
+          rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+          galleryId,
+          galleryName: String(galleryName || '').trim().slice(0, 160),
+          createdAt: review.createdAt || new Date(),
+          publishedAt: new Date(),
+        })
+      } else {
+        await deleteDoc(publicRef)
+      }
+      await updateDoc(privateRef, { published: published === true })
+      return { published: published === true }
+    },
+
+    async deleteGalleryReview({ galleryId, reviewId, userId }) {
+      if (!galleryId || !reviewId) return
+      if (userId) {
+        await deleteDoc(doc(db, 'publicReviews', userId, 'items', reviewId)).catch(() => {})
+      }
+      await deleteDoc(doc(db, 'galleryReviews', galleryId, 'items', reviewId))
+    },
+
+    async listPublishedReviews(userId, maxItems = 30) {
+      if (!userId) return []
+      const cappedLimit = Math.max(1, Math.min(60, Number(maxItems) || 30))
+      const ref = collection(db, 'publicReviews', userId, 'items')
+      const snap = await getDocs(query(ref, orderBy('publishedAt', 'desc'), limitQuery(cappedLimit)))
+      return snap.docs.map((d) => {
+        const data = d.data() || {}
+        return {
+          id: d.id,
+          name: String(data.name || ''),
+          message: String(data.message || ''),
+          rating: Number.isFinite(Number(data.rating)) ? Number(data.rating) : null,
+          galleryName: String(data.galleryName || ''),
+          createdAt: data.createdAt || null,
         }
       })
     },

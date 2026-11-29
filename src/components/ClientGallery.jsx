@@ -9,7 +9,19 @@ import { increment } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
 import Masonry from 'react-masonry-css';
-import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loader2, LockKeyhole, MessageCircle, Send, Share2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loader2, LockKeyhole, MessageCircle, Send, Share2, Star } from 'lucide-react';
+import GalleryShareSheet from './client-gallery/GalleryShareSheet';
+import { ReviewForm, ReviewPromptModal, ReviewPromptToast, ReviewThankYou } from './client-gallery/ReviewPrompt';
+import {
+  REVIEW_PROMPT_TRIGGERS,
+  REVIEW_VIEWING_TIME_MS,
+  decideReviewPrompt,
+  markReviewPromptDismissed,
+  markReviewPromptShown,
+  markReviewSubmitted,
+  parseReviewPromptState,
+  reviewPromptStorageKey,
+} from '../utils/reviewPrompt';
 import { trackEvent } from '../services/analytics';
 import {
   buildVisibleFolderSections,
@@ -204,6 +216,23 @@ async function downloadOriginalImage(pozaKey, filename, options = {}) {
   return blob.size;
 }
 
+function readReviewPromptState(galleryId) {
+  if (!galleryId) return parseReviewPromptState(null);
+  try {
+    return parseReviewPromptState(window.localStorage.getItem(reviewPromptStorageKey(galleryId)));
+  } catch (_) {
+    return parseReviewPromptState(null);
+  }
+}
+
+function writeReviewPromptState(galleryId, state) {
+  if (!galleryId) return;
+  try {
+    window.localStorage.setItem(reviewPromptStorageKey(galleryId), JSON.stringify(state));
+  } catch (_) {
+  }
+}
+
 function LazyGalleryImage({
   pozaKey,
   isFav,
@@ -216,6 +245,7 @@ function LazyGalleryImage({
   watermarkLabel = 'Mina',
   quality = 'thumb',
   favoritePicker = null,
+  onDownloaded = null,
 }) {
   const [url, setUrl] = useState(() => getCachedUrl(`${quality}:${pozaKey}`) || null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -291,12 +321,13 @@ function LazyGalleryImage({
     setIsDownloading(true);
     try {
       await downloadOriginalImage(pozaKey, pozaKey.split('/').pop());
+      onDownloaded?.(pozaKey);
     } catch (e) {
       console.error(e);
     } finally {
       setIsDownloading(false);
     }
-  }, [pozaKey, isDownloading]);
+  }, [pozaKey, isDownloading, onDownloaded]);
 
   const handleImageClick = useCallback(() => {
     onClick?.();
@@ -506,7 +537,7 @@ function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = 'S
   );
 }
 
-function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract }) {
+function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract, onDownloaded }) {
   const { currentIndex } = useLightboxState();
   const [localDownloading, setLocalDownloading] = useState(false);
   const downloading = isDownloading ?? localDownloading;
@@ -521,6 +552,7 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
     setDownloadingState(true);
     try {
       await downloadOriginalImage(poza.key, poza.key?.split('/').pop() || poza.nume || 'image');
+      onDownloaded?.(poza.key);
     } catch (e) {
       console.error(e);
     } finally {
@@ -538,6 +570,24 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
       style={{ color: 'rgba(255,255,255,0.75)', background: 'none', border: 'none', cursor: downloading ? 'wait' : 'pointer', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
       {downloading ? <Loader2 size={22} strokeWidth={1.5} style={{ animation: 'cg-spin 0.8s linear infinite' }} /> : <Download size={22} strokeWidth={1.5} />}
+    </button>
+  );
+}
+
+function LightboxShareButton({ pozeAfisate, onShare, onInteract }) {
+  const { currentIndex } = useLightboxState();
+  const poza = pozeAfisate[currentIndex];
+  if (!poza) return null;
+  return (
+    <button
+      type="button"
+      className="yarl__button"
+      onClick={(event) => { event.stopPropagation(); onInteract?.(); onShare(poza.key); }}
+      aria-label="Distribuie fotografia"
+      title="Distribuie"
+      style={{ color: 'rgba(255,255,255,0.75)', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Share2 size={21} strokeWidth={1.5} />
     </button>
   );
 }
@@ -598,6 +648,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const [reviewNudge, setReviewNudge] = useState(false);
+  const [reviewPrompt, setReviewPrompt] = useState(null);
+  const [lastSubmittedReview, setLastSubmittedReview] = useState(null);
+  const [shareSheet, setShareSheet] = useState(null);
+  const reviewPromptShownRef = useRef(false);
+  const pendingReviewTriggerRef = useRef(null);
+  const requestReviewPromptRef = useRef(null);
+  const handleShareRef = useRef(null);
 
   const [numeSelectie, setNumeSelectie] = useState(() => readStoredSelectionName());
   const [doarFavorite, setDoarFavorite] = useState(false);
@@ -1310,8 +1367,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (!galerie?.id) return;
     setPrivacyPasswordInput('');
     setPrivacyError('');
-    setReviewSubmitted(false);
+    setReviewSubmitted(readReviewPromptState(galerie.id).submitted);
     setReviewText('');
+    setReviewPrompt(null);
+    reviewPromptShownRef.current = false;
+    pendingReviewTriggerRef.current = null;
     setReviewName((prev) => prev || readStoredSelectionName() || '');
   }, [galerie?.id]);
 
@@ -1408,11 +1468,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleShare = async () => {
-    try {
-      if (navigator.share) { await navigator.share({ title: galerie?.nume, url: window.location.href }); }
-      else { await navigator.clipboard.writeText(window.location.href); alert('Link copiat!'); }
-    } catch (err) { console.log('Share canceled'); }
+  const handleShare = async (photoKey = null) => {
+    const keys = poze.map((p) => p.key).filter(Boolean);
+    if (!keys.length) {
+      try {
+        if (navigator.share) { await navigator.share({ title: galerie?.nume, url: window.location.href }); }
+        else { await navigator.clipboard.writeText(window.location.href); alert('Link copiat!'); }
+      } catch (err) { console.log('Share canceled'); }
+      return;
+    }
+    const coverKey = galerie?.coverKey || galerie?.settings?.main?.coverKey || null;
+    const fromPhoto = typeof photoKey === 'string' && photoKey;
+    const initial = fromPhoto || (coverKey && keys.includes(coverKey) ? coverKey : keys[0]);
+    setShareSheet({ photoKey: initial });
+    trackEvent('gallery_share_open', { source: fromPhoto ? 'photo' : 'toolbar' });
   };
 
   const handleFavoriteClick = (pozaKey, source = 'grid') => {
@@ -1482,6 +1551,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setShowFinalizeSelectionModal(false);
       closeFavoriteMenus();
       trackEvent('selection_completed', { photo_count: favCount });
+      window.setTimeout(() => requestReviewPromptRef.current?.(REVIEW_PROMPT_TRIGGERS.SELECTION_FINALIZED), 700);
     } catch (error) {
       console.error(error);
       const message = String(error?.message || 'Selecția nu a putut fi trimisă. Încearcă din nou.')
@@ -1696,6 +1766,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       if (result.status === 'complete' && allowReviews && askReviewAfterDownload) {
         setReviewNudge(true);
         window.setTimeout(() => setReviewNudge(false), 1800);
+        window.setTimeout(() => requestReviewPromptRef.current?.(REVIEW_PROMPT_TRIGGERS.DOWNLOAD_ALL), 900);
       }
     } finally {
       downloadAbortRef.current = null;
@@ -1785,36 +1856,114 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     }
   }, [galerie, isPasswordProtected, loadGalleryPhotos, privacyPasswordInput]);
 
-  const handleSubmitReview = useCallback(async (event) => {
-    event.preventDefault();
+  const requestReviewPrompt = useCallback((trigger) => {
+    if (!galerie?.id) return;
+    if (lightboxOpen && trigger !== REVIEW_PROMPT_TRIGGERS.MANUAL) {
+      pendingReviewTriggerRef.current = pendingReviewTriggerRef.current || trigger;
+      return;
+    }
+    const state = readReviewPromptState(galerie.id);
+    const decision = decideReviewPrompt({
+      trigger,
+      settings: { allowReviews, askReviewAfterDownload },
+      state,
+      shownThisSession: reviewPromptShownRef.current,
+    });
+    if (!decision) return;
+    if (trigger !== REVIEW_PROMPT_TRIGGERS.MANUAL) {
+      reviewPromptShownRef.current = true;
+      writeReviewPromptState(galerie.id, markReviewPromptShown(state));
+    }
+    setReviewPrompt(decision);
+    trackEvent('review_prompt_shown', { trigger, variant: decision.variant });
+  }, [allowReviews, askReviewAfterDownload, galerie?.id, lightboxOpen]);
+
+  useEffect(() => {
+    requestReviewPromptRef.current = requestReviewPrompt;
+  }, [requestReviewPrompt]);
+
+  // O cerere apărută cât lightbox-ul e deschis se arată după ce clientul îl închide.
+  useEffect(() => {
+    if (lightboxOpen || !pendingReviewTriggerRef.current) return undefined;
+    const trigger = pendingReviewTriggerRef.current;
+    pendingReviewTriggerRef.current = null;
+    const timer = window.setTimeout(() => requestReviewPromptRef.current?.(trigger), 600);
+    return () => window.clearTimeout(timer);
+  }, [lightboxOpen]);
+
+  // Invitație discretă după un timp de vizualizare activă (numărăm doar cât tab-ul e vizibil).
+  useEffect(() => {
+    if (!allowReviews || reviewSubmitted || !galerie?.id || !privacyUnlocked || poze.length === 0) return undefined;
+    let visibleMs = 0;
+    let last = Date.now();
+    const tick = window.setInterval(() => {
+      const now = Date.now();
+      if (document.visibilityState === 'visible') visibleMs += now - last;
+      last = now;
+      if (visibleMs >= REVIEW_VIEWING_TIME_MS) {
+        window.clearInterval(tick);
+        requestReviewPromptRef.current?.(REVIEW_PROMPT_TRIGGERS.VIEWING_TIME);
+      }
+    }, 5000);
+    return () => window.clearInterval(tick);
+  }, [allowReviews, galerie?.id, poze.length, privacyUnlocked, reviewSubmitted]);
+
+  const handleSingleDownloadComplete = useCallback(() => {
+    if (!allowReviews || !askReviewAfterDownload) return;
+    window.setTimeout(() => requestReviewPromptRef.current?.(REVIEW_PROMPT_TRIGGERS.DOWNLOAD_SINGLE), 1200);
+  }, [allowReviews, askReviewAfterDownload]);
+
+  const handleDismissReviewPrompt = useCallback(() => {
+    const current = reviewPrompt;
+    setReviewPrompt(null);
+    if (!galerie?.id || !current || reviewSubmitted) return;
+    if (current.trigger !== REVIEW_PROMPT_TRIGGERS.MANUAL) {
+      writeReviewPromptState(galerie.id, markReviewPromptDismissed(readReviewPromptState(galerie.id)));
+    }
+    trackEvent('review_prompt_dismissed', { trigger: current.trigger });
+  }, [galerie?.id, reviewPrompt, reviewSubmitted]);
+
+  // Primește valorile validate din ReviewForm (nume, mesaj, stele).
+  const handleSubmitReview = useCallback(async (values) => {
     if (!allowReviews || !galerie?.id || reviewSubmitting) return;
-
-    const cleanName = String(reviewName || '').trim();
-    const cleanMessage = String(reviewText || '').trim();
-    if (!cleanName) {
-      alert('Introdu numele tău.');
-      return;
-    }
-    if (!cleanMessage) {
-      alert('Scrie mesajul recenziei.');
-      return;
-    }
-
     setReviewSubmitting(true);
     try {
-      await galleriesService.submitGalleryReview(galerie.id, {
-        name: cleanName,
-        message: cleanMessage,
-      });
-      setReviewSubmitted(true);
+      await galleriesService.submitGalleryReview(galerie.id, values);
+      writeReviewPromptState(galerie.id, markReviewSubmitted(readReviewPromptState(galerie.id)));
+      setReviewName(values.name);
       setReviewText('');
+      setLastSubmittedReview({ name: values.name, message: values.message, rating: values.rating });
+      setReviewSubmitted(true);
+      trackEvent('review_submitted', { rating: values.rating, trigger: reviewPrompt?.trigger || 'inline' });
     } catch (error) {
       console.error(error);
-      alert(error?.message || 'Nu am putut salva recenzia.');
+      const message = String(error?.message || 'Nu am putut salva recenzia.')
+        .replace(/^Firebase:\s*/i, '')
+        .replace(/^functions\/[a-z-]+:\s*/i, '');
+      throw new Error(message, { cause: error });
     } finally {
       setReviewSubmitting(false);
     }
-  }, [allowReviews, galerie?.id, reviewName, reviewSubmitting, reviewText]);
+  }, [allowReviews, galerie?.id, reviewPrompt?.trigger, reviewSubmitting]);
+
+  useEffect(() => {
+    handleShareRef.current = handleShare;
+  });
+
+  const handleShareAfterReview = useCallback(() => {
+    setReviewPrompt(null);
+    handleShareRef.current?.();
+  }, []);
+
+  const getShareThumbUrl = useCallback(async (key) => {
+    const cached = getCachedUrl(`thumb:${key}`);
+    if (cached) return cached;
+    const url = await mediaService.getPhotoUrl(key, 'thumb');
+    cacheUrl(`thumb:${key}`, url);
+    return url;
+  }, []);
+
+  const getSharePhotoBlob = useCallback((key) => mediaService.getPhotoBlob(key, 'medium'), []);
 
   // Lightbox plugins — no Thumbnails on mobile (they stack vertically and break layout)
   const lightboxPlugins = isMobile ? [Zoom] : [Zoom, Thumbnails];
@@ -2067,8 +2216,19 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               </button>
             )}
 
+            {allowReviews && !reviewSubmitted && (
+              <button
+                type="button"
+                onClick={() => requestReviewPrompt(REVIEW_PROMPT_TRIGGERS.MANUAL)}
+                className="cg-toolbar-btn cg-toolbar-btn--review"
+              >
+                <Star size={16} strokeWidth={1.6} />
+                <span>Recenzie</span>
+              </button>
+            )}
+
             {showShareButton && (
-              <button type="button" onClick={handleShare} className="cg-toolbar-btn">
+              <button type="button" onClick={() => handleShare()} className="cg-toolbar-btn">
                 <Share2 size={16} strokeWidth={1.6} />
                 <span>Distribuie</span>
               </button>
@@ -2233,6 +2393,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                           allowOriginalDownloads={allowOriginalDownloads}
                           watermarkEnabled={watermarkEnabled}
                           watermarkLabel={watermarkLabel}
+                          onDownloaded={handleSingleDownloadComplete}
                           favoritePicker={favoriteMenuState?.source === 'grid' && favoriteMenuState?.photoKey === poza.key ? {
                             isOpen: true,
                             lists: normalizedSelectionLists,
@@ -2366,6 +2527,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                             isDownloading={lightboxDownloading}
                             setDownloading={setLightboxDownloading}
                             onInteract={revealLightboxControls}
+                            onDownloaded={handleSingleDownloadComplete}
+                          />,
+                        ]
+                      : []),
+                    ...(showShareButton
+                      ? [
+                          <LightboxShareButton
+                            key="share"
+                            pozeAfisate={pozeAfisate}
+                            onInteract={revealLightboxControls}
+                            onShare={(photoKey) => { setSelectedImage(null); handleShare(photoKey); }}
                           />,
                         ]
                       : []),
@@ -2384,37 +2556,31 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         </>
 
         {allowReviews && (
-          <section ref={reviewSectionRef} className={`cg-reviews ${reviewNudge ? 'cg-reviews--nudge' : ''}`}>
-            <h3 className="cg-reviews-title">Recenzie</h3>
-            <p className="cg-reviews-message">{reviewMessage}</p>
-
+          <section
+            ref={reviewSectionRef}
+            id="recenzie"
+            className={`cge-inline-review ${reviewNudge ? 'is-nudged' : ''}`}
+          >
             {reviewSubmitted ? (
-              <p className="cg-reviews-success">Mulțumim pentru feedback. Recenzia a fost trimisă.</p>
+              <ReviewThankYou
+                brandName={profile.brandName}
+                onShare={showShareButton && poze.length > 0 ? () => handleShare() : null}
+              />
             ) : (
-              <form className="cg-reviews-form" onSubmit={handleSubmitReview}>
-                <input
-                  type="text"
-                  value={reviewName}
-                  onChange={(e) => setReviewName(e.target.value)}
-                  className="cg-reviews-input"
-                  placeholder="Numele tău"
+              <>
+                <p className="cge-eyebrow">Recenzie</p>
+                <h3 className="cge-title">Cum ți s-au părut fotografiile?</h3>
+                <p className="cge-lead">{reviewMessage}</p>
+                <ReviewForm
+                  name={reviewName}
+                  onNameChange={setReviewName}
+                  message={reviewText}
+                  onMessageChange={setReviewText}
+                  accentColor={profile.accentColor || '#a8895a'}
+                  onSubmit={handleSubmitReview}
+                  submitting={reviewSubmitting}
                 />
-                <textarea
-                  rows="4"
-                  value={reviewText}
-                  onChange={(e) => setReviewText(e.target.value)}
-                  className="cg-reviews-textarea"
-                  placeholder="Scrie recenzia ta"
-                />
-                <button
-                  type="submit"
-                  className="cg-reviews-btn"
-                  disabled={reviewSubmitting}
-                  style={{ background: profile.accentColor || '#1d1d1f' }}
-                >
-                  {reviewSubmitting ? 'Se trimite...' : 'Trimite recenzia'}
-                </button>
-              </form>
+              </>
             )}
           </section>
         )}
@@ -2592,6 +2758,55 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             </>
           )}
         </aside>
+      )}
+
+      {/* ── RECENZIE: fereastră la momentele potrivite + invitație discretă ── */}
+      <ReviewPromptModal
+        open={reviewPrompt?.variant === 'modal' || reviewPrompt?.variant === 'modal-from-toast'}
+        trigger={reviewPrompt?.trigger}
+        brandName={profile.brandName}
+        reviewMessage={reviewMessage}
+        accentColor={profile.accentColor || '#a8895a'}
+        submitting={reviewSubmitting}
+        submitted={reviewSubmitted}
+        onSubmit={handleSubmitReview}
+        onDismiss={handleDismissReviewPrompt}
+        onShare={showShareButton && poze.length > 0 ? handleShareAfterReview : null}
+        formProps={{
+          name: reviewName,
+          onNameChange: setReviewName,
+          message: reviewText,
+          onMessageChange: setReviewText,
+        }}
+      />
+      <ReviewPromptToast
+        open={reviewPrompt?.variant === 'toast' && !reviewSubmitted}
+        brandName={profile.brandName}
+        accentColor={profile.accentColor || '#a8895a'}
+        onAccept={() => {
+          setReviewPrompt((current) => (current ? { ...current, variant: 'modal-from-toast' } : current));
+          trackEvent('review_prompt_accepted', { trigger: REVIEW_PROMPT_TRIGGERS.VIEWING_TIME });
+        }}
+        onDismiss={handleDismissReviewPrompt}
+      />
+
+      {/* ── DISTRIBUIRE SOCIAL MEDIA ── */}
+      {shareSheet && (
+        <GalleryShareSheet
+          open
+          onClose={() => setShareSheet(null)}
+          shareUrl={window.location.href.split('#')[0]}
+          galleryName={galerie?.nume || ''}
+          brandName={profile.brandName}
+          accentColor={profile.accentColor || '#a8895a'}
+          photoKeys={(allFavoriteKeys.length >= 3 ? allFavoriteKeys : poze.map((p) => p.key)).filter(Boolean)}
+          initialPhotoKey={shareSheet.photoKey}
+          review={lastSubmittedReview}
+          watermark={watermarkEnabled ? watermarkLabel : ''}
+          getThumbUrl={getShareThumbUrl}
+          getPhotoBlob={getSharePhotoBlob}
+          onTrack={(eventName, params) => trackEvent(eventName, params)}
+        />
       )}
 
       {/* ── FINALIZARE SELECȚIE ── */}

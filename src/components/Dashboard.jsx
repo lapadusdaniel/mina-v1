@@ -15,9 +15,11 @@ import {
   Trash2, 
   Layout, 
   BarChart3, 
-  FileText, 
-  Settings as SettingsIcon 
+  FileText,
+  Star,
+  Settings as SettingsIcon
 } from 'lucide-react'
+import ReviewsSection from './ReviewsSection'
 import AdminGalleryTable from './AdminGalleryTable'
 import GalleryDetailView from './GalleryDetailView'
 import Settings from '../pages/Settings'
@@ -40,6 +42,7 @@ const SIDEBAR_TABS = [
   { key: 'galerii', label: 'Galerii', mobileLabel: 'Galerii', icon: Layout },
   { key: 'site', label: 'Site-ul meu', mobileLabel: 'Site-ul meu', icon: Layout },
   { key: 'card', label: 'Profil public', mobileLabel: 'Profil public', icon: Contact },
+  { key: 'recenzii', label: 'Recenzii', mobileLabel: 'Recenzii', icon: Star },
   { key: 'abonament', label: 'Plan și facturare', mobileLabel: 'Plan și facturare', icon: CreditCard, secondaryStart: true },
   { key: 'setari', label: 'Setări', mobileLabel: 'Setări', icon: SettingsIcon },
   { key: 'trash', label: 'Coș de gunoi', mobileLabel: 'Coș de gunoi', icon: Trash2 }
@@ -1540,6 +1543,18 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             userGalleries={galerii}
             userPlan={userPlan}
             planLoading={planLoading}
+          />
+        )}
+
+        {/* Tab Recenzii */}
+        {activeTab === 'recenzii' && (
+          <ReviewsSection
+            user={user}
+            galerii={galerii}
+            onOpenGallery={(galleryId) => {
+              const target = galerii.find((g) => g.id === galleryId)
+              if (target) handleDeschideGalerie(target)
+            }}
           />
         )}
 

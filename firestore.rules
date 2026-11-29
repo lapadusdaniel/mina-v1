@@ -452,6 +452,20 @@ service cloud.firestore {
       allow update, delete: if isGalleryOwnerById(galleryId) || isAdmin();
     }
 
+    // Recenzii publicate de fotograf pe profilul public / site.
+    // Se pot publica doar recenzii reale, primite într-o galerie proprie, cu textul neschimbat.
+    match /publicReviews/{userId}/items/{reviewId} {
+      allow read: if true;
+      allow create, update: if isOwner(userId)
+        && request.resource.data.galleryId is string
+        && isGalleryOwnerById(request.resource.data.galleryId)
+        && exists(/databases/$(database)/documents/galleryReviews/$(request.resource.data.galleryId)/items/$(reviewId))
+        && request.resource.data.message == get(/databases/$(database)/documents/galleryReviews/$(request.resource.data.galleryId)/items/$(reviewId)).data.message
+        && request.resource.data.name == get(/databases/$(database)/documents/galleryReviews/$(request.resource.data.galleryId)/items/$(reviewId)).data.name
+        && request.resource.data.keys().hasOnly(['name', 'message', 'rating', 'galleryId', 'galleryName', 'createdAt', 'publishedAt']);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
     match /{path=**}/subscriptions/{subscriptionId} {
       allow read: if isAdmin();
     }

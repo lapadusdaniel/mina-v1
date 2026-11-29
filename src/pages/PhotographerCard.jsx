@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Globe, Instagram, Mail, MessageCircle } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
+import PublicReviewsList from '../components/PublicReviewsList'
 
 const { sites: sitesService, media: mediaService } = getAppServices()
 
@@ -177,6 +178,8 @@ export default function PhotographerCard() {
             ))}
           </div>
         </div>
+
+        <PublicReviewsList userId={uid} accentColor={card.accentColor && card.accentColor !== '#1d1d1f' ? card.accentColor : '#a8895a'} />
       </div>
     </div>
   )
