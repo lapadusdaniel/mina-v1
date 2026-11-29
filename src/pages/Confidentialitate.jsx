@@ -3,11 +3,14 @@ import { openCookieSettings } from '../services/analytics'
 
 export default function Confidentialitate() {
   return (
-    <LegalPage title="Politică de Confidențialitate" updatedAt="10 august 2026">
+    <LegalPage title="Politică de Confidențialitate" updatedAt="29 noiembrie 2026">
       <section>
         <h2>1. Operator de date</h2>
         <p>
-          Operatorul de date personale este: Lapadus Daniel Ionut, România, hello@cloudbymina.com.
+          Operatorul de date personale este LAPADUS S.R.L., cu sediul în Cugir, str. Victoriei nr. 17, sc. D, et. 1, ap. 5, jud. Alba, România, CUI 41893743, nr. de ordine în Registrul Comerțului J2019001739017, email hello@cloudbymina.com.
+        </p>
+        <p>
+          Pentru fotografiile și datele clienților încărcate de fotografi în galerii, fotograful este operator, iar LAPADUS S.R.L. acționează ca persoană împuternicită, conform secțiunii 7 din Termeni și Condiții. Clienții care doresc să își exercite drepturile cu privire la aceste date se pot adresa direct fotografului; dacă ne contactează pe noi, vom transmite solicitarea fotografului.
         </p>
       </section>
 

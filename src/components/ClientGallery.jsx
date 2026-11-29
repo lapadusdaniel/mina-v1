@@ -2058,7 +2058,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   fill={doarFavorite ? (profile.accentColor || '#1d1d1f') : 'none'}
                   style={{ color: doarFavorite ? (profile.accentColor || '#1d1d1f') : '#6e6e73' }}
                 />
-                <span>Favorites</span>
+                <span>Favorite</span>
                 {favCount > 0 && (
                   <span className={`cg-toolbar-fav-badge ${countPop ? "cg-count-pop" : ""}`}>
                     ({favCount})
@@ -2070,7 +2070,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             {showShareButton && (
               <button type="button" onClick={handleShare} className="cg-toolbar-btn">
                 <Share2 size={16} strokeWidth={1.6} />
-                <span>Share</span>
+                <span>Distribuie</span>
               </button>
             )}
 
