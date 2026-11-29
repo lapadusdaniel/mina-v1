@@ -295,7 +295,7 @@ function LandingPage({ user }) {
                   <h3 className="fl-plan-name">{plan.name}</h3>
                   <p className="fl-plan-storage">{plan.storage} stocare</p>
                   <div className="fl-plan-price">
-                    <span className={`fl-plan-founder-label${plan.key === 'free' ? ' fl-plan-placeholder' : ''}`}>
+                    <span className={`fl-plan-founder-label${plan.key === 'free' || !price.founderActive ? ' fl-plan-placeholder' : ''}`}>
                       {price.founderActive ? 'Preț Fondator' : 'Preț standard'}
                     </span>
                     <span className="fl-plan-price-amount">
@@ -514,11 +514,13 @@ function LandingPage({ user }) {
               <Link to="/refund">Refund</Link>
               <span>·</span>
               <button type="button" className="fl-footer-cookie-btn" onClick={openCookieSettings}>Cookie-uri</button>
+              <span>·</span>
+              <a href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer">ANPC — SAL</a>
             </div>
           </div>
         </div>
         <div className="fl-footer-bottom">
-          <span className="fl-footer-copy">© 2026 Mina. Toate drepturile rezervate.</span>
+          <span className="fl-footer-copy">© 2026 Mina · LAPADUS S.R.L. · CUI 41893743 · J2019001739017</span>
           <span className="fl-footer-made">Construit în România ✦</span>
         </div>
       </footer>
