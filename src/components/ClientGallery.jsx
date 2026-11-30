@@ -2001,7 +2001,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
           {/* Photo count */}
           <div className="cg-cover-count">
-            {poze.length} fotografii
+            {poze.length === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: poze.length })}
           </div>
         </div>
       </div>
@@ -2207,7 +2207,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   {section.id !== 'all' && (
                     <div className="cg-folder-section-header">
                       <h2>{section.name}</h2>
-                      <span>{section.totalCount} {section.totalCount === 1 ? 'fotografie' : 'fotografii'}</span>
+                      <span>{section.totalCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: section.totalCount })}</span>
                     </div>
                   )}
 
@@ -2495,7 +2495,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                         ? tt('cg.descarcare_oprita')
                         : tt('cg.se_descarca_galeria')}
                 </strong>
-                <small>{downloadManager.completedCount} din {downloadManager.totalCount} fotografii</small>
+                <small>{tt('cg.dl_progress', { done: downloadManager.completedCount, total: downloadManager.totalCount })}</small>
               </span>
               <ChevronUp size={15} />
             </button>
@@ -2528,9 +2528,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 {(downloadManager.status === 'running' || downloadManager.status === 'stopped') && (
                   <>
                     <div className="cg-download-manager-progress-copy">
-                      <strong>{downloadManager.completedCount} din {downloadManager.totalCount} fotografii</strong>
+                      <strong>{tt('cg.dl_progress', { done: downloadManager.completedCount, total: downloadManager.totalCount })}</strong>
                       <span>
-                        {formatDownloadBytes(downloadManager.completedBytes)} din {formatDownloadBytes(downloadManager.totalBytes)}
+                        {tt('cg.dl_bytes', { done: formatDownloadBytes(downloadManager.completedBytes), total: formatDownloadBytes(downloadManager.totalBytes) })}
                       </span>
                     </div>
                     <div className="cg-download-manager-track" aria-hidden="true">

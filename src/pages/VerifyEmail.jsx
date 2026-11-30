@@ -102,7 +102,7 @@ export default function VerifyEmail() {
             )}
           </div>
         </div>
-        <p className="verify-email-help">Ai nevoie de ajutor? <a href="mailto:hello@cloudbymina.com">hello@cloudbymina.com</a></p>
+        <p className="verify-email-help">{tt('verify.need_help')} <a href="mailto:hello@cloudbymina.com">hello@cloudbymina.com</a></p>
       </section>
     </main>
   )
