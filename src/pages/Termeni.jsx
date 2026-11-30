@@ -1,6 +1,10 @@
 import LegalPage from './LegalPage'
+import { TermsEn } from './legal-en'
+import { useLocale } from '../i18n'
 
 export default function Termeni() {
+  const { lang } = useLocale()
+  if (lang === 'en') return <TermsEn />
   return (
     <LegalPage title="Termeni și Condiții" updatedAt="1 decembrie 2026">
       <section>

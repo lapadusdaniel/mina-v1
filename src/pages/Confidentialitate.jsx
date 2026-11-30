@@ -1,7 +1,11 @@
 import LegalPage from './LegalPage'
+import { PrivacyEn } from './legal-en'
+import { useLocale } from '../i18n'
 import { openCookieSettings } from '../services/analytics'
 
 export default function Confidentialitate() {
+  const { lang } = useLocale()
+  if (lang === 'en') return <PrivacyEn />
   return (
     <LegalPage title="Politică de Confidențialitate" updatedAt="29 noiembrie 2026">
       <section>

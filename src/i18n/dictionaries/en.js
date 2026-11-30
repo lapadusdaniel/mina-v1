@@ -678,4 +678,13 @@ export default {
   "cg.write_review_msg": "Write your review message.",
   "cg.sending": "Sending...",
   "cg.send_review": "Send review",
+  "legal.meta_description": "{title} for the Mina platform, available at cloudbymina.com.",
+  "legal.default_title": "Mina — Online photo galleries for photographers",
+  "legal.updated": "Last updated",
+  "legal.translation_note": "This is an English translation of the Romanian text. If the two versions differ, the Romanian version prevails, without limiting any mandatory consumer rights.",
+  "legal.nav_label": "Legal pages",
+  "legal.terms": "Terms",
+  "legal.privacy": "Privacy",
+  "legal.cookies": "Cookie preferences",
+  "legal.home": "Home",
 }

@@ -678,4 +678,13 @@ export default {
   "cg.write_review_msg": "Scrie mesajul recenziei.",
   "cg.sending": "Se trimite...",
   "cg.send_review": "Trimite recenzia",
+  "legal.meta_description": "{title} pentru platforma Mina, disponibilă la cloudbymina.com.",
+  "legal.default_title": "Mina — Galerii foto online pentru fotografi",
+  "legal.updated": "Ultima actualizare",
+  "legal.translation_note": "",
+  "legal.nav_label": "Navigație pagini legale",
+  "legal.terms": "Termeni",
+  "legal.privacy": "Confidențialitate",
+  "legal.cookies": "Preferințe cookie",
+  "legal.home": "Acasă",
 }

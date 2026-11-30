@@ -79,7 +79,9 @@ export async function detectCountryLocale(workerBaseUrl) {
   try {
     const res = await fetch(`${base}/geo`, { credentials: 'omit' })
     const data = await res.json().catch(() => ({}))
-    const lang = langForCountry(data?.country)
+    const byCountry = langForCountry(data?.country)
+    // Romanians abroad (Romanian browser, foreign country) keep Romanian.
+    const lang = byCountry && (byCountry === 'ro' || browserGuess() === 'ro' ? 'ro' : 'en')
     if (lang && state.source !== 'user') {
       writeStored({ lang, source: 'country' })
       setState({ lang, source: 'country' })
@@ -93,4 +95,9 @@ export async function detectCountryLocale(workerBaseUrl) {
 
 export function useLocale() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+// Detect once per visitor on any page (landing, dashboard, client gallery), not only where useI18n runs.
+if (typeof window !== 'undefined') {
+  detectCountryLocale(import.meta.env?.VITE_R2_WORKER_URL)
 }
