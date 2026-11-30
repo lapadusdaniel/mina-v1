@@ -221,9 +221,9 @@ export function ReviewPromptModal({
 /**
  * Invitație discretă (după un timp de vizualizare). Nu blochează galeria.
  */
-export function ReviewPromptToast({ open, brandName, accentColor, onAccept, onDismiss }) {
+export function ReviewPromptToast({ open, trigger = 'viewing-time', brandName, accentColor, onAccept, onDismiss }) {
   if (!open) return null
-  const copy = reviewPromptCopy('viewing-time', { brandName })
+  const copy = reviewPromptCopy(trigger, { brandName })
   return (
     <div className="cge-toast" role="status" aria-live="polite">
       <div className="cge-toast-stars" aria-hidden="true">

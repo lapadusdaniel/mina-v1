@@ -655,6 +655,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const pendingReviewTriggerRef = useRef(null);
   const requestReviewPromptRef = useRef(null);
   const handleShareRef = useRef(null);
+  const galleryEndRef = useRef(null);
 
   const [numeSelectie, setNumeSelectie] = useState(() => readStoredSelectionName());
   const [doarFavorite, setDoarFavorite] = useState(false);
@@ -1908,6 +1909,42 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     return () => window.clearInterval(tick);
   }, [allowReviews, galerie?.id, poze.length, privacyUnlocked, reviewSubmitted]);
 
+  // Clientul a ajuns la finalul galeriei (toate pozele încărcate, ultimul rând vizibil).
+  const reachedGalleryEnd = allowReviews && !doarFavorite && poze.length > 0 && visibleCount >= pozeAfisate.length;
+  useEffect(() => {
+    const el = galleryEndRef.current;
+    if (!reachedGalleryEnd || reviewSubmitted || !el) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries[0]?.isIntersecting) return;
+      io.disconnect();
+      window.setTimeout(() => requestReviewPromptRef.current?.(REVIEW_PROMPT_TRIGGERS.GALLERY_END), 800);
+    }, { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reachedGalleryEnd, reviewSubmitted]);
+
+  // Invitația de la final dispare singură când formularul de recenzie e deja pe ecran (fără a conta ca refuz).
+  const galleryEndToastOpen = reviewPrompt?.variant === 'toast' && reviewPrompt?.trigger === REVIEW_PROMPT_TRIGGERS.GALLERY_END;
+  useEffect(() => {
+    const section = reviewSectionRef.current;
+    if (!galleryEndToastOpen || !section) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0]?.intersectionRatio >= 0.35) setReviewPrompt(null);
+    }, { threshold: [0, 0.35] });
+    io.observe(section);
+    return () => io.disconnect();
+  }, [galleryEndToastOpen]);
+
+  const scrollToInlineReview = useCallback(() => {
+    const section = reviewSectionRef.current;
+    if (!section) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    setReviewNudge(true);
+    window.setTimeout(() => setReviewNudge(false), 1800);
+    window.setTimeout(() => section.querySelector('textarea')?.focus({ preventScroll: true }), reduce ? 0 : 600);
+  }, []);
+
   const handleSingleDownloadComplete = useCallback(() => {
     if (!allowReviews || !askReviewAfterDownload) return;
     window.setTimeout(() => requestReviewPromptRef.current?.(REVIEW_PROMPT_TRIGGERS.DOWNLOAD_SINGLE), 1200);
@@ -2436,6 +2473,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               {visibleCount < pozeAfisate.length && (
                 <div ref={loadMoreRef} style={{ height: 1, marginTop: 20 }} aria-hidden="true" />
               )}
+              {allowReviews && !doarFavorite && visibleCount >= pozeAfisate.length && pozeAfisate.length > 0 && (
+                <div ref={galleryEndRef} style={{ height: 1 }} aria-hidden="true" />
+              )}
 
               {favoriteMenuState?.source === 'lightbox' && favoriteMenuState?.photoKey && (
                 <FavoriteListPicker
@@ -2781,11 +2821,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       />
       <ReviewPromptToast
         open={reviewPrompt?.variant === 'toast' && !reviewSubmitted}
+        trigger={reviewPrompt?.trigger}
         brandName={profile.brandName}
         accentColor={profile.accentColor || '#a8895a'}
         onAccept={() => {
-          setReviewPrompt((current) => (current ? { ...current, variant: 'modal-from-toast' } : current));
-          trackEvent('review_prompt_accepted', { trigger: REVIEW_PROMPT_TRIGGERS.VIEWING_TIME });
+          if (reviewPrompt?.trigger === REVIEW_PROMPT_TRIGGERS.GALLERY_END && reviewSectionRef.current) {
+            setReviewPrompt(null);
+            scrollToInlineReview();
+          } else {
+            setReviewPrompt((current) => (current ? { ...current, variant: 'modal-from-toast' } : current));
+          }
+          trackEvent('review_prompt_accepted', { trigger: reviewPrompt?.trigger || REVIEW_PROMPT_TRIGGERS.VIEWING_TIME });
         }}
         onDismiss={handleDismissReviewPrompt}
       />

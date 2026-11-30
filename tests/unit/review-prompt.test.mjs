@@ -34,6 +34,13 @@ test('viewing time shows a discreet toast, not a modal', () => {
   assert.deepEqual(decideReviewPrompt({ trigger: T.VIEWING_TIME, settings: ON, now: NOW }), { variant: 'toast', trigger: T.VIEWING_TIME })
 })
 
+test('reaching the end of the gallery shows the discreet toast', () => {
+  assert.deepEqual(decideReviewPrompt({ trigger: T.GALLERY_END, settings: { allowReviews: true }, now: NOW }), { variant: 'toast', trigger: T.GALLERY_END })
+  assert.equal(decideReviewPrompt({ trigger: T.GALLERY_END, settings: ON, now: NOW, shownThisSession: true }), null)
+  assert.equal(decideReviewPrompt({ trigger: T.GALLERY_END, settings: ON, state: markReviewSubmitted(null, NOW), now: NOW }), null)
+  assert.match(reviewPromptCopy(T.GALLERY_END, { brandName: 'Ana Foto' }).title, /toate fotografiile/)
+})
+
 test('only one automatic prompt per visit, manual always works', () => {
   assert.equal(decideReviewPrompt({ trigger: T.DOWNLOAD_ALL, settings: ON, now: NOW, shownThisSession: true }), null)
   assert.deepEqual(decideReviewPrompt({ trigger: T.MANUAL, settings: ON, now: NOW, shownThisSession: true }), { variant: 'modal', trigger: T.MANUAL })

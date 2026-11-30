@@ -6,6 +6,7 @@ export const REVIEW_PROMPT_TRIGGERS = Object.freeze({
   DOWNLOAD_SINGLE: 'download-single',
   SELECTION_FINALIZED: 'selection-finalized',
   VIEWING_TIME: 'viewing-time',
+  GALLERY_END: 'gallery-end',
   MANUAL: 'manual',
 })
 
@@ -91,6 +92,7 @@ export function decideReviewPrompt({
   const known = isDownload
     || trigger === REVIEW_PROMPT_TRIGGERS.SELECTION_FINALIZED
     || trigger === REVIEW_PROMPT_TRIGGERS.VIEWING_TIME
+    || trigger === REVIEW_PROMPT_TRIGGERS.GALLERY_END
   if (!known) return null
   if (isDownload && settings.askReviewAfterDownload !== true) return null
 
@@ -99,7 +101,9 @@ export function decideReviewPrompt({
   if (current.dismissedAt && now - current.dismissedAt < REVIEW_DISMISS_COOLDOWN_MS) return null
 
   return {
-    variant: trigger === REVIEW_PROMPT_TRIGGERS.VIEWING_TIME ? 'toast' : 'modal',
+    variant: trigger === REVIEW_PROMPT_TRIGGERS.VIEWING_TIME || trigger === REVIEW_PROMPT_TRIGGERS.GALLERY_END
+      ? 'toast'
+      : 'modal',
     trigger,
   }
 }
@@ -122,6 +126,11 @@ export function reviewPromptCopy(trigger, { brandName = '' } = {}) {
       return {
         title: 'Selecția a fost trimisă',
         lead: `Până pregătim fotografiile, ne spui cum a fost experiența${forWho}?`,
+      }
+    case REVIEW_PROMPT_TRIGGERS.GALLERY_END:
+      return {
+        title: 'Ai văzut toate fotografiile',
+        lead: who ? `Cum ți s-au părut? Lasă-i lui ${who} o recenzie — durează un minut.` : 'Cum ți s-au părut? Lasă o recenzie — durează un minut.',
       }
     case REVIEW_PROMPT_TRIGGERS.VIEWING_TIME:
       return {
