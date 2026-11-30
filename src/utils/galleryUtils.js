@@ -1,3 +1,4 @@
+import { getLocale } from '../i18n/locale.js'
 /* Shared utilities for gallery components */
 export const CATEGORII = ['Nunți', 'Botezuri', 'Corporate', 'Portret', 'Altele']
 export const CATEGORII_FILTRU = ['Toate categoriile', ...CATEGORII]
@@ -18,7 +19,7 @@ export function formatDateRO(isoOrDate) {
   if (!isoOrDate) return null
   const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate)
   if (isNaN(d.getTime())) return null
-  return d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function addMonths(date, months) {

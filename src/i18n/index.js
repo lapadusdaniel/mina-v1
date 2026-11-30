@@ -4,7 +4,7 @@
 import { useCallback, useEffect } from 'react'
 import ro from './dictionaries/ro.js'
 import en from './dictionaries/en.js'
-import { detectCountryLocale, useLocale } from './locale.js'
+import { detectCountryLocale, getLocale, useLocale } from './locale.js'
 
 export { setLanguage, getLocale, useLocale, SUPPORTED_LANGS } from './locale.js'
 
@@ -14,6 +14,11 @@ export function translate(lang, key, vars) {
   const text = DICTIONARIES[lang]?.[key] ?? DICTIONARIES.ro[key] ?? key
   if (!vars) return text
   return String(text).replace(/\{(\w+)\}/g, (_, name) => (vars[name] ?? `{${name}}`))
+}
+
+/** Translate with the current language, usable anywhere (also outside components). */
+export function tt(key, vars) {
+  return translate(getLocale().lang, key, vars)
 }
 
 export function useI18n() {
