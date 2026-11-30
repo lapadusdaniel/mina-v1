@@ -10,7 +10,7 @@
 
 .ap-root {
   font-family: 'Jost', -apple-system, sans-serif;
-  background: #f7f5f1;
+  background: #fcfbf9;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -701,3 +701,23 @@
 @media (max-width: 480px) {
   .ap-stats-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ── Direction A: light admin chrome, same as the photographer dashboard ── */
+.ap-topbar {
+  background: #ffffff;
+  border-bottom: 1px solid #ece8e1;
+  color: #2b2a28;
+}
+.ap-topbar a,
+.ap-topbar button,
+.ap-topbar span { color: #4a4641; }
+.ap-sidebar {
+  background: #ffffff;
+  border-right: 1px solid #ece8e1;
+}
+.ap-sidebar-label { color: #a8a299; }
+.ap-nav-btn { color: #6f6a63; }
+.ap-nav-btn:hover { background: #f7f5f1; color: #2b2a28; }
+.ap-nav-btn.active { background: #2b2a28; color: #ffffff; }
+.ap-denied { background: #fcfbf9; }

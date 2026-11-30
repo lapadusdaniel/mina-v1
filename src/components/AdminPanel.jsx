@@ -223,10 +223,11 @@ function OverviewSection({ stats, users = [] }) {
           </div>
           <div className="ap-stat-trend">
             <div className="ap-plan-pills">
-              <span className="ap-plan-pill ap-plan-pill--starter">Esențial: {stats.esentialUsers}</span>
-              <span className="ap-plan-pill ap-plan-pill--plus">Plus: {stats.plusUsers}</span>
-              <span className="ap-plan-pill ap-plan-pill--pro">Pro: {stats.proUsers}</span>
-              <span className="ap-plan-pill ap-plan-pill--studio">Studio: {stats.studioUsers}</span>
+              <span className="ap-plan-pill ap-plan-pill--starter">Start: {stats.esentialUsers}</span>
+              <span className="ap-plan-pill ap-plan-pill--studio">Nelimitat: {stats.studioUsers}</span>
+              {(stats.plusUsers + stats.proUsers) > 0 && (
+                <span className="ap-plan-pill ap-plan-pill--plus">Vechi Plus/Pro: {stats.plusUsers + stats.proUsers}</span>
+              )}
             </div>
           </div>
         </div>
@@ -263,10 +264,10 @@ function OverviewSection({ stats, users = [] }) {
         <div style={{ padding: '20px 24px', display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           {[
             { label: 'Free',    count: stats.freeUsers,     color: '#ece8e1', pct: stats.totalUsers ? Math.round((stats.freeUsers    / stats.totalUsers) * 100) : 0 },
-            { label: 'Esențial', count: stats.esentialUsers, color: '#6f6a63', pct: stats.totalUsers ? Math.round((stats.esentialUsers / stats.totalUsers) * 100) : 0 },
-            { label: 'Plus',   count: stats.plusUsers,     color: '#5a7eb8', pct: stats.totalUsers ? Math.round((stats.plusUsers    / stats.totalUsers) * 100) : 0 },
-            { label: 'Pro',    count: stats.proUsers,      color: '#a8895a', pct: stats.totalUsers ? Math.round((stats.proUsers     / stats.totalUsers) * 100) : 0 },
-            { label: 'Studio', count: stats.studioUsers,   color: '#2e7d32', pct: stats.totalUsers ? Math.round((stats.studioUsers  / stats.totalUsers) * 100) : 0 },
+            { label: 'Start', count: stats.esentialUsers, color: '#c2a67a', pct: stats.totalUsers ? Math.round((stats.esentialUsers / stats.totalUsers) * 100) : 0 },
+            { label: 'Plus (vechi)', count: stats.plusUsers, color: '#ddd7cd', pct: stats.totalUsers ? Math.round((stats.plusUsers    / stats.totalUsers) * 100) : 0 },
+            { label: 'Pro (vechi)', count: stats.proUsers, color: '#ddd7cd', pct: stats.totalUsers ? Math.round((stats.proUsers     / stats.totalUsers) * 100) : 0 },
+            { label: 'Nelimitat', count: stats.studioUsers, color: '#a8895a', pct: stats.totalUsers ? Math.round((stats.studioUsers  / stats.totalUsers) * 100) : 0 },
           ].map(({ label, count, color, pct }) => (
             <div key={label} style={{ flex: 1, minWidth: 140 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -643,10 +644,11 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
     .filter((sub) => planNames.includes(sub.plan))
     .reduce((sum, sub) => sum + monthlyRevenue(sub, fallbackMonthly), 0)
 
-  const esentialMRR = sumPlanMRR(['Esențial', 'Starter'], 29)
-  const plusMRR    = sumPlanMRR(['Plus'], 49)
-  const proMRR     = sumPlanMRR(['Pro'], 79)
-  const studioMRR  = sumPlanMRR(['Studio'], 129)
+  // Fallbacks only apply when Stripe gives no amount: current Start / Nelimitat prices.
+  const esentialMRR = sumPlanMRR(['Esențial', 'Starter'], 19)
+  const plusMRR    = sumPlanMRR(['Plus'], 69)
+  const proMRR     = sumPlanMRR(['Pro'], 99)
+  const studioMRR  = sumPlanMRR(['Studio'], 45)
   const totalMRR   = esentialMRR + plusMRR + proMRR + studioMRR
 
   const bytesInGb = 1024 ** 3

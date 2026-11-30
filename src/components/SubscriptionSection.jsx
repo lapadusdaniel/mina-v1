@@ -326,7 +326,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
               const isFreePlan = plan.id === 'free'
               const checkoutId = price.planId
               const isDisabled = isCurrent || Boolean(loadingPlan) || isFreePlan || openingPortal
-              const isSelected = selectedCheckoutId === checkoutId
+              const isSelected = Boolean(checkoutId) && selectedCheckoutId === checkoutId
 
               return (
                 <div

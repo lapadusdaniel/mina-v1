@@ -185,12 +185,12 @@ export default function PhotographerCard() {
 const styles = {
   shell: {
     minHeight: '100vh',
-    background: '#ffffff',
+    background: '#fcfbf9',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     padding: '32px 20px',
-    fontFamily: "'DM Sans', sans-serif",
+    fontFamily: "'Jost', sans-serif",
   },
   wrapper: {
     width: '100%',
@@ -229,7 +229,7 @@ const styles = {
   },
   title: {
     margin: 0,
-    fontFamily: "'DM Serif Display', Georgia, serif",
+    fontFamily: "'Cormorant Garamond', Georgia, serif",
     fontSize: '1.6rem',
     fontWeight: 400,
     color: '#1d1d1f',

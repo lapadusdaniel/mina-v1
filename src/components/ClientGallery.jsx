@@ -2744,7 +2744,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         .cg-root {
           font-family: 'Jost', -apple-system, sans-serif;
-          background: #f9f8f6;
+          background: #fcfbf9;
           min-height: 100vh;
           color: #2b2a28;
           -webkit-font-smoothing: antialiased;
