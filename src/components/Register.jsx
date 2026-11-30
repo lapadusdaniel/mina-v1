@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
+import { useI18n } from '../i18n'
 
 const authService = getAppServices().auth
 
 function Register({ onRegister, onSwitchToLogin }) {
+  const { t } = useI18n()
   const [formData, setFormData] = useState({
     name: '',
     brandName: '',
@@ -25,15 +27,15 @@ function Register({ onRegister, onSwitchToLogin }) {
     setError('')
 
     if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
-      setError('Completează toate câmpurile.')
+      setError(t('auth.fillAll'))
       return
     }
     if (formData.password.length < 8) {
-      setError('Parola trebuie să aibă minim 8 caractere.')
+      setError(t('reg.passwordShort'))
       return
     }
     if (formData.password !== formData.confirmPassword) {
-      setError('Parolele nu coincid.')
+      setError(t('reg.passwordMismatch'))
       return
     }
 
@@ -48,16 +50,16 @@ function Register({ onRegister, onSwitchToLogin }) {
       onRegister(sessionUser)
     } catch (err) {
       if (err.code === 'auth/configuration-not-found') {
-        setError('Firebase Authentication nu este configurat în proiect. Activează Auth > Email/Password în Firebase Console.')
+        setError(t('auth.notConfigured'))
       } else if (err.code === 'auth/operation-not-allowed') {
-        setError('Înregistrarea cu Email/Parolă nu este activă. Activează provider-ul în Firebase Console.')
+        setError(t('reg.disabled'))
       } else
       if (err.code === 'auth/email-already-in-use') {
-        setError('Există deja un cont cu acest email.')
+        setError(t('reg.emailExists'))
       } else if (err.code === 'auth/invalid-email') {
-        setError('Adresă de email invalidă.')
+        setError(t('auth.invalidEmail'))
       } else {
-        setError('Eroare la înregistrare. Încearcă din nou.')
+        setError(t('reg.error'))
       }
     } finally {
       setLoading(false)
@@ -67,12 +69,12 @@ function Register({ onRegister, onSwitchToLogin }) {
   const inputStyle = {
     width: '100%',
     padding: '12px 14px',
-    border: '1px solid #e5e5e7',
+    border: '1px solid #ece8e1',
     borderRadius: '10px',
     fontSize: '15px',
     fontWeight: 300,
-    color: '#1d1d1f',
-    backgroundColor: '#fafafa',
+    color: '#2b2a28',
+    backgroundColor: '#fbfaf7',
     outline: 'none',
     boxSizing: 'border-box',
     fontFamily: 'inherit',
@@ -91,15 +93,15 @@ function Register({ onRegister, onSwitchToLogin }) {
   }
 
   const handleFocus = (e) => {
-    e.target.style.borderColor = '#b8965a'
-    e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+    e.target.style.borderColor = '#a8895a'
+    e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
     e.target.style.backgroundColor = '#fff'
   }
 
   const handleBlur = (e) => {
-    e.target.style.borderColor = '#e5e5e7'
+    e.target.style.borderColor = '#ece8e1'
     e.target.style.boxShadow = 'none'
-    e.target.style.backgroundColor = '#fafafa'
+    e.target.style.backgroundColor = '#fbfaf7'
   }
 
   return (
@@ -108,9 +110,9 @@ function Register({ onRegister, onSwitchToLogin }) {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#f5f5f7',
+      backgroundColor: '#fcfbf9',
       padding: '40px 24px',
-      fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontFamily: "'Jost', -apple-system, BlinkMacSystemFont, sans-serif",
       WebkitFontSmoothing: 'antialiased',
     }}>
       <div style={{ width: '100%', maxWidth: '420px' }}>
@@ -123,7 +125,7 @@ function Register({ onRegister, onSwitchToLogin }) {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</Link>
@@ -131,10 +133,10 @@ function Register({ onRegister, onSwitchToLogin }) {
           <p style={{
             fontSize: '15px',
             fontWeight: 300,
-            color: '#86868b',
+            color: '#857f77',
             margin: 0,
           }}>
-            Platforma de livrare galerii pentru fotografii din România.
+            {t('reg.tagline')}
           </p>
         </div>
 
@@ -165,13 +167,13 @@ function Register({ onRegister, onSwitchToLogin }) {
           <form onSubmit={handleSubmit}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
-                <label style={labelStyle}>Nume</label>
+                <label style={labelStyle}>{t('reg.name')}</label>
                 <input
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="Ion Popescu"
+                  placeholder={t('reg.namePlaceholder')}
                   disabled={loading}
                   style={inputStyle}
                   onFocus={handleFocus}
@@ -179,13 +181,13 @@ function Register({ onRegister, onSwitchToLogin }) {
                 />
               </div>
               <div>
-                <label style={labelStyle}>Brand</label>
+                <label style={labelStyle}>{t('reg.brand')}</label>
                 <input
                   type="text"
                   name="brandName"
                   value={formData.brandName}
                   onChange={handleChange}
-                  placeholder="Numele brandului tău (opțional)"
+                  placeholder={t('reg.brandPlaceholder')}
                   disabled={loading}
                   style={inputStyle}
                   onFocus={handleFocus}
@@ -201,7 +203,7 @@ function Register({ onRegister, onSwitchToLogin }) {
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                placeholder="email@exemplu.ro"
+                placeholder={t('reg.emailPlaceholder')}
                 disabled={loading}
                 style={inputStyle}
                 onFocus={handleFocus}
@@ -211,13 +213,13 @@ function Register({ onRegister, onSwitchToLogin }) {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '28px' }}>
               <div>
-                <label style={labelStyle}>Parolă</label>
+                <label style={labelStyle}>{t('auth.password')}</label>
                 <input
                   type="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  placeholder="Min. 8 caractere"
+                  placeholder={t('reg.passwordPlaceholder')}
                   disabled={loading}
                   style={inputStyle}
                   onFocus={handleFocus}
@@ -225,13 +227,13 @@ function Register({ onRegister, onSwitchToLogin }) {
                 />
               </div>
               <div>
-                <label style={labelStyle}>Confirmă</label>
+                <label style={labelStyle}>{t('reg.confirm')}</label>
                 <input
                   type="password"
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  placeholder="Repetă parola"
+                  placeholder={t('reg.confirmPlaceholder')}
                   disabled={loading}
                   style={inputStyle}
                   onFocus={handleFocus}
@@ -246,7 +248,7 @@ function Register({ onRegister, onSwitchToLogin }) {
               style={{
                 width: '100%',
                 padding: '14px',
-                backgroundColor: loading ? '#3a3a3c' : '#1d1d1f',
+                backgroundColor: loading ? '#4a4641' : '#2b2a28',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '100px',
@@ -258,13 +260,13 @@ function Register({ onRegister, onSwitchToLogin }) {
                 transition: 'background 0.15s',
               }}
             >
-              {loading ? 'Se creează contul...' : 'Creează cont gratuit'}
+              {loading ? t('reg.creating') : t('reg.create')}
             </button>
-            <p style={{ fontSize: '13px', color: '#6e6e73', textAlign: 'center', marginTop: '12px', lineHeight: 1.6 }}>
-              Prin crearea contului, accepți{' '}
-              <Link to="/termeni" style={{ color: '#1d1d1f', textDecoration: 'underline' }}>Termenii și Condițiile</Link>
-              {' '}și{' '}
-              <Link to="/confidentialitate" style={{ color: '#1d1d1f', textDecoration: 'underline' }}>Politica de Confidențialitate</Link>.
+            <p style={{ fontSize: '13px', color: '#6f6a63', textAlign: 'center', marginTop: '12px', lineHeight: 1.6 }}>
+              {t('reg.acceptPrefix')}{' '}
+              <Link to="/termeni" style={{ color: '#2b2a28', textDecoration: 'underline' }}>{t('reg.terms')}</Link>
+              {' '}{t('reg.and')}{' '}
+              <Link to="/confidentialitate" style={{ color: '#2b2a28', textDecoration: 'underline' }}>{t('reg.privacy')}</Link>.
             </p>
           </form>
 
@@ -273,20 +275,20 @@ function Register({ onRegister, onSwitchToLogin }) {
             textAlign: 'center',
             fontSize: '14px',
             fontWeight: 300,
-            color: '#86868b',
+            color: '#857f77',
             marginBottom: 0,
           }}>
-            Ai deja cont?{' '}
+            {t('reg.haveAccount')}{' '}
             <span
               onClick={loading ? undefined : onSwitchToLogin}
               style={{
-                color: '#b8965a',
+                color: '#a8895a',
                 cursor: loading ? 'not-allowed' : 'pointer',
                 fontWeight: 500,
                 opacity: loading ? 0.4 : 1,
               }}
             >
-              Autentifică-te
+              {t('reg.signIn')}
             </span>
           </p>
         </div>

@@ -69,8 +69,15 @@ export function createSitesModule({ db }) {
 
     async getLegacySettings(uid) {
       if (!uid) return null
-      const snap = await getDoc(doc(db, 'setariFotografi', uid))
-      return snap.exists() ? snap.data() : null
+      // Legacy settings are owner-only; a client viewing a gallery may not read
+      // them, which is expected, so treat that as "no legacy settings".
+      try {
+        const snap = await getDoc(doc(db, 'setariFotografi', uid))
+        return snap.exists() ? snap.data() : null
+      } catch (error) {
+        if (error?.code === 'permission-denied') return null
+        throw error
+      }
     },
 
     async getCardProfile(uid) {

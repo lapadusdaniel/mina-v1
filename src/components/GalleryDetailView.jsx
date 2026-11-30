@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { tt } from '../i18n'
 import Masonry from 'react-masonry-css'
 import { httpsCallable } from 'firebase/functions'
 import { Check, ChevronLeft, ChevronRight, Eye, FolderPlus, ImagePlus, Link as LinkIcon, MessageCircle, MoreHorizontal, Pencil, Settings, Trash2, X } from 'lucide-react'
@@ -38,13 +39,13 @@ const uploadProgressOverlayCss = `
   }
 
   .gallery-upload-progress-overlay__count {
-    color: #1d1d1f;
+    color: #2b2a28;
     font-size: 16px;
     font-weight: 700;
   }
 
   .gallery-upload-progress-overlay__speed {
-    color: #86868b;
+    color: #857f77;
     font-size: 14px;
     font-weight: 500;
   }
@@ -67,18 +68,18 @@ const uploadProgressOverlayCss = `
   }
 
   .gallery-upload-progress-overlay__bar::-webkit-progress-value {
-    background: #1d1d1f;
+    background: #2b2a28;
     border-radius: 3px;
   }
 
   .gallery-upload-progress-overlay__bar::-moz-progress-bar {
-    background: #1d1d1f;
+    background: #2b2a28;
     border-radius: 3px;
   }
 
   .gallery-upload-progress-overlay__percent {
     margin-top: 10px;
-    color: #86868b;
+    color: #857f77;
     font-size: 12px;
     text-align: center;
   }
@@ -137,17 +138,17 @@ const shareOptionsModalCss = `
     background: transparent;
     border-bottom: 2px solid transparent;
     padding: 0 0 10px;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 13px;
     line-height: 1;
-    color: #a0a0a7;
+    color: #a8a299;
     cursor: pointer;
     transition: color 0.15s ease, border-color 0.15s ease;
   }
 
   .gallery-share-tab.is-active {
-    color: #1a1a1f;
-    border-bottom-color: #1a1a1f;
+    color: #2b2a28;
+    border-bottom-color: #2b2a28;
   }
 
   .gallery-share-link-panel,
@@ -167,9 +168,9 @@ const shareOptionsModalCss = `
     min-width: 0;
     border: none;
     border-radius: 10px;
-    background: #f4f5f8;
-    color: #1a1a1f;
-    font-family: 'DM Sans', sans-serif;
+    background: #f7f5f1;
+    color: #2b2a28;
+    font-family: 'Jost', sans-serif;
     font-size: 13px;
     line-height: 1.4;
     padding: 10px 14px;
@@ -182,9 +183,9 @@ const shareOptionsModalCss = `
   .gallery-share-copy-btn {
     border: none;
     border-radius: 999px;
-    background: #1a1a1f;
+    background: #2b2a28;
     color: #fff;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 12px;
     font-weight: 500;
     padding: 10px 14px;
@@ -207,7 +208,7 @@ const shareOptionsModalCss = `
     min-width: 0;
     border: none;
     border-radius: 10px;
-    background: #f4f5f8;
+    background: #f7f5f1;
     padding: 12px;
     display: flex;
     align-items: center;
@@ -218,7 +219,7 @@ const shareOptionsModalCss = `
   }
 
   .gallery-share-social-btn:hover {
-    background: #e8e8ed;
+    background: #ece8e1;
   }
 
   .gallery-share-social-btn:disabled {
@@ -230,22 +231,22 @@ const shareOptionsModalCss = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #1a1a1f;
+    color: #2b2a28;
     flex-shrink: 0;
   }
 
   .gallery-share-social-btn__icon--messenger {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 18px;
     font-weight: 700;
     line-height: 1;
   }
 
   .gallery-share-social-btn__label {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 14px;
     line-height: 1;
-    color: #1a1a1f;
+    color: #2b2a28;
   }
 
   .gallery-share-divider {
@@ -264,10 +265,10 @@ const shareOptionsModalCss = `
   }
 
   .gallery-share-divider__text {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 13px;
     line-height: 1;
-    color: #a0a0a7;
+    color: #a8a299;
     white-space: nowrap;
   }
 
@@ -275,9 +276,9 @@ const shareOptionsModalCss = `
     width: 100%;
     border: none;
     border-radius: 10px;
-    background: #1a1a1f;
+    background: #2b2a28;
     color: #fff;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Jost', sans-serif;
     font-size: 14px;
     font-weight: 500;
     padding: 12px 16px;
@@ -371,14 +372,14 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
       onClick={handleClick}
     >
       {thumbUrl ? (
-        <img src={thumbUrl} alt="Poză galerie" className="dashboard-masonry-img" loading="lazy" />
+        <img src={thumbUrl} alt={tt('gallery.poza_galerie')} className="dashboard-masonry-img" loading="lazy" />
       ) : (
         <div className="dashboard-masonry-placeholder" />
       )}
       <button
         className={`gallery-photo-checkbox${isSelected ? ' gallery-photo-checkbox--checked' : ''}`}
         onClick={(e) => { e.stopPropagation(); onToggleSelect?.(photo.key) }}
-        aria-label="Selectează poza"
+        aria-label={tt('gallery.selecteaza_poza')}
         tabIndex={-1}
       >
         {isSelected && (
@@ -508,7 +509,7 @@ export default function GalleryDetailView({
 
   const totalPhotosCount = Array.isArray(allPozeGalerie) ? allPozeGalerie.length : pozeGalerie.length
   const hasExplicitFolders = galleryFolders.length > 0
-  const defaultFolderName = String(galerie?.defaultFolderName || '').trim() || DEFAULT_FOLDER_NAME
+  const defaultFolderName = String(galerie?.defaultFolderName || '').trim() || tt('gallery.default_folder') || DEFAULT_FOLDER_NAME
   const isPasswordProtected = galerie?.settings?.privacy?.passwordProtected === true
   const galleryShareUrl = useMemo(() => getGalleryPublicUrl(galerie), [galerie])
   const defaultPhotosCount = hasExplicitFolders
@@ -537,9 +538,9 @@ export default function GalleryDetailView({
   )
   const subtitle = activeFolderId === DEFAULT_FOLDER_ID
     ? (hasExplicitFolders
-      ? `${defaultFolderName} • ${pozeGalerie.length} din ${totalPhotosCount} poze`
-      : `${defaultFolderName} • ${totalPhotosCount} poze`)
-    : `${selectedFolder?.name || 'Folder'} • ${pozeGalerie.length} din ${totalPhotosCount} poze`
+      ? tt('gallery.defaultfoldername_pozegalerie_length_din_totalphotoscount', { v0: defaultFolderName, v1: pozeGalerie.length, v2: totalPhotosCount })
+      : tt('gallery.defaultfoldername_totalphotoscount_poze', { v0: defaultFolderName, v1: totalPhotosCount }))
+    : tt('gallery.selectedfolder_name_folder_pozegalerie_length', { v0: selectedFolder?.name || 'Folder', v1: pozeGalerie.length, v2: totalPhotosCount })
   const elapsedSeconds = uploadStartedAt
     ? Math.max((now - uploadStartedAt) / 1000, 0.001)
     : 0
@@ -712,7 +713,7 @@ export default function GalleryDetailView({
             width: 2,
             height: isActive ? 24 : 8,
             borderRadius: 999,
-            background: isActive ? '#1a1a1f' : 'transparent',
+            background: isActive ? '#2b2a28' : 'transparent',
             transition: 'height 0.15s ease, background 0.15s ease',
             pointerEvents: 'none',
           }}
@@ -746,7 +747,7 @@ export default function GalleryDetailView({
 
   const ensureGalleryShareUrl = () => {
     if (!galleryShareUrl) {
-      alert('Linkul galeriei nu este disponibil încă.')
+      alert(tt('gallery.linkul_galeriei_nu_este_disponibil'))
       return ''
     }
     return galleryShareUrl
@@ -756,7 +757,7 @@ export default function GalleryDetailView({
     const password = String(sendLinkPassword || '').trim()
     if (isPasswordProtected && !password) {
       setSendLinkTab('email')
-      alert('Introdu parola galeriei în tabul Email înainte să distribui linkul prin WhatsApp.')
+      alert(tt('gallery.introdu_parola_galeriei_in_tabul'))
       return ''
     }
     return password
@@ -782,7 +783,7 @@ export default function GalleryDetailView({
         copyLinkTimeoutRef.current = null
       }, 2000)
     } catch (_) {
-      window.prompt('Copiază linkul galeriei:', shareUrl)
+      window.prompt(tt('gallery.copiaza_linkul_galeriei'), shareUrl)
     }
   }
 
@@ -794,8 +795,8 @@ export default function GalleryDetailView({
     if (isPasswordProtected && !password) return
 
     const message = isPasswordProtected
-      ? `Bună! Găsești galeria ta foto aici: ${shareUrl}\nParola galeriei: ${password}`
-      : `Bună! Găsești galeria ta foto aici: ${shareUrl}`
+      ? tt('gallery.buna_gasesti_galeria_ta_foto', { v0: shareUrl, v1: password })
+      : tt('gallery.buna_gasesti_galeria_ta_foto_2', { v0: shareUrl })
 
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
     trackEvent('share', { method: 'whatsapp', content_type: 'gallery' })
@@ -814,7 +815,7 @@ export default function GalleryDetailView({
     const galleryPassword = String(sendLinkPassword || '').trim()
 
     if (!clientEmail) {
-      alert('Introdu adresa de email a clientului.')
+      alert(tt('gallery.introdu_adresa_de_email_a'))
       return
     }
     if (!clientName) {
@@ -822,7 +823,7 @@ export default function GalleryDetailView({
       return
     }
     if (isPasswordProtected && !galleryPassword) {
-      alert('Introdu parola galeriei pentru email.')
+      alert(tt('gallery.introdu_parola_galeriei_pentru_email'))
       return
     }
 
@@ -842,7 +843,7 @@ export default function GalleryDetailView({
       alert('Link-ul galeriei a fost trimis pe email.')
     } catch (error) {
       console.error('Error sending gallery link:', error)
-      alert(error?.message || 'Nu am putut trimite emailul.')
+      alert(error?.message || tt('gallery.nu_am_putut_trimite_emailul'))
     } finally {
       setSendingLink(false)
     }
@@ -921,7 +922,7 @@ export default function GalleryDetailView({
                 saveFolderRename(folder)
               }}
               disabled={isSaving}
-              aria-label="Salvează numele folderului"
+              aria-label={tt('gallery.salveaza_numele_folderului')}
             >
               <Check size={13} />
             </button>
@@ -934,7 +935,7 @@ export default function GalleryDetailView({
                 cancelFolderRename()
               }}
               disabled={isSaving}
-              aria-label="Anulează redenumirea"
+              aria-label={tt('gallery.anuleaza_redenumirea')}
             >
               <X size={13} />
             </button>
@@ -973,9 +974,9 @@ export default function GalleryDetailView({
                   })
                   setFolderMenuId(folder.id)
                 }}
-                aria-label={`Mai multe acțiuni pentru ${folder.name}`}
+                aria-label={tt('gallery.mai_multe_actiuni_pentru_folder', { v0: folder.name })}
                 aria-expanded={folderMenuId === folder.id}
-                title="Mai multe acțiuni"
+                title={tt('gallery.mai_multe_actiuni')}
               >
                 <MoreHorizontal size={15} />
               </button>
@@ -987,7 +988,7 @@ export default function GalleryDetailView({
                 >
                   <button type="button" role="menuitem" onClick={openUploadForFolder}>
                     <ImagePlus size={14} />
-                    <span>Adaugă fotografii</span>
+                    <span>{tt('gallery.adauga_fotografii')}</span>
                   </button>
                   <button
                     type="button"
@@ -998,7 +999,7 @@ export default function GalleryDetailView({
                     }}
                   >
                     <Pencil size={14} />
-                    <span>Redenumește</span>
+                    <span>{tt('gallery.redenumeste')}</span>
                   </button>
                   {(canMoveLeft || canMoveRight) && <div className="dashboard-folder-menu-separator" />}
                   {canMoveLeft && (
@@ -1011,7 +1012,7 @@ export default function GalleryDetailView({
                       }}
                     >
                       <ChevronLeft size={14} />
-                      <span>Mută la stânga</span>
+                      <span>{tt('gallery.muta_la_stanga')}</span>
                     </button>
                   )}
                   {canMoveRight && (
@@ -1024,7 +1025,7 @@ export default function GalleryDetailView({
                       }}
                     >
                       <ChevronRight size={14} />
-                      <span>Mută la dreapta</span>
+                      <span>{tt('gallery.muta_la_dreapta')}</span>
                     </button>
                   )}
                   {!isDefaultFolder && (
@@ -1042,7 +1043,7 @@ export default function GalleryDetailView({
                         }}
                       >
                         <Trash2 size={14} />
-                        <span>Șterge folderul</span>
+                        <span>{tt('gallery.sterge_folderul')}</span>
                       </button>
                     </>
                   )}
@@ -1060,7 +1061,7 @@ export default function GalleryDetailView({
       <div className="dashboard-gallery-header">
         <div className="dashboard-header-left">
           <button onClick={onBack} className="dashboard-back-btn">
-            ← Înapoi
+            {tt('gallery.inapoi')}
           </button>
           <div>
             <h2 className="dashboard-gallery-title">{galerie.nume}</h2>
@@ -1079,7 +1080,7 @@ export default function GalleryDetailView({
             disabled={uploading}
             className="btn-primary dashboard-add-poze-btn"
           >
-            {uploading ? `${uploadProgress}%` : '+ Adaugă poze'}
+            {uploading ? `${uploadProgress}%` : tt('gallery.adauga_poze')}
           </button>
         </div>
         <div className="dashboard-header-actions">
@@ -1089,7 +1090,7 @@ export default function GalleryDetailView({
             onClick={openSendLinkModal}
             className="dashboard-preview-btn"
           >
-            Trimite galeria
+            {tt('gallery.trimite_galeria')}
           </button>
           <button
             type="button"
@@ -1101,17 +1102,17 @@ export default function GalleryDetailView({
               }
             }}
             className="dashboard-preview-btn dashboard-preview-btn--client"
-            title="Deschide galeria așa cum o vede clientul"
+            title={tt('gallery.deschide_galeria_asa_cum_o')}
           >
             <Eye size={15} />
-            Preview client
+            {tt('gallery.preview_client')}
           </button>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             className="dashboard-settings-btn"
-            title="Setări galerie"
-            aria-label="Setări galerie"
+            title={tt('gallery.setari_galerie')}
+            aria-label={tt('gallery.setari_galerie')}
           >
             <Settings size={16} />
           </button>
@@ -1150,11 +1151,11 @@ export default function GalleryDetailView({
             onClick={() => onCreateFolder?.()}
           >
             <FolderPlus size={15} />
-            <span>Folder nou</span>
+            <span>{tt('gallery.folder_nou')}</span>
           </button>
 
           {loadingFolders && (
-            <span className="dashboard-folder-loading">Se încarcă foldere...</span>
+            <span className="dashboard-folder-loading">{tt('gallery.se_incarca_foldere')}</span>
           )}
         </div>
       </div>
@@ -1162,16 +1163,16 @@ export default function GalleryDetailView({
       <div className="dashboard-gallery-content">
         {loadingPoze ? (
           <div className="dashboard-loading-state">
-            <p>Se încarcă pozele...</p>
+            <p>{tt('gallery.se_incarca_pozele')}</p>
           </div>
         ) : pozeGalerie.length === 0 ? (
           <div className="dashboard-empty-state">
             <p className="dashboard-empty-icon">📸</p>
             <p className="dashboard-empty-text">
-              {activeFolderId === DEFAULT_FOLDER_ID ? `${defaultFolderName} nu are poze încă` : 'Acest folder nu are poze încă'}
+              {activeFolderId === DEFAULT_FOLDER_ID ? tt('gallery.defaultfoldername_nu_are_poze_inca', { v0: defaultFolderName }) : tt('gallery.acest_folder_nu_are_poze')}
             </p>
             <button onClick={() => fileInputRef.current?.click()} className="btn-primary">
-              + Adaugă prima poză
+              {tt('gallery.adauga_prima_poza')}
             </button>
           </div>
         ) : (
@@ -1196,20 +1197,20 @@ export default function GalleryDetailView({
             {selectionMode && (
               <div className="gallery-selection-toolbar">
                 <span className="gallery-selection-toolbar__count">
-                  {selectedKeys.size} {selectedKeys.size === 1 ? 'fotografie selectată' : 'fotografii selectate'}
+                  {selectedKeys.size} {selectedKeys.size === 1 ? tt('gallery.fotografie_selectata') : tt('gallery.fotografii_selectate')}
                 </span>
                 <button className="gallery-selection-toolbar__btn" onClick={selectAll}>
-                  Selectează tot
+                  {tt('gallery.selecteaza_tot')}
                 </button>
                 <button className="gallery-selection-toolbar__btn" onClick={clearSelection}>
-                  Anulează selecția
+                  {tt('gallery.anuleaza_selectia')}
                 </button>
                 <button
                   className="gallery-selection-toolbar__btn gallery-selection-toolbar__btn--delete"
                   onClick={handleBatchDelete}
                   disabled={batchDeleting}
                 >
-                  {batchDeleting ? 'Se șterge...' : `Șterge ${selectedKeys.size} ${selectedKeys.size === 1 ? 'poză' : 'poze'}`}
+                  {batchDeleting ? tt('gallery.se_sterge') : tt('gallery.delete_n', { n: selectedKeys.size, what: selectedKeys.size === 1 ? tt('common.photo') : tt('common.photos') })}
                 </button>
               </div>
             )}
@@ -1236,7 +1237,7 @@ export default function GalleryDetailView({
           <div className="gallery-config-modal gallery-share-modal" onClick={(event) => event.stopPropagation()}>
             <style>{shareOptionsModalCss}</style>
             <div className="gallery-config-header">
-              <h3>Trimite galeria</h3>
+              <h3>{tt('gallery.trimite_galeria')}</h3>
               <button type="button" className="gallery-config-close" onClick={closeSendLinkModal}>
                 ×
               </button>
@@ -1244,7 +1245,7 @@ export default function GalleryDetailView({
 
             <div className="gallery-config-body">
               <section className="gallery-config-card">
-                <div className="gallery-share-tabs" role="tablist" aria-label="Opțiuni trimitere galerie">
+                <div className="gallery-share-tabs" role="tablist" aria-label={tt('gallery.optiuni_trimitere_galerie')}>
                   <button
                     type="button"
                     className={`gallery-share-tab ${sendLinkTab === 'link' ? 'is-active' : ''}`}
@@ -1280,7 +1281,7 @@ export default function GalleryDetailView({
                         className="gallery-share-copy-btn"
                         disabled={sendingLink}
                       >
-                        {copyLinkSuccess ? 'Copiat!' : 'Copiază'}
+                        {copyLinkSuccess ? tt('gallery.copiat') : tt('gallery.copiaza')}
                       </button>
                     </div>
 
@@ -1312,13 +1313,13 @@ export default function GalleryDetailView({
 
                     <div className="gallery-share-divider">
                       <span className="gallery-share-divider__text">
-                        sau trimite prin email
+                        {tt('gallery.sau_trimite_prin_email')}
                       </span>
                     </div>
                   </div>
                 ) : (
                   <div className="gallery-share-email-panel">
-                    <label className="gallery-config-label">Nume client</label>
+                    <label className="gallery-config-label">{tt('gallery.nume_client')}</label>
                     <input
                       type="text"
                       value={sendLinkName}
@@ -1328,7 +1329,7 @@ export default function GalleryDetailView({
                       disabled={sendingLink}
                     />
 
-                    <label className="gallery-config-label">Email client</label>
+                    <label className="gallery-config-label">{tt('gallery.email_client')}</label>
                     <input
                       type="email"
                       value={sendLinkEmail}
@@ -1340,17 +1341,17 @@ export default function GalleryDetailView({
 
                     {isPasswordProtected && (
                       <>
-                        <label className="gallery-config-label">Parola galeriei</label>
+                        <label className="gallery-config-label">{tt('gallery.parola_galeriei')}</label>
                         <input
                           type="text"
                           value={sendLinkPassword}
                           onChange={(event) => setSendLinkPassword(event.target.value)}
                           className="gallery-config-input"
-                          placeholder="Introdu parola pe care vrei să o primească clientul"
+                          placeholder={tt('gallery.introdu_parola_pe_care_vrei')}
                           disabled={sendingLink}
                         />
                         <p className="gallery-config-sub-label">
-                          Galeria este protejată cu parolă, deci emailul și mesajul WhatsApp vor include și această parolă.
+                          {tt('gallery.galeria_este_protejata_cu_parola')}
                         </p>
                       </>
                     )}
@@ -1361,7 +1362,7 @@ export default function GalleryDetailView({
                       onClick={handleSendGalleryLink}
                       disabled={sendingLink}
                     >
-                      {sendingLink ? 'Se trimite...' : 'Trimite email'}
+                      {sendingLink ? tt('gallery.se_trimite') : tt('gallery.trimite_email')}
                     </button>
                   </div>
                 )}
@@ -1370,7 +1371,7 @@ export default function GalleryDetailView({
 
             <div className="gallery-config-actions">
               <button type="button" className="btn-secondary" onClick={closeSendLinkModal} disabled={sendingLink}>
-                Anulează
+                {tt('gallery.anuleaza')}
               </button>
             </div>
           </div>
@@ -1399,9 +1400,9 @@ export default function GalleryDetailView({
                 <button
                   type="button"
                   onClick={() => onCancelUpload?.()}
-                  style={{ background: 'transparent', color: '#86868b', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontSize: 11, letterSpacing: '0.02em' }}
+                  style={{ background: 'transparent', color: '#857f77', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontSize: 11, letterSpacing: '0.02em' }}
                 >
-                  ✕ Oprește
+                  {tt('gallery.opreste')}
                 </button>
               )}
             </div>

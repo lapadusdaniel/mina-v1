@@ -10,7 +10,10 @@
  *   - B2_APPLICATION_KEY
  */
 
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+// Single presigned PUT; large camera JPEGs and TIFFs fit comfortably.
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+const PRESIGN_EXPIRES_SECONDS = 3600
+const PRESIGN_MAX_FILES = 150
 const ALLOWED_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -40,7 +43,7 @@ const PLAN_PRIORITY = {
 }
 const DEFAULT_STORAGE_LIMITS_GB = {
   Free: 15,
-  Esential: 100,
+  Esential: 300,
   Plus: 500,
   Pro: 1000,
   Studio: 2000,
@@ -296,7 +299,7 @@ async function hmacSha256Hex(key, message) {
 // ── PRESIGNED URLs (pentru upload direct din browser) ─────────────────────────
 
 function normalizePresignFilesInput(files, galleryId) {
-  if (!Array.isArray(files) || files.length === 0) return null
+  if (!Array.isArray(files) || files.length === 0 || files.length > PRESIGN_MAX_FILES) return null
   const normalized = []
   for (const file of files) {
     const key = normalizePath(file?.key || '')
@@ -304,7 +307,9 @@ function normalizePresignFilesInput(files, galleryId) {
     const pathInfo = parsePathInfo(key)
     if (!key || !contentType || !ALLOWED_TYPES.has(contentType)) return null
     if (!pathInfo || pathInfo.kind !== 'gallery-file' || pathInfo.galleryId !== galleryId) return null
-    normalized.push({ key, contentType })
+    const declaredBytes = Math.max(0, Math.trunc(Number(file?.maxBytes || 0)))
+    if (!Number.isFinite(declaredBytes) || declaredBytes > MAX_UPLOAD_BYTES) return null
+    normalized.push({ key, contentType, declaredBytes, variant: pathInfo.variant })
   }
   return normalized
 }
@@ -329,7 +334,7 @@ async function createPresignedPutUrls({ files, env }) {
       'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
       'X-Amz-Credential': `${keyId}/${credentialScope}`,
       'X-Amz-Date': datetime,
-      'X-Amz-Expires': '3600',
+      'X-Amz-Expires': String(PRESIGN_EXPIRES_SECONDS),
       'X-Amz-SignedHeaders': 'content-type;host',
     })
 
@@ -546,10 +551,10 @@ async function checkRateLimit(request, env) {
 
 function normalizePlan(raw) {
   const normalized = String(raw || '').trim().toLowerCase()
-  if (normalized.includes('studio') || normalized.includes('unlimited')) return 'Studio'
+  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Studio'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
-  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter')) return 'Esential'
+  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('start')) return 'Esential'
   if (normalized.includes('free')) return 'Free'
   return ''
 }
@@ -716,10 +721,10 @@ function inferPlanFromSubscription(docData, env) {
   if (fromLabels) return fromLabels
   const unitAmount = Number(priceObj?.unit_amount ?? priceObj?.unitAmount ?? priceObj?.unit_amount_decimal ?? docData?.unit_amount ?? docData?.unitAmount ?? docData?.unit_amount_decimal)
   if (Number.isFinite(unitAmount)) {
-    if ([12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
+    if ([1200, 9900, 4500, 44000, 12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
     if ([7900, 78900, 9900, 99000].includes(unitAmount)) return 'Pro'
     if ([4900, 48900, 6900, 69000].includes(unitAmount)) return 'Plus'
-    if ([2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
+    if ([500, 4900, 1900, 19000, 2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
   }
   return 'Free'
 }
@@ -930,6 +935,17 @@ async function readUserStorageState({ uid, idToken, env }) {
   return { usedBytes, addonActive: Boolean(userData.addonActive) }
 }
 
+async function checkRemainingQuota({ authContext, requestedBytes, env }) {
+  if (!authContext?.uid) return { ok: false, status: 401, message: 'Unauthorized' }
+  const plan = await resolveUserPlan({ uid: authContext.uid, idToken: authContext.idToken, env })
+  const storageState = await readUserStorageState({ uid: authContext.uid, idToken: authContext.idToken, env })
+  const limitBytes = storageLimitBytesForPlan(plan, env, storageState.addonActive)
+  if (storageState.usedBytes + Math.max(0, requestedBytes) > limitBytes) {
+    return { ok: false, status: 403, message: 'Quota Exceeded' }
+  }
+  return { ok: true }
+}
+
 async function assertStorageQuotaBeforeUpload({ authContext, pathInfo, uploadBytes, env }) {
   if (!authContext?.uid || pathInfo?.kind !== 'gallery-file') return { ok: true }
   const uid = authContext.uid
@@ -1003,6 +1019,8 @@ async function getGalleryPublicAccessConfig({ galleryId, env }) {
   )
   const expiresAt = parseIsoDate(firestoreDateField(docData, 'publicShareExpiresAt'))
   const value = {
+    // Mirrors ClientGallery: originals are downloadable unless the photographer disabled them.
+    originalsAllowed: firestoreNestedBoolField(docData, ['settings', 'main', 'allowOriginalDownloads'], true),
     shareRequired: shareRequiredField || !!tokenHash,
     tokenHash,
     expiresAt,
@@ -1012,13 +1030,13 @@ async function getGalleryPublicAccessConfig({ galleryId, env }) {
   return value
 }
 
-async function verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockToken, env }) {
+async function verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockToken, variant = '', env }) {
   const workerSecret = String(env?.STORAGE_SYNC_SECRET || '').trim()
   if (!galleryId || !workerSecret || !env?.FIREBASE_PROJECT_ID) return false
   const normalizedShareToken = normalizeShareToken(shareToken)
   const normalizedUnlockToken = normalizeGalleryUnlockToken(unlockToken)
   const cacheKey = await sha256Hex(
-    `${galleryId}\n${normalizedShareToken}\n${normalizedUnlockToken}`
+    `${galleryId}\n${normalizedShareToken}\n${normalizedUnlockToken}\n${variant}`
   )
   const cached = galleryVerificationCache.get(cacheKey)
   if (cached && Date.now() - cached.ts < GALLERY_ACCESS_CACHE_TTL_MS) {
@@ -1036,6 +1054,7 @@ async function verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockTok
       galleryId,
       shareToken: normalizedShareToken,
       unlockToken: normalizedUnlockToken,
+      variant,
     }),
   }).catch(() => null)
   const allowed = verification?.ok === true
@@ -1043,7 +1062,7 @@ async function verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockTok
   return allowed
 }
 
-async function assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env) {
+async function assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env, variant = '') {
   if (!galleryId) return { ok: false, status: 403, message: 'Forbidden' }
   let config
   try {
@@ -1051,7 +1070,7 @@ async function assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env
   } catch (err) {
     // Protected gallery documents are intentionally hidden by Firestore rules.
     // Verify their share token through an Admin-backed function instead.
-    if (await verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockToken, env })) {
+    if (await verifyGalleryAccessViaFunction({ galleryId, shareToken, unlockToken, variant, env })) {
       return { ok: true }
     }
     // Fail-closed: an invalid token or upstream error always denies access.
@@ -1062,6 +1081,9 @@ async function assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env
   if (config.notFound) return { ok: false, status: 403, message: 'Gallery not found' }
   if (config.inactive) return { ok: false, status: 403, message: 'Gallery is not active' }
   if (config.expired) return { ok: false, status: 403, message: 'Gallery has expired' }
+  if (variant === 'originals' && config.originalsAllowed === false) {
+    return { ok: false, status: 403, message: 'Original downloads disabled' }
+  }
   const incomingToken = normalizeShareToken(shareToken)
   if (config.shareRequired) {
     if (config.expiresAt && config.expiresAt.getTime() < Date.now()) return { ok: false, status: 403, message: 'Share link expired' }
@@ -1076,6 +1098,7 @@ async function assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env
       galleryId,
       shareToken: incomingToken,
       unlockToken: incomingUnlockToken,
+      variant,
       env,
     })
     if (!verified) return { ok: false, status: 403, message: 'Invalid gallery unlock token' }
@@ -1125,8 +1148,8 @@ async function getOptionalAuthContext(request, env) {
   return { uid: identity.uid, emailVerified: identity.emailVerified, idToken }
 }
 
-async function assertPublicGalleryAccessOrOwner({ galleryId, shareToken, unlockToken, request, env }) {
-  const publicAccess = await assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env)
+async function assertPublicGalleryAccessOrOwner({ galleryId, shareToken, unlockToken, variant = '', request, env }) {
+  const publicAccess = await assertPublicGalleryAccess(galleryId, shareToken, unlockToken, env, variant)
   if (publicAccess.ok) return publicAccess
   const authContext = await getOptionalAuthContext(request, env)
   if (!authContext?.uid) return publicAccess
@@ -1228,6 +1251,13 @@ export default {
     const prefixParam = url.searchParams.get('prefix')
     const prefix = prefixParam ? normalizePath(decodeURIComponent(prefixParam)) : null
 
+    // ── GET /geo ── visitor country (from Cloudflare) so the site can pick
+    // language and currency. Returns only a two-letter country code.
+    if (request.method === 'GET' && (url.pathname === '/geo' || url.pathname === '/geo/')) {
+      const country = String(request.cf?.country || '').toUpperCase().slice(0, 2)
+      return json({ country: /^[A-Z]{2}$/.test(country) ? country : '' }, 200, { 'Cache-Control': 'private, max-age=3600' })
+    }
+
     try {
       // ── POST /presign ──
       const isPresignRoute = url.pathname === '/presign' || url.pathname === '/presign/'
@@ -1245,6 +1275,14 @@ export default {
         const ownerUid = await getGalleryOwnerUid({ galleryId, idToken: authContext.idToken, projectId: env.FIREBASE_PROJECT_ID })
         if (!ownerUid) return text('Gallery not found', 404)
         if (ownerUid !== authContext.uid) return text('Forbidden', 403)
+        // Presigned PUTs bypass the Worker, so check the declared original sizes against
+        // the remaining quota before signing. Actual bytes are re-checked in /confirm-upload
+        // and reconciled daily from the bucket by reconcileStorageUsage.
+        const declaredOriginalBytes = files
+          .filter((file) => file.variant === 'originals')
+          .reduce((sum, file) => sum + file.declaredBytes, 0)
+        const quotaCheck = await checkRemainingQuota({ authContext, requestedBytes: declaredOriginalBytes, env })
+        if (!quotaCheck.ok) return text(quotaCheck.message, quotaCheck.status)
         const urls = await createPresignedPutUrls({ files, env })
         return json({ urls }, 200)
       }
@@ -1335,7 +1373,14 @@ export default {
         if (!canPublicReadKey(pathInfo)) return text('Forbidden', 403)
         const galleryId = galleryIdFromPublicPath(pathInfo)
         if (galleryId) {
-          const access = await assertPublicGalleryAccessOrOwner({ galleryId, shareToken, unlockToken, request, env })
+          const access = await assertPublicGalleryAccessOrOwner({
+            galleryId,
+            shareToken,
+            unlockToken,
+            variant: pathInfo.variant,
+            request,
+            env,
+          })
           if (!access.ok) return text(access.message, access.status)
         }
         const object = await b2Get(pathInfo.key, env)
@@ -1367,7 +1412,7 @@ export default {
         const bodyBuffer = await request.arrayBuffer()
         const uploadBytes = Number(bodyBuffer.byteLength || 0)
         if (!uploadBytes) return text('Body upload lipsă', 400)
-        if (uploadBytes > MAX_UPLOAD_BYTES) return text('Fișier prea mare (max 25 MB)', 413)
+        if (uploadBytes > MAX_UPLOAD_BYTES) return text(`Fișier prea mare (max ${MAX_UPLOAD_BYTES / 1024 / 1024} MB)`, 413)
         const quota = await assertStorageQuotaBeforeUpload({ authContext, pathInfo, uploadBytes, env })
         if (!quota.ok) return text(quota.message, quota.status)
         await b2Put(pathInfo.key, bodyBuffer, contentType, env)

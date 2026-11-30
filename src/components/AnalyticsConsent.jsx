@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tt } from '../i18n'
 import { Link } from 'react-router-dom'
 import {
   ANALYTICS_CONSENT_EVENT,
@@ -39,20 +40,19 @@ export default function AnalyticsConsent() {
   return (
     <div className="analytics-consent" role="dialog" aria-modal="true" aria-labelledby="analytics-consent-title">
       <div className="analytics-consent__copy">
-        <p className="analytics-consent__eyebrow">Preferințe de confidențialitate</p>
-        <h2 id="analytics-consent-title">Ne ajuți să îmbunătățim Mina?</h2>
+        <p className="analytics-consent__eyebrow">{tt('consent.preferinte_de_confidentialitate')}</p>
+        <h2 id="analytics-consent-title">{tt('consent.ne_ajuti_sa_imbunatatim_mina')}</h2>
         <p>
-          Folosim Google Analytics numai cu acordul tău, pentru statistici despre utilizarea platformei.
-          Nu trimitem nume, emailuri, fotografii sau denumiri de galerii. Cookie-urile esențiale funcționează mereu.
-          {' '}<Link to="/confidentialitate">Detalii</Link>
+          {tt('consent.body')}
+          {' '}<Link to="/confidentialitate">{tt('consent.detalii')}</Link>
         </p>
       </div>
       <div className="analytics-consent__actions">
         <button type="button" className="analytics-consent__secondary" onClick={() => choose(false)}>
-          Refuz
+          {tt('consent.refuz')}
         </button>
         <button type="button" className="analytics-consent__primary" onClick={() => choose(true)}>
-          Accept Analytics
+          {tt('consent.accept_analytics')}
         </button>
       </div>
     </div>

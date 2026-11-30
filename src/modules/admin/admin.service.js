@@ -231,6 +231,12 @@ export function createAdminModule({ db, functions }) {
       )
     },
 
+    // Written nightly by reconcileStorageUsage: real bytes and photos per gallery.
+    async getStorageReport() {
+      const snap = await getDoc(doc(db, 'adminStorageReports', 'latest'))
+      return snap.exists() ? snap.data() : null
+    },
+
     async getPlatformSettings() {
       const snap = await getDoc(doc(db, 'adminSettings', 'platform'))
       return snap.exists() ? snap.data() : null

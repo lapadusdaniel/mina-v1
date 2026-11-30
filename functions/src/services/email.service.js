@@ -1,4 +1,5 @@
 const { Resend } = require('resend')
+const EN = require('./email-templates-en')
 
 const FALLBACK_PLAN_BY_PRICE_ID = Object.freeze({
   price_1T6a3S1ax2jGrLZHmevohZWA: 'Esențial',
@@ -13,10 +14,10 @@ const FALLBACK_PLAN_BY_PRICE_ID = Object.freeze({
 })
 
 const PLAN_STORAGE_BY_NAME = Object.freeze({
-  'Esențial': 100,
+  Start: 300,
   Plus: 500,
   Pro: 1000,
-  Studio: 2000,
+  Nelimitat: 2000,
 })
 
 function sanitize(value) {
@@ -39,10 +40,11 @@ function escapeHtml(value) {
 function toDisplayPlanName(value) {
   const normalized = sanitize(value).toLowerCase()
   if (!normalized) return ''
-  if (normalized.includes('studio') || normalized.includes('unlimited')) return 'Studio'
+  // Internal "Studio" is sold as "Nelimitat"; internal "Esential" as "Start".
+  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Nelimitat'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
-  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter')) return 'Esențial'
+  if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter') || normalized.includes('start')) return 'Start'
   return ''
 }
 
@@ -84,10 +86,10 @@ function resolvePlanForPaymentEmail({ session = {}, paymentData = {}, priceIdToP
 
   const amount = Number(paymentData.amount)
   if (Number.isFinite(amount)) {
-    if ([29, 289, 39, 390].includes(amount)) return 'Esențial'
+    if ([19, 190, 29, 289, 39, 390].includes(amount)) return 'Start'
     if ([49, 489, 69, 690].includes(amount)) return 'Plus'
     if ([79, 789, 99, 990].includes(amount)) return 'Pro'
-    if ([129, 1289, 149, 1490].includes(amount)) return 'Studio'
+    if ([45, 440, 129, 1289, 149, 1490].includes(amount)) return 'Nelimitat'
   }
 
   return 'Plan plătit'
@@ -439,6 +441,49 @@ function buildSelectionFinalizedEmailHtml({
   `
 }
 
+function formatDateRo(value) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
+}
+
+function buildGalleryExpiryDigestEmailHtml({ expiringSoon = [], movedToTrash = [], dashboardUrl = '' } = {}) {
+  const safeDashboardUrl = escapeHtml(dashboardUrl)
+  const item = (text) => `<li style="margin:0 0 6px">${text}</li>`
+  const soonHtml = expiringSoon.length
+    ? `
+      <p style="margin:0 0 8px;font-weight:700">Expiră în curând</p>
+      <ul style="margin:0 0 22px;padding-left:20px">
+        ${expiringSoon.map((g) => item(`<strong>${escapeHtml(g.name)}</strong> — ${escapeHtml(formatDateRo(g.expiresAt))}`)).join('')}
+      </ul>
+      <p style="margin:0 0 22px;color:#666">Dacă clientul mai are nevoie de ele, prelungește perioada din setările galeriei (maximum un an).</p>`
+    : ''
+  const trashHtml = movedToTrash.length
+    ? `
+      <p style="margin:0 0 8px;font-weight:700">Mutate în coșul de gunoi</p>
+      <ul style="margin:0 0 22px;padding-left:20px">
+        ${movedToTrash.map((g) => item(`<strong>${escapeHtml(g.name)}</strong>`)).join('')}
+      </ul>
+      <p style="margin:0 0 22px;color:#666">Perioada de stocare s-a încheiat, iar clienții nu le mai pot deschide. Le poți restaura din coș timp de 30 de zile; după aceea se șterg definitiv.</p>`
+    : ''
+
+  return `
+    <div style="margin:0;background:#f5f4f1;padding:36px 18px;font-family:Arial,sans-serif;color:#1d1d1f">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e8e6e1;border-radius:18px;overflow:hidden">
+        <div style="padding:22px 28px;border-bottom:1px solid #efede8;font-family:Georgia,serif;font-size:24px;letter-spacing:0.18em">MINA</div>
+        <div style="padding:34px 28px;line-height:1.65">
+          <p style="margin:0 0 10px;color:#b8965a;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase">Galeriile tale</p>
+          <h2 style="margin:0 0 20px;font-family:Georgia,serif;font-size:28px;font-weight:400">Perioada de stocare</h2>
+          ${soonHtml}
+          ${trashHtml}
+          <a href="${safeDashboardUrl}" style="display:inline-block;padding:13px 20px;background:#1d1d1f;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:600">Deschide Mina</a>
+        </div>
+        <div style="padding:18px 28px;background:#faf9f7;color:#777;font-size:12px">cloudbymina.com · galerii profesionale pentru fotografi</div>
+      </div>
+    </div>
+  `
+}
+
 function buildGalleryLinkEmailHtml({
   galleryName = '',
   galleryUrl = '',
@@ -491,7 +536,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
 
   const resend = new Resend(key)
 
-  async function sendVerificationEmail({ toEmail, displayName, verificationUrl } = {}) {
+  async function sendVerificationEmail({ toEmail, displayName, verificationUrl, language } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
     const email = normalizeEmail(toEmail)
     const url = sanitize(verificationUrl)
     if (!email) {
@@ -504,12 +550,14 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     const response = await resend.emails.send({
       from: fromEmail,
       to: [email],
-      subject: 'Confirmă adresa de email pentru Mina',
-      html: buildVerificationEmailHtml({
-        displayName: sanitize(displayName) || 'Fotograf',
-        verificationUrl: url,
-      }),
-      text: [
+      subject: isEn ? EN.SUBJECTS_EN.verification : 'Confirmă adresa de email pentru Mina',
+      html: isEn
+        ? EN.buildVerificationEmailHtmlEn({ displayName: sanitize(displayName), verificationUrl: url })
+        : buildVerificationEmailHtml({
+          displayName: sanitize(displayName) || 'Fotograf',
+          verificationUrl: url,
+        }),
+      text: isEn ? EN.verificationTextEn({ displayName: sanitize(displayName), verificationUrl: url }) : [
         `Salut, ${sanitize(displayName) || 'Fotograf'}!`,
         '',
         'Confirmă adresa de email pentru a putea crea galerii, publica site-ul și încărca fotografii în Mina.',
@@ -531,6 +579,7 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
 
   async function sendWelcomeEmail(user = {}) {
     const email = normalizeEmail(user.email)
+    const isEn = EN.normalizeEmailLanguage(user.language) === 'en'
     if (!email) {
       return { skipped: true, reason: 'missing_email' }
     }
@@ -538,17 +587,20 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [email],
-      subject: 'Bun venit în Mina! Dashboard-ul tău este gata',
-      html: buildWelcomeEmailHtml({
-        displayName: sanitize(user.displayName) || 'Fotograf',
-        dashboardUrl,
-      }),
+      subject: isEn ? EN.SUBJECTS_EN.welcome : 'Bun venit în Mina! Dashboard-ul tău este gata',
+      html: isEn
+        ? EN.buildWelcomeEmailHtmlEn({ displayName: sanitize(user.displayName), dashboardUrl })
+        : buildWelcomeEmailHtml({
+          displayName: sanitize(user.displayName) || 'Fotograf',
+          dashboardUrl,
+        }),
     })
 
     return { skipped: false, email }
   }
 
-  async function sendPaymentSuccessEmail({ customerEmail, session = {}, paymentData = {}, userData = {} } = {}) {
+  async function sendPaymentSuccessEmail({ customerEmail, session = {}, paymentData = {}, userData = {}, language } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language || userData.language) === 'en'
     const email = normalizeEmail(customerEmail)
     if (!email) {
       return { skipped: true, reason: 'missing_email' }
@@ -569,8 +621,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [email],
-      subject: `Plată confirmată • Plan ${planName}`,
-      html: buildPaymentSuccessEmailHtml({
+      subject: isEn ? EN.SUBJECTS_EN.paymentSuccess(planName) : `Plată confirmată • Plan ${planName}`,
+      html: (isEn ? EN.buildPaymentSuccessEmailHtmlEn : buildPaymentSuccessEmailHtml)({
         displayName,
         planName,
         storageLimitGb,
@@ -587,7 +639,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
   }
 
 
-  async function sendSubscriptionCanceledEmail({ customerEmail, planName = 'Plan activ' } = {}) {
+  async function sendSubscriptionCanceledEmail({ customerEmail, planName = 'Plan activ', language } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
     const email = normalizeEmail(customerEmail)
     if (!email) {
       return { skipped: true, reason: 'missing_email' }
@@ -596,8 +649,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [email],
-      subject: 'Abonament anulat • Mina',
-      html: buildSubscriptionCanceledEmailHtml(email, planName),
+      subject: isEn ? EN.SUBJECTS_EN.canceled : 'Abonament anulat • Mina',
+      html: (isEn ? EN.buildSubscriptionCanceledEmailHtmlEn : buildSubscriptionCanceledEmailHtml)(email, planName),
     })
 
     return {
@@ -611,7 +664,9 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     customerEmail,
     planName = 'Plan activ',
     customerPortalUrl = '',
+    language,
   } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
     const email = normalizeEmail(customerEmail)
     if (!email) {
       return { skipped: true, reason: 'missing_email' }
@@ -620,8 +675,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [email],
-      subject: 'Plată eșuată • Mina',
-      html: buildPaymentFailedEmailHtml(email, planName, customerPortalUrl),
+      subject: isEn ? EN.SUBJECTS_EN.paymentFailed : 'Plată eșuată • Mina',
+      html: (isEn ? EN.buildPaymentFailedEmailHtmlEn : buildPaymentFailedEmailHtml)(email, planName, customerPortalUrl),
     })
 
     return {
@@ -633,7 +688,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
   }
 
 
-  async function sendDisputeEmail({ customerEmail } = {}) {
+  async function sendDisputeEmail({ customerEmail, language } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
     const email = normalizeEmail(customerEmail)
     if (!email) {
       return { skipped: true, reason: 'missing_email' }
@@ -642,8 +698,8 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [email],
-      subject: 'Plată contestată • Mina',
-      html: buildDisputeEmailHtml(email),
+      subject: isEn ? EN.SUBJECTS_EN.dispute : 'Plată contestată • Mina',
+      html: (isEn ? EN.buildDisputeEmailHtmlEn : buildDisputeEmailHtml)(email),
     })
 
     return {
@@ -677,7 +733,9 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     galleryName,
     clientName,
     favoritesCount,
+    language,
   } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
     const to = normalizeEmail(toEmail)
     if (!to) {
       return { skipped: true, reason: 'missing_to_email' }
@@ -686,8 +744,10 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [to],
-      subject: `[Mina] Selecție finalizată — ${sanitize(clientName || 'Client')}, ${Math.max(0, Number(favoritesCount) || 0)} fotografii`.slice(0, 190),
-      html: buildSelectionFinalizedEmailHtml({
+      subject: (isEn
+        ? EN.SUBJECTS_EN.selectionFinalized(sanitize(clientName), Math.max(0, Number(favoritesCount) || 0))
+        : `[Mina] Selecție finalizată — ${sanitize(clientName || 'Client')}, ${Math.max(0, Number(favoritesCount) || 0)} fotografii`).slice(0, 190),
+      html: (isEn ? EN.buildSelectionFinalizedEmailHtmlEn : buildSelectionFinalizedEmailHtml)({
         galleryName,
         clientName,
         favoritesCount,
@@ -709,7 +769,9 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     galleryPassword,
     photographerName,
     brandingName,
+    language,
   } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
     const to = normalizeEmail(toEmail)
     if (!to) {
       return { skipped: true, reason: 'missing_to_email' }
@@ -718,8 +780,10 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     await resend.emails.send({
       from: fromEmail,
       to: [to],
-      subject: `${sanitize(photographerName || brandingName || 'Fotograful tău')} ți-a trimis galeria ${sanitize(galleryName || 'Mina')}`.slice(0, 190),
-      html: buildGalleryLinkEmailHtml({
+      subject: (isEn
+        ? EN.SUBJECTS_EN.galleryLink(sanitize(photographerName || brandingName), sanitize(galleryName))
+        : `${sanitize(photographerName || brandingName || 'Fotograful tău')} ți-a trimis galeria ${sanitize(galleryName || 'Mina')}`).slice(0, 190),
+      html: (isEn ? EN.buildGalleryLinkEmailHtmlEn : buildGalleryLinkEmailHtml)({
         galleryName,
         galleryUrl,
         clientName,
@@ -736,7 +800,30 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
   }
 
 
+  async function sendGalleryExpiryDigestEmail({ toEmail, expiringSoon = [], movedToTrash = [], language } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
+    const to = normalizeEmail(toEmail)
+    if (!to) return { skipped: true, reason: 'missing_to_email' }
+    if (!expiringSoon.length && !movedToTrash.length) return { skipped: true, reason: 'empty_digest' }
+
+    const subject = isEn
+      ? (movedToTrash.length ? EN.SUBJECTS_EN.expiryTrash(movedToTrash.length) : EN.SUBJECTS_EN.expirySoon(expiringSoon.length))
+      : movedToTrash.length
+      ? `[Mina] ${movedToTrash.length} ${movedToTrash.length === 1 ? 'galerie a expirat' : 'galerii au expirat'}`
+      : `[Mina] ${expiringSoon.length} ${expiringSoon.length === 1 ? 'galerie expiră' : 'galerii expiră'} în 7 zile`
+
+    await resend.emails.send({
+      from: fromEmail,
+      to: [to],
+      subject,
+      html: (isEn ? EN.buildGalleryExpiryDigestEmailHtmlEn : buildGalleryExpiryDigestEmailHtml)({ expiringSoon, movedToTrash, dashboardUrl }),
+    })
+
+    return { skipped: false, email: to }
+  }
+
   return {
+    sendGalleryExpiryDigestEmail,
     sendVerificationEmail,
     sendWelcomeEmail,
     sendPaymentSuccessEmail,
@@ -751,4 +838,5 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
 
 module.exports = {
   createEmailService,
+  buildGalleryExpiryDigestEmailHtml,
 }

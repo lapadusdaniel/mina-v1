@@ -1,16 +1,21 @@
 import { generateSlug } from './slug'
+import {
+  DEFAULT_STORAGE_DURATION,
+  STORAGE_DURATION_OPTIONS,
+  resolveStoreUntil,
+  toDateInputValue,
+} from './galleryExpiry'
 
-export const STORAGE_DURATION_OPTIONS = [
-  { key: '1month', label: '1 lună', months: 1 },
-  { key: '3months', label: '3 luni', months: 3 },
-  { key: '6months', label: '6 luni', months: 6 },
-  { key: '1year', label: '1 an', months: 12 },
-]
+export {
+  DEFAULT_STORAGE_DURATION,
+  MAX_STORAGE_MONTHS,
+  STORAGE_DURATION_OPTIONS,
+  STORAGE_RULES_HINT,
+  getExpiryDateBounds,
+  resolveStoreUntil,
+  toDateInputValue,
+} from './galleryExpiry'
 
-const STORAGE_DURATION_BY_KEY = STORAGE_DURATION_OPTIONS.reduce((acc, option) => {
-  acc[option.key] = option
-  return acc
-}, {})
 
 export const DEFAULT_GALLERY_SETTINGS = {
   main: {
@@ -66,18 +71,6 @@ function normalizeDiacritics(value) {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
-function addMonths(baseDate, months) {
-  const value = new Date(baseDate)
-  value.setMonth(value.getMonth() + months)
-  return value
-}
-
-export function toDateInputValue(value) {
-  if (!value) return ''
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toISOString().slice(0, 10)
-}
 
 export function normalizeGallerySettings(rawSettings = {}) {
   const normalized = deepMerge(cloneDefaults(), rawSettings || {})
@@ -100,11 +93,12 @@ export function createGallerySlug(name, dateValue = null) {
   return generateSlug(name, dateValue)
 }
 
+
 function inferDurationKeyFromDates(startDate, expiryDate) {
-  if (!startDate || !expiryDate) return '1year'
+  if (!startDate || !expiryDate) return DEFAULT_STORAGE_DURATION
   const start = new Date(startDate)
   const end = new Date(expiryDate)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '1year'
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return DEFAULT_STORAGE_DURATION
   const monthsDiff = Math.max(1, Math.round((end.getTime() - start.getTime()) / (30 * 24 * 3600000)))
   let closest = STORAGE_DURATION_OPTIONS[0]
   for (const option of STORAGE_DURATION_OPTIONS) {
@@ -115,26 +109,16 @@ function inferDurationKeyFromDates(startDate, expiryDate) {
   return closest.key
 }
 
-function resolveStoreUntil({ storageMode, storageDuration, shootDate, storeUntil }) {
-  if (storageMode === 'indefinite') return null
-  if (storeUntil) {
-    const explicitDate = new Date(storeUntil)
-    if (!Number.isNaN(explicitDate.getTime())) return explicitDate.toISOString()
-  }
-  const duration = STORAGE_DURATION_BY_KEY[storageDuration] || STORAGE_DURATION_BY_KEY['1year']
-  const base = shootDate ? new Date(shootDate) : new Date()
-  const expiry = addMonths(base, duration.months)
-  if (Number.isNaN(expiry.getTime())) return null
-  return expiry.toISOString()
-}
 
 export function buildGalleryFormState(gallery = null) {
   const settings = normalizeGallerySettings(gallery?.settings || {})
 
   const shootDate = toDateInputValue(gallery?.dataEveniment)
   const storeUntil = toDateInputValue(gallery?.dataExpirare)
-  const storageMode = gallery?.dataExpirare ? 'lifetime' : 'indefinite'
-  const storageDuration = inferDurationKeyFromDates(gallery?.dataEveniment || null, gallery?.dataExpirare || null)
+  const storageMode = 'lifetime'
+  const storageDuration = gallery
+    ? inferDurationKeyFromDates(gallery?.createdAt?.toDate?.() || gallery?.data || null, gallery?.dataExpirare || null)
+    : DEFAULT_STORAGE_DURATION
 
   return {
     galleryName: gallery?.nume || '',
@@ -179,7 +163,7 @@ export async function buildGalleryPayload({
     dataEveniment: formState.shootDate ? new Date(formState.shootDate).toISOString() : null,
     dataExpirare: expiryIso,
     dataExpirareTs: expiryIso ? new Date(expiryIso) : null,
-    storageDuration: formState.storageMode === 'lifetime' ? String(formState.storageDuration || '1year') : null,
+    storageDuration: String(formState.storageDuration || DEFAULT_STORAGE_DURATION),
     settings,
     gridLayout: formState.gridLayout || '4col',
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { tt } from '../i18n'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, Copy, Eye, ListChecks, RotateCcw, X } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
@@ -112,16 +113,16 @@ export default function AdminSelections({ galerie, userId }) {
     const str = extractFilenamesForLightroom(keys)
     if (str && navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(str)
-      alert('Șirul pentru Lightroom a fost copiat! Lipește-l în Library Filter → Text → Filename → Contains.')
+      alert(tt('sel.sirul_pentru_lightroom_a_fost'))
     } else if (!str) {
-      alert('Nicio poză în selecție.')
+      alert(tt('sel.nicio_poza_in_selectie'))
     }
   }
 
   const handleDownloadOriginalSelection = async (clientName) => {
     const keys = selectionsByClient.get(clientName) || []
     if (!keys.length || !galerie || !userId) return
-    if (!window.confirm(`Descărci ${keys.length} imagini în rezoluție mare?`)) return
+    if (!window.confirm(tt('sel.descarci_keys_length_imagini_in', { v0: keys.length }))) return
 
     setSelectionDownloading(clientName)
     try {
@@ -139,7 +140,7 @@ export default function AdminSelections({ galerie, userId }) {
       }
     } catch (err) {
       console.error(err)
-      alert('Eroare la descărcare.')
+      alert(tt('sel.eroare_la_descarcare'))
     } finally {
       setSelectionDownloading(null)
     }
@@ -147,7 +148,7 @@ export default function AdminSelections({ galerie, userId }) {
 
   const handleReopenSelection = async (clientId, clientName) => {
     if (!galerie?.id || !clientId) return
-    if (!window.confirm(`Redeschizi selecția pentru ${clientName}? Clientul va putea modifica din nou fotografiile alese.`)) return
+    if (!window.confirm(tt('sel.redeschizi_selectia_pentru_clientname_clientul', { v0: clientName }))) return
 
     setSelectionReopening(clientId)
     try {
@@ -159,7 +160,7 @@ export default function AdminSelections({ galerie, userId }) {
       )))
     } catch (err) {
       console.error(err)
-      alert(err?.message || 'Selecția nu a putut fi redeschisă.')
+      alert(err?.message || tt('sel.selectia_nu_a_putut_fi'))
     } finally {
       setSelectionReopening(null)
     }
@@ -199,10 +200,10 @@ export default function AdminSelections({ galerie, userId }) {
         type="button"
         className="dashboard-selections-trigger"
         onClick={() => setSelectionsOpen(true)}
-        title="Vezi selecțiile clienților"
+        title={tt('sel.vezi_selectiile_clientilor')}
       >
         <ListChecks size={15} />
-        <span>Selecții</span>
+        <span>{tt('sel.selectii')}</span>
         <span className="dashboard-selections-trigger-count">{selectionItems.length}</span>
       </button>
 
@@ -210,18 +211,18 @@ export default function AdminSelections({ galerie, userId }) {
         <div className="dashboard-selections-overlay" onClick={() => setSelectionsOpen(false)}>
           <aside
             className="dashboard-selections-drawer"
-            aria-label="Selecții clienți"
+            aria-label={tt('sel.selectii_clienti')}
             onClick={(event) => event.stopPropagation()}
           >
             <header className="dashboard-selections-drawer-header">
               <div>
-                <p className="dashboard-selections-eyebrow">Galeria curentă</p>
-                <h3>Selecții clienți</h3>
+                <p className="dashboard-selections-eyebrow">{tt('sel.galeria_curenta')}</p>
+                <h3>{tt('sel.selectii_clienti')}</h3>
                 <p>
-                  {selectionItems.length} {selectionItems.length === 1 ? 'client' : 'clienți'} · {totalSelectedPhotos} {totalSelectedPhotos === 1 ? 'fotografie' : 'fotografii'} selectate
+                  {tt(selectionItems.length === 1 ? 'sel.n_clients_one' : 'sel.n_clients', { n: selectionItems.length })} · {tt(totalSelectedPhotos === 1 ? 'sel.n_selected_one' : 'sel.n_selected', { n: totalSelectedPhotos })}
                 </p>
               </div>
-              <button type="button" onClick={() => setSelectionsOpen(false)} aria-label="Închide selecțiile">
+              <button type="button" onClick={() => setSelectionsOpen(false)} aria-label={tt('sel.inchide_selectiile')}>
                 <X size={18} />
               </button>
             </header>
@@ -236,9 +237,9 @@ export default function AdminSelections({ galerie, userId }) {
                       </span>
                       <div>
                         <h4>{clientName}</h4>
-                        <p>{selectionTitle || 'Selecție fotografii'}</p>
+                        <p>{selectionTitle || tt('sel.selectie_fotografii')}</p>
                         <span className={`dashboard-selection-status dashboard-selection-status--${status}`}>
-                          {status === 'finalized' ? <><CheckCircle2 size={12} /> Finalizată</> : 'În lucru'}
+                          {status === 'finalized' ? <><CheckCircle2 size={12} /> {tt('sel.finalized')}</> : tt('sel.in_lucru')}
                         </span>
                       </div>
                     </div>
@@ -248,9 +249,9 @@ export default function AdminSelections({ galerie, userId }) {
                   {(clientEmail || clientPhone || clientAdditionalInfo || clientComment) && (
                     <div className="dashboard-selection-card-details">
                       {clientEmail && <span><strong>Email</strong>{clientEmail}</span>}
-                      {clientPhone && <span><strong>Telefon</strong>{clientPhone}</span>}
-                      {clientAdditionalInfo && <span><strong>Detalii</strong>{clientAdditionalInfo}</span>}
-                      {clientComment && <span><strong>Comentariu</strong>{clientComment}</span>}
+                      {clientPhone && <span><strong>{tt('sel.telefon')}</strong>{clientPhone}</span>}
+                      {clientAdditionalInfo && <span><strong>{tt('sel.detalii')}</strong>{clientAdditionalInfo}</span>}
+                      {clientComment && <span><strong>{tt('sel.comentariu')}</strong>{clientComment}</span>}
                     </div>
                   )}
 
@@ -260,15 +261,15 @@ export default function AdminSelections({ galerie, userId }) {
                       className="dashboard-selections-btn dashboard-selections-btn-preview"
                       onClick={() => handlePreviewSelection(clientName)}
                     >
-                      <Eye size={14} /> Vezi fotografiile
+                      <Eye size={14} /> {tt('sel.vezi_fotografiile')}
                     </button>
                     <button
                       type="button"
                       className="dashboard-selections-btn"
                       onClick={() => handleCopyLightroomString(clientName)}
-                      title="Copiază șir pentru Lightroom"
+                      title={tt('sel.copiaza_sir_pentru_lightroom')}
                     >
-                      <Copy size={13} /> Copiază pentru Lightroom
+                      <Copy size={13} /> {tt('sel.copiaza_pentru_lightroom')}
                     </button>
                     <button
                       type="button"
@@ -276,7 +277,7 @@ export default function AdminSelections({ galerie, userId }) {
                       onClick={() => handleDownloadOriginalSelection(clientName)}
                       disabled={selectionDownloading === clientName}
                     >
-                      {selectionDownloading === clientName ? 'Se descarcă…' : '↓ Descarcă originalele'}
+                      {selectionDownloading === clientName ? tt('sel.se_descarca') : tt('sel.descarca_originalele')}
                     </button>
                     {status === 'finalized' && (
                       <button
@@ -286,7 +287,7 @@ export default function AdminSelections({ galerie, userId }) {
                         disabled={selectionReopening === clientId}
                       >
                         <RotateCcw size={13} />
-                        {selectionReopening === clientId ? 'Se redeschide…' : 'Redeschide selecția'}
+                        {selectionReopening === clientId ? 'Se redeschide…' : tt('sel.redeschide_selectia')}
                       </button>
                     )}
                   </div>

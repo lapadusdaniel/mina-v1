@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { tt, useLocale } from '../i18n'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import imageCompression from 'browser-image-compression'
 import { increment } from 'firebase/firestore'
@@ -7,13 +8,11 @@ import { useUserSubscription } from '../hooks/useUserSubscription'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { 
   Check,
-  Contact, 
   Instagram, 
   Mail, 
   MessageCircle, 
-  CreditCard, 
-  Trash2, 
   Layout, 
+  Palette,
   BarChart3, 
   FileText, 
   Settings as SettingsIcon 
@@ -36,14 +35,28 @@ const {
   sites: sitesService,
 } = getAppServices()
 
+// Three sections; each groups pages that used to be separate menu items.
+// `target` is the page a section opens on. Old ?tab= links keep working.
 const SIDEBAR_TABS = [
-  { key: 'galerii', label: 'Galerii', mobileLabel: 'Galerii', icon: Layout },
-  { key: 'site', label: 'Site-ul meu', mobileLabel: 'Site-ul meu', icon: Layout },
-  { key: 'card', label: 'Profil public', mobileLabel: 'Profil public', icon: Contact },
-  { key: 'abonament', label: 'Plan și facturare', mobileLabel: 'Plan și facturare', icon: CreditCard, secondaryStart: true },
-  { key: 'setari', label: 'Setări', mobileLabel: 'Setări', icon: SettingsIcon },
-  { key: 'trash', label: 'Coș de gunoi', mobileLabel: 'Coș de gunoi', icon: Trash2 }
+  { key: 'galerii', label: 'Galerii', mobileLabel: 'Galerii', icon: Layout, target: 'galerii' },
+  { key: 'brand', label: 'Brand', mobileLabel: 'Brand', icon: Palette, target: 'card' },
+  { key: 'cont', label: 'Cont', mobileLabel: 'Cont', icon: SettingsIcon, target: 'abonament', secondaryStart: true },
 ]
+const NAV_KEY_BY_TAB = {
+  galerii: 'galerii', trash: 'galerii',
+  card: 'brand', site: 'brand',
+  abonament: 'cont', setari: 'cont',
+}
+// The presentation-site editor is hidden for launch; old links to it open Brand.
+const TAB_ALIASES = { brand: 'card', cont: 'abonament', site: 'card' }
+const SUB_TABS = {
+  cont: [
+    { tab: 'abonament', label: 'Plan' },
+    { tab: 'setari', section: 'billing', label: 'Facturare' },
+    { tab: 'setari', section: 'account', label: 'Detalii cont' },
+    { tab: 'setari', section: 'security', label: 'Securitate' },
+  ],
+}
 const TRASH_RETENTION_DAYS = 30
 const ACTIVE_GALLERY_STORAGE_KEY = 'mina_active_gallery_id'
 const MEDIUM_MAX_DIMENSION = 2048
@@ -55,10 +68,17 @@ const DEFAULT_FOLDER_ID = 'default'
 const MINA_ASSISTANT_ENABLED = import.meta.env.VITE_MINA_ASSISTANT_ENABLED !== 'false'
 
 function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
+  // Re-render the whole dashboard when the language changes.
+  useLocale()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = location.pathname === '/settings' ? 'setari' : (searchParams.get('tab') || initialTab || 'galerii')
+  const rawTab = location.pathname === '/settings' ? 'setari' : (searchParams.get('tab') || initialTab || 'galerii')
+  const activeTab = TAB_ALIASES[rawTab] || rawTab
+  const activeNavKey = NAV_KEY_BY_TAB[activeTab] || 'galerii'
+  const settingsSection = ['account', 'billing', 'security'].includes(searchParams.get('section'))
+    ? searchParams.get('section')
+    : 'account'
   const [galerii, setGalerii] = useState([])
   const [loading, setLoading] = useState(true)
   const [galerieActiva, setGalerieActiva] = useState(null)
@@ -159,7 +179,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     logoUrl: '',
     numeBrand: '',
     slogan: '',
-    accentColor: '#1d1d1f',
+    accentColor: '#2b2a28',
     whatsapp: '',
     instagram: '',
     email: '',
@@ -426,7 +446,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
     } catch (error) {
       console.error('Error loading poze:', error)
-      alert('Eroare la încărcarea pozelor!')
+      alert(tt('dash.eroare_la_incarcarea_pozelor'))
     } finally {
       setLoadingPoze(false)
       setLoadingFolders(false)
@@ -489,7 +509,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     const files = Array.from(e.target.files)
     if (!files.length || !galerieActiva) return
     if (!emailVerified) {
-      alert('Confirmă adresa de email înainte să încarci fotografii.')
+      alert(tt('dash.confirma_adresa_de_email_inainte'))
       e.target.value = ''
       return
     }
@@ -730,7 +750,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
     } catch (error) {
       console.error('Error uploading:', error)
-      alert('Eroare la upload!')
+      alert(tt('dash.eroare_la_upload'))
     } finally {
       // Only the most-recent upload session resets the overlay state.
       // This prevents a stale finally block from hiding the overlay
@@ -752,7 +772,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   }
 
   const handleDeletePoza = async (pozaKey) => {
-    if (!window.confirm('Ștergi această poză?')) return
+    if (!window.confirm(tt('dash.stergi_aceasta_poza'))) return
     try {
       const removedPhoto = pozeGalerie.find((p) => p.key === pozaKey)
       const idToken = await authService.getCurrentIdToken()
@@ -783,14 +803,14 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
     } catch (error) {
       console.error('Error:', error)
-      alert('Eroare la ștergere!')
+      alert(tt('dash.eroare_la_stergere'))
     }
   }
 
 
   const handleBatchDeletePoza = async (pozaKeys) => {
     if (!pozaKeys || pozaKeys.length === 0) return
-    if (!window.confirm(`Ștergi ${pozaKeys.length} ${pozaKeys.length === 1 ? 'poză' : 'poze'} selectate?`)) return
+    if (!window.confirm(tt('dash.stergi_pozakeys_length_pozakeys_length', { v0: pozaKeys.length, v1: pozaKeys.length === 1 ? tt('common.photo') : tt('common.photos') }))) return
     for (const pozaKey of pozaKeys) {
       try {
         const removedPhoto = pozeGalerie.find((p) => p.key === pozaKey)
@@ -840,7 +860,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       setActiveFolderId(createdFolder.id)
     } catch (error) {
       console.error('Error creating folder:', error)
-      alert('Nu am putut crea folderul. Încearcă din nou.')
+      alert(tt('dash.nu_am_putut_crea_folderul'))
     }
   }
 
@@ -848,7 +868,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     if (!galerieActiva?.id || !folderId) return
     const name = String(nextName || '').trim()
     if (!name) {
-      throw new Error('Numele folderului este obligatoriu.')
+      throw new Error(tt('dash.numele_folderului_este_obligatoriu'))
     }
 
     try {
@@ -875,7 +895,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       )))
     } catch (error) {
       console.error('Error renaming folder:', error)
-      alert('Nu am putut redenumi folderul. Încearcă din nou.')
+      alert(tt('dash.nu_am_putut_redenumi_folderul'))
       throw error
     }
   }
@@ -903,7 +923,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     } catch (error) {
       console.error('Error reordering folders:', error)
       await handleDeschideGalerie(galerieActiva)
-      alert('Nu am putut reordona folderele. Încearcă din nou.')
+      alert(tt('dash.nu_am_putut_reordona_folderele'))
       throw error
     }
   }
@@ -914,7 +934,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     const folderName = folder?.name || 'Acest folder'
     const photosInFolder = pozeGalerie.filter((photo) => photo.folderId === folderId)
 
-    if (!window.confirm(`${folderName}: ștergi folderul și ${photosInFolder.length} poze din el?`)) return
+    if (!window.confirm(tt('dash.foldername_stergi_folderul_si_photosinfolder', { v0: folderName, v1: photosInFolder.length }))) return
 
     try {
       const idToken = await authService.getCurrentIdToken()
@@ -935,7 +955,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
       if (failedKeys.length > 0) {
         await handleDeschideGalerie(galerieActiva)
-        alert(`Au rămas ${failedKeys.length} poze care nu au putut fi șterse. Încearcă din nou.`)
+        alert(tt('dash.au_ramas_failedkeys_length_poze', { v0: failedKeys.length }))
         return
       }
 
@@ -960,7 +980,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       })
     } catch (error) {
       console.error('Error deleting folder:', error)
-      alert('Nu am putut șterge folderul. Încearcă din nou.')
+      alert(tt('dash.nu_am_putut_sterge_folderul'))
     }
   }
   // Management Galerii (Trash / Delete / Restore)
@@ -976,7 +996,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   }
 
   const handleDeletePermanently = async (id, { skipConfirm = false } = {}) => {
-    if (!skipConfirm && !window.confirm('Această acțiune va șterge definitiv toate fotografiile din stocarea Cloudflare și nu poate fi anulată. Ștergi definitiv?')) return
+    if (!skipConfirm && !window.confirm(tt('dash.aceasta_actiune_va_sterge_definitiv'))) return
     try {
       const idToken = await authService.getCurrentIdToken()
       const explicitFunctionUrl = String(import.meta.env.VITE_DELETE_GALLERY_ASSETS_URL || '').trim()
@@ -998,7 +1018,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
     } catch (error) {
       console.error('Error:', error)
-      alert('Eroare la ștergere definitivă. Încearcă din nou.')
+      alert(tt('dash.eroare_la_stergere_definitiva_incearca'))
     }
   }
 
@@ -1039,7 +1059,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           logoUrl: cardData?.logoUrl ?? brandingData?.logoUrl ?? '',
           numeBrand: cardData?.numeBrand ?? brandingData?.brandName ?? '',
           slogan: cardData?.slogan ?? '',
-          accentColor: cardData?.accentColor ?? brandingData?.accentColor ?? '#1d1d1f',
+          accentColor: cardData?.accentColor ?? brandingData?.accentColor ?? '#2b2a28',
           whatsapp: cardData?.whatsapp ?? cardData?.telefon ?? brandingData?.whatsappNumber ?? '',
           instagram: cardData?.instagram ?? brandingData?.instagramUrl ?? '',
           email: cardData?.email ?? brandingData?.emailContact ?? '',
@@ -1077,7 +1097,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       logoUrl: String(profileData.logoUrl || '').trim(),
       numeBrand: String(profileData.numeBrand || '').trim(),
       slogan: String(profileData.slogan || '').trim(),
-      accentColor: String(profileData.accentColor || '#1d1d1f').trim() || '#1d1d1f',
+      accentColor: String(profileData.accentColor || '#2b2a28').trim() || '#2b2a28',
       whatsapp: String(profileData.whatsapp || '').trim(),
       instagram: String(profileData.instagram || '').trim(),
       email: String(profileData.email || '').trim(),
@@ -1108,10 +1128,10 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         { merge: true }
       )
 
-      alert('Modificările au fost salvate.')
+      alert(tt('dash.modificarile_au_fost_salvate'))
     } catch (err) {
       console.error('Error:', err)
-      alert('Nu am putut salva datele cardului. Încearcă din nou.')
+      alert(tt('dash.nu_am_putut_salva_datele'))
     } finally {
       setProfileSaving(false)
     }
@@ -1122,7 +1142,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     if (!file || !user?.uid) return
 
     if (!file.type.startsWith('image/')) {
-      alert('Selectează un fișier imagine (PNG, JPG).')
+      alert(tt('dash.selecteaza_un_fisier_imagine_png'))
       return
     }
 
@@ -1140,7 +1160,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       await sitesService.saveProfile(user.uid, { logoUrl: path, updatedAt: new Date() }, { merge: true })
     } catch (error) {
       console.error(error)
-      alert('Eroare la încărcarea logo-ului.')
+      alert(tt('dash.eroare_la_incarcarea_logo_ului'))
     } finally {
       setCardLogoUploading(false)
       if (cardLogoInputRef.current) cardLogoInputRef.current.value = ''
@@ -1163,11 +1183,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     else setSearchParams({ tab: 'galerii' })
   }, [closeActiveGallery, location.pathname, navigate, setSearchParams])
 
-  const handleSelectTab = useCallback((key) => {
+  const handleSelectTab = useCallback((key, section) => {
     setMobileNavOpen(false)
     closeActiveGallery()
     if (key === 'setari') {
-      navigate('/settings')
+      navigate(section ? `/settings?section=${section}` : '/settings')
       return
     }
     if (location.pathname === '/settings') navigate(`/dashboard?tab=${key}`)
@@ -1193,8 +1213,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       : 0
 
     const galeriiLabel = galeriiActive.length === 1
-      ? '1 galerie activă'
-      : `${galeriiActive.length} galerii active`
+      ? tt('dash.1_galerie_activa')
+      : tt('dash.galeriiactive_length_galerii_active', { v0: galeriiActive.length })
 
     return {
       text: `${galeriiLabel} · ${usedGB} GB / ${limitGbNumber.toLocaleString('ro-RO')} GB`,
@@ -1211,23 +1231,23 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1a1a1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span>
         </h1>
       </div>
       <nav className="sidebar-nav">
-        {SIDEBAR_TABS.map(({ key, label, icon: Icon, secondaryStart }) => (
+        {SIDEBAR_TABS.map(({ key, label, icon: Icon, secondaryStart, target }) => (
           <button
             key={key}
             type="button"
-            className={`dashboard-sidebar-btn ${secondaryStart ? 'dashboard-sidebar-btn--secondary-start' : ''} ${activeTab === key ? 'active' : ''}`}
-            onClick={() => runUiTransition(() => handleSelectTab(key))}
+            className={`dashboard-sidebar-btn ${secondaryStart ? 'dashboard-sidebar-btn--secondary-start' : ''} ${activeNavKey === key ? 'active' : ''}`}
+            onClick={() => runUiTransition(() => handleSelectTab(target))}
           >
             <span className="dashboard-sidebar-btn-indicator" />
             {Icon && <Icon size={18} className="dashboard-sidebar-btn-icon" />}
-            {label}
+            {tt(`dashnav.${key}`) || label}
           </button>
         ))}
       </nav>
@@ -1238,13 +1258,13 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               className="sidebar-user-menu-item"
               onClick={() => { setUserMenuOpen(false); navigate('/settings') }}
             >
-              Profil
+              {tt('dash.profil')}
             </button>
             <button
               className="sidebar-user-menu-item sidebar-user-menu-item--danger"
               onClick={() => { setUserMenuOpen(false); handleLogout() }}
             >
-              Ieșire
+              {tt('dash.iesire')}
             </button>
           </div>
         )}
@@ -1285,7 +1305,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           }}
           aria-expanded={mobileNavOpen}
           aria-controls="dashboard-mobile-menu"
-          aria-label={mobileNavOpen ? 'Închide meniul de navigare' : 'Deschide meniul de navigare'}
+          aria-label={mobileNavOpen ? tt('dash.inchide_meniul_de_navigare') : tt('dash.deschide_meniul_de_navigare')}
         >
           <span aria-hidden="true">☰</span>
         </button>
@@ -1301,14 +1321,14 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         id="dashboard-mobile-menu"
         className={`dashboard-mobile-menu ${mobileNavOpen ? 'is-open' : ''}`}
       >
-        {SIDEBAR_TABS.map(({ key, mobileLabel, label, secondaryStart }) => (
+        {SIDEBAR_TABS.map(({ key, mobileLabel, label, secondaryStart, target }) => (
           <button
             key={key}
             type="button"
-            className={`dashboard-mobile-menu-item ${secondaryStart ? 'dashboard-mobile-menu-item--secondary-start' : ''} ${activeTab === key ? 'active' : ''}`}
-            onClick={() => runUiTransition(() => handleSelectTab(key))}
+            className={`dashboard-mobile-menu-item ${secondaryStart ? 'dashboard-mobile-menu-item--secondary-start' : ''} ${activeNavKey === key ? 'active' : ''}`}
+            onClick={() => runUiTransition(() => handleSelectTab(target))}
           >
-            {mobileLabel || label}
+            {tt(`dashnav.${key}`) || mobileLabel || label}
           </button>
         ))}
       </div>
@@ -1321,7 +1341,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       return (
         <div key="view-restoring" className="dashboard-view-animate">
           <div className="dashboard-loading-state" style={{ paddingTop: 80 }}>
-            <p>Se încarcă galeria...</p>
+            <p>{tt('dash.se_incarca_galeria')}</p>
           </div>
         </div>
       )
@@ -1368,6 +1388,25 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
     return (
       <div key={`view-${activeTab}`} className="dashboard-view-animate">
+        {SUB_TABS[activeNavKey] && (
+          <div className="dashboard-subtabs" role="tablist" aria-label="Cont">
+            {SUB_TABS[activeNavKey].map(({ tab, section, label }) => {
+              const isActive = tab === activeTab && (!section || section === settingsSection)
+              return (
+                <button
+                  key={`${tab}-${section || ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`dashboard-subtab ${isActive ? 'is-active' : ''}`}
+                  onClick={() => runUiTransition(() => handleSelectTab(tab, section))}
+                >
+                  {tt(`dashsub.${tab}${section ? `.${section}` : ''}`) || label}
+                </button>
+              )
+            })}
+          </div>
+        )}
         {activeTab === 'galerii' && (
           <div className="dashboard-stats-line">
             <span className="dashboard-stats-line-text">{dashboardStatsLine.text}</span>
@@ -1395,6 +1434,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             onDeletePermanently={handleDeletePermanently}
             onRestore={handleRestoreGalerie}
             onPreview={handlePreview}
+            onSelectTrash={() => runUiTransition(() => handleSelectTab('trash'))}
+            onSelectGalleries={() => runUiTransition(() => handleSelectTab('galerii'))}
           />
         )}
 
@@ -1402,13 +1443,13 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         {activeTab === 'card' && (
           <div className="brand-card-container">
             <div className="brand-card-editor">
-              <h2 className="brand-card-title">Card fotograf</h2>
+              <h2 className="brand-card-title">{tt('dash.card_fotograf')}</h2>
               {profileLoading ? (
-                <p>Se încarcă...</p>
+                <p>{tt('dash.se_incarca')}</p>
               ) : (
                 <form onSubmit={saveProfileSettings} className="brand-card-form">
                   <div className="brand-card-form-group">
-                    <label>Logo</label>
+                    <label>{tt('dash.logo')}</label>
                     <input
                       ref={cardLogoInputRef}
                       type="file"
@@ -1423,18 +1464,18 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                         onClick={() => cardLogoInputRef.current?.click()}
                         disabled={cardLogoUploading}
                       >
-                        {cardLogoUploading ? 'Se încarcă...' : 'Încarcă logo'}
+                        {cardLogoUploading ? tt('dash.se_incarca') : tt('dash.incarca_logo')}
                       </button>
                       {cardLogoPreview ? (
-                        <img src={cardLogoPreview} alt="Logo" className="brand-card-logo-preview" />
+                        <img src={cardLogoPreview} alt={tt('dash.logo')} className="brand-card-logo-preview" />
                       ) : (
-                        <span className="brand-card-logo-placeholder">Fără logo</span>
+                        <span className="brand-card-logo-placeholder">{tt('dash.fara_logo')}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="brand-card-form-group">
-                    <label>Nume brand</label>
+                    <label>{tt('dash.nume_brand')}</label>
                     <input
                       className="brand-card-input"
                       type="text"
@@ -1445,31 +1486,31 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                   </div>
 
                   <div className="brand-card-form-group">
-                    <label>Slogan</label>
+                    <label>{tt('dash.slogan')}</label>
                     <input
                       className="brand-card-input"
                       type="text"
                       value={profileData.slogan}
                       onChange={(e) => setProfileData((p) => ({ ...p, slogan: e.target.value }))}
-                      placeholder="Ex: Fotografii care spun povești"
+                      placeholder={tt('dash.ex_fotografii_care_spun_povesti')}
                     />
                   </div>
 
                   <div className="brand-card-form-group">
-                    <label>Culoare accent</label>
+                    <label>{tt('dash.culoare_accent')}</label>
                     <div className="brand-card-color-row">
                       <input
                         className="brand-card-color-input"
                         type="color"
-                        value={profileData.accentColor || '#1d1d1f'}
+                        value={profileData.accentColor || '#2b2a28'}
                         onChange={(e) => setProfileData((p) => ({ ...p, accentColor: e.target.value }))}
                       />
                       <input
                         className="brand-card-input brand-card-color-text"
                         type="text"
-                        value={profileData.accentColor || '#1d1d1f'}
+                        value={profileData.accentColor || '#2b2a28'}
                         onChange={(e) => setProfileData((p) => ({ ...p, accentColor: e.target.value }))}
-                        placeholder="#1d1d1f"
+                        placeholder="#2b2a28"
                       />
                     </div>
                   </div>
@@ -1492,12 +1533,12 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                       type="text"
                       value={profileData.instagram}
                       onChange={(e) => setProfileData((p) => ({ ...p, instagram: e.target.value }))}
-                      placeholder="@username sau link complet"
+                      placeholder={tt('dash.username_sau_link_complet')}
                     />
                   </div>
 
                   <div className="brand-card-form-group">
-                    <label>Email contact</label>
+                    <label>{tt('dash.email_contact')}</label>
                     <input
                       className="brand-card-input"
                       type="email"
@@ -1521,10 +1562,10 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
                   <div className="brand-card-actions">
                     <button type="submit" className="btn-primary" disabled={profileSaving}>
-                      {profileSaving ? 'Se salvează...' : 'Salvează cardul'}
+                      {profileSaving ? tt('dash.se_salveaza') : tt('dash.salveaza_cardul')}
                     </button>
                     <a className="brand-card-copy-link" href={'/card/' + (user?.uid || '')} target="_blank" rel="noreferrer">
-                      Vezi cardul public
+                      {tt('dash.vezi_cardul_public')}
                     </a>
                   </div>
                 </form>
@@ -1556,6 +1597,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               userPlan={userPlan}
               storageLimit={storageLimit}
               checkAccess={checkAccess}
+              section={settingsSection}
             />
           </div>
         )}
@@ -1570,6 +1612,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               checkAccess={checkAccess}
               mode="plansOnly"
               initialBillingCycle={searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly'}
+              initialPlanKey={searchParams.get('plan') || ''}
             />
           </div>
         )}
@@ -1592,8 +1635,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         {!emailVerified && (
           <div className="dashboard-verification-banner" role="status">
             <div>
-              <strong>Confirmă adresa de email</strong>
-              <span>Ți-am trimis un link de confirmare. Este necesar înainte să creezi galerii, să publici site-ul sau să încarci fotografii.</span>
+              <strong>{tt('dash.confirma_adresa_de_email')}</strong>
+              <span>{tt('dash.ti_am_trimis_un_link')}</span>
             </div>
             <div className="dashboard-verification-actions">
               <button type="button" onClick={resendVerificationEmail} disabled={verificationStatus === 'sending'}>
@@ -1603,8 +1646,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                 {verificationStatus === 'checking' ? 'Verific...' : 'Am confirmat'}
               </button>
             </div>
-            {verificationStatus === 'not-verified' && <small>Adresa nu apare încă verificată. Deschide linkul din email și încearcă din nou.</small>}
-            {verificationStatus === 'error' && <small>Nu am putut verifica acum. Încearcă din nou peste câteva secunde.</small>}
+            {verificationStatus === 'not-verified' && <small>{tt('dash.adresa_nu_apare_inca_verificata')}</small>}
+            {verificationStatus === 'error' && <small>{tt('dash.nu_am_putut_verifica_acum')}</small>}
           </div>
         )}
         {renderMainContent()}
@@ -1622,10 +1665,10 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             <div className="dashboard-payment-success-icon">
               <Check size={28} strokeWidth={2.5} />
             </div>
-            <h3>Plata a fost primită</h3>
-            <p>Contul tău a fost actualizat. Bine ai revenit în Mina.</p>
+            <h3>{tt('dash.plata_a_fost_primita')}</h3>
+            <p>{tt('dash.contul_tau_a_fost_actualizat')}</p>
             <button type="button" onClick={() => setShowPaymentSuccess(false)}>
-              Înțeles
+              {tt('dash.inteles')}
             </button>
           </div>
         </div>

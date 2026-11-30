@@ -7,18 +7,25 @@ import {
   PRICING_PLANS,
   getPlanPrice,
   isFounderOfferActive,
+  localizePlan,
 } from '../modules/billing/pricing.config'
+import { useI18n, setLanguage } from '../i18n'
 import './LandingPage.css'
+import './LandingPageLight.css'
 
-const LANDING_TITLE = 'Mina — Galerii foto online pentru fotografi'
-const LANDING_DESCRIPTION = 'Livrează galerii foto elegante, protejate și ușor de selectat. Mina oferă stocare, galerii pentru clienți și site de prezentare pentru fotografi.'
 const sitesService = getAppServices().sites
 
-const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'esential', 'plus'].includes(key))
+const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'start', 'nelimitat'].includes(key))
 const VOLUME_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['pro', 'studio'].includes(key))
 
 function LandingPage({ user }) {
   const navigate = useNavigate()
+  const { t, lang, currency } = useI18n()
+  // Logged-in visitors skip registration (it would bounce them to the gallery list
+  // and lose the plan) and land on the plan's confirm step in the dashboard.
+  const planLink = (planKey) => (user
+    ? `/dashboard?tab=abonament&plan=${planKey}&cycle=${billingCycle}`
+    : `/register?plan=${planKey}&cycle=${billingCycle}`)
   const [searchParams] = useSearchParams()
   const galerieSlug = searchParams.get('galerie')
   const [contactForm, setContactForm] = useState({ nume: '', email: '', mesaj: '', websiteConfirm: '' })
@@ -28,10 +35,10 @@ function LandingPage({ user }) {
   const founderOfferActive = isFounderOfferActive()
 
   useEffect(() => {
-    document.title = LANDING_TITLE
-    document.querySelector('meta[name="description"]')?.setAttribute('content', LANDING_DESCRIPTION)
+    document.title = t('meta.title')
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'))
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', `${window.location.origin}/`)
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (galerieSlug) navigate(`/${galerieSlug}`, { replace: true })
@@ -52,7 +59,7 @@ function LandingPage({ user }) {
     return () => observer.disconnect()
   }, [])
 
-  if (galerieSlug) return <div style={{ textAlign: 'center', padding: '100px' }}>Se încarcă...</div>
+  if (galerieSlug) return <div style={{ textAlign: 'center', padding: '100px' }}>{t('common.loading')}</div>
 
   const handleContactSubmit = async (e) => {
     e.preventDefault()
@@ -63,7 +70,7 @@ function LandingPage({ user }) {
     const mesaj = String(contactForm.mesaj || '').trim()
 
     if (!nume || !email || !mesaj) {
-      setContactFeedback('A apărut o eroare. Încearcă din nou.')
+      setContactFeedback(t('contact.error'))
       return
     }
 
@@ -79,10 +86,10 @@ function LandingPage({ user }) {
       })
 
       setContactForm({ nume: '', email: '', mesaj: '', websiteConfirm: '' })
-      setContactFeedback('Mesajul tău a fost trimis! Te contactăm în maxim 24 de ore.')
+      setContactFeedback(t('contact.sent'))
     } catch (err) {
       console.error('Landing contact submit failed', err)
-      setContactFeedback('A apărut o eroare. Încearcă din nou.')
+      setContactFeedback(t('contact.error'))
     } finally {
       setContactSending(false)
     }
@@ -105,17 +112,25 @@ function LandingPage({ user }) {
 }}>MINA</span>
         </button>
         <nav className="fl-nav">
-          <a href="#features">Funcționalități</a>
-          <a href="#preturi">Prețuri</a>
-          <a href="#contact">Contact</a>
+          <a href="#features">{t('nav.features')}</a>
+          <a href="#preturi">{t('nav.pricing')}</a>
+          <a href="#contact">{t('nav.contact')}</a>
         </nav>
         <div className="fl-header-actions">
+          <button
+            type="button"
+            className="fl-btn-link fl-lang-switch"
+            aria-label={t('lang.switchAria')}
+            onClick={() => setLanguage(lang === 'ro' ? 'en' : 'ro')}
+          >
+            {lang === 'ro' ? 'EN' : 'RO'}
+          </button>
           {user ? (
-            <button className="fl-btn-pill" onClick={() => navigate('/dashboard')}>Dashboard</button>
+            <button className="fl-btn-pill" onClick={() => navigate('/dashboard')}>{t('nav.dashboard')}</button>
           ) : (
             <>
-              <button className="fl-btn-link" onClick={() => navigate('/login')}>Autentificare</button>
-              <button className="fl-btn-pill" onClick={() => navigate('/register')}>Înregistrare</button>
+              <button className="fl-btn-link" onClick={() => navigate('/login')}>{t('nav.login')}</button>
+              <button className="fl-btn-pill" onClick={() => navigate('/register')}>{t('nav.register')}</button>
             </>
           )}
         </div>
@@ -125,82 +140,82 @@ function LandingPage({ user }) {
 
         {/* ── HERO ── */}
         <section className="fl-hero">
-          <p className="fl-hero-eyebrow">Platformă pentru fotografi din România</p>
+          <p className="fl-hero-eyebrow">{t('hero.eyebrow')}</p>
           <h1 className="fl-hero-title">
-            Livrează galerii profesionale.<br />
-            <em>Fără să te gândești la spațiu.</em>
+            {t('hero.title1')}<br />
+            <em>{t('hero.title2')}</em>
           </h1>
           <p className="fl-hero-sub">
-            Stochezi, trimiți un link, gata. Clientul vede fotografiile într-o galerie elegantă — tu te ocupi de ce contează.
+            {t('hero.sub')}
           </p>
           <div className="fl-hero-actions">
             <button className="fl-btn-cta" onClick={() => navigate('/register')}>
-              Începe gratuit
+              {t('hero.cta')}
             </button>
             <a className="fl-btn-text" href="#features">
-              Descoperă
+              {t('hero.discover')}
             </a>
           </div>
-          <div className="fl-hero-trust" aria-label="Avantajele planului gratuit">
-            <span>5 GB gratuit</span>
-            <span>Fără card</span>
-            <span>Galerii cu parolă</span>
+          <div className="fl-hero-trust" aria-label={t('hero.trustAria')}>
+            <span>{t('hero.trust1')}</span>
+            <span>{t('hero.trust2')}</span>
+            <span>{t('hero.trust3')}</span>
           </div>
         </section>
 
         {/* ── PRODUCT SHOWCASE ── */}
         <section className="fl-product-showcase">
-          <div className="fl-product-showcase-copy fl-reveal">
-            <p className="fl-eyebrow">Produsul Mina</p>
-            <h2 className="fl-section-title">
-              Tot fluxul tău, <em>într-un singur loc.</em>
-            </h2>
-            <p>
-              Organizezi galeriile, primești selecțiile clienților și îți publici site-ul — fără să schimbi platforma.
-            </p>
-          </div>
-
-          <figure className="fl-product-frame fl-reveal">
+          <figure className="fl-product-frame">
             <img
               src="/landing/mina-product-showcase.jpg"
-              alt="Interfața Mina cu dashboardul fotografului, galeria clientului și site-ul de prezentare"
+              alt={t('showcase.alt')}
               width="1536"
               height="1024"
               loading="eager"
               decoding="async"
             />
             <figcaption>
-              <span>Dashboard organizat</span>
-              <span>Galerii pentru clienți</span>
-              <span>Site de prezentare</span>
+              <span>{t('showcase.cap1')}</span>
+              <span>{t('showcase.cap2')}</span>
+              <span>{t('showcase.cap3')}</span>
             </figcaption>
           </figure>
+
+          <div className="fl-product-showcase-copy fl-reveal">
+            <p className="fl-eyebrow">{t('showcase.eyebrow')}</p>
+            <h2 className="fl-section-title">
+              {t('showcase.title1')}<em>{t('showcase.title2')}</em>
+            </h2>
+            <p>
+              {t('showcase.text')}
+            </p>
+          </div>
         </section>
 
         {/* ── HOW IT WORKS ── */}
         <section className="fl-how">
           <div className="fl-how-header fl-reveal">
-            <p className="fl-eyebrow">Cum funcționează</p>
+            <p className="fl-eyebrow">{t('how.eyebrow')}</p>
             <h2 className="fl-section-title">
-              De la fotografii la selecția clientului,<br />
-              <em>în trei pași simpli.</em>
+              {t('how.title1')}<br />
+              <em>{t('how.title2')}</em>
             </h2>
           </div>
           <div className="fl-how-grid">
             <article className="fl-how-card fl-reveal">
               <span className="fl-how-number">01</span>
-              <h3>Încarci și organizezi</h3>
-              <p>Creezi galeria și grupezi fotografiile așa cum vrei să le vadă clientul.</p>
+              <h3>{t('how.s1.title')}</h3>
+              <p>{t('how.s1.text')}</p>
             </article>
             <article className="fl-how-card fl-reveal" style={{ transitionDelay: '0.1s' }}>
               <span className="fl-how-number">02</span>
-              <h3>Trimiți un singur link</h3>
-              <p>Clientul primește o galerie elegantă, pe care o poți proteja cu parolă.</p>
+              <h3>{t('how.s2.title')}</h3>
+              <p>{t('how.s2.text')}</p>
             </article>
             <article className="fl-how-card fl-reveal" style={{ transitionDelay: '0.2s' }}>
               <span className="fl-how-number">03</span>
-              <h3>Primești selecțiile</h3>
-              <p>Favoritele ajung direct în Mina, fără liste, capturi de ecran sau mesaje pierdute.</p>
+              <h3>{t('how.s3.title')}</h3>
+              <p>{t('how.s3.text')}</p>
             </article>
           </div>
         </section>
@@ -208,10 +223,10 @@ function LandingPage({ user }) {
         {/* ── FEATURES ── */}
         <section id="features" className="fl-features">
           <div className="fl-features-header fl-reveal">
-            <p className="fl-eyebrow">Funcționalități</p>
+            <p className="fl-eyebrow">{t('features.eyebrow')}</p>
             <h2 className="fl-section-title">
-              Construit de fotografi,<br />
-              <em>pentru fotografi.</em>
+              {t('features.title1')}<br />
+              <em>{t('features.title2')}</em>
             </h2>
           </div>
           <div className="fl-features-grid">
@@ -219,27 +234,27 @@ function LandingPage({ user }) {
               <span className="fl-feature-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 18 5-5 3 3 2-2 4 4"/></svg>
               </span>
-              <h3 className="fl-feature-title">Galerii pentru clienți</h3>
+              <h3 className="fl-feature-title">{t('features.f1.title')}</h3>
               <p className="fl-feature-desc">
-                Creezi galeria, trimiți linkul, clientul vede și alege favoritele. Experiență clară, fără confuzie.
+                {t('features.f1.text')}
               </p>
             </div>
             <div className="fl-feature-card fl-reveal" style={{ transitionDelay: '0.1s' }}>
               <span className="fl-feature-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none"><path d="M7 18h10a4 4 0 0 0 .7-7.94A6 6 0 0 0 6.26 8.7 4.5 4.5 0 0 0 7 18Z"/></svg>
               </span>
-              <h3 className="fl-feature-title">Stocare sigură și rapidă</h3>
+              <h3 className="fl-feature-title">{t('features.f2.title')}</h3>
               <p className="fl-feature-desc">
-                Fotografiile tale sunt păstrate în siguranță și disponibile oricând ai nevoie de ele.
+                {t('features.f2.text')}
               </p>
             </div>
             <div className="fl-feature-card fl-reveal" style={{ transitionDelay: '0.2s' }}>
               <span className="fl-feature-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v2"/></svg>
               </span>
-              <h3 className="fl-feature-title">Protecție cu parolă</h3>
+              <h3 className="fl-feature-title">{t('features.f3.title')}</h3>
               <p className="fl-feature-desc">
-                Fiecare galerie poate fi protejată cu parolă. Clientul vede doar ce vrei tu să vadă.
+                {t('features.f3.text')}
               </p>
             </div>
           </div>
@@ -248,11 +263,11 @@ function LandingPage({ user }) {
         {/* ── PRICING ── */}
         <section id="preturi" className="fl-pricing">
           <div className="fl-pricing-header fl-reveal">
-            <p className="fl-eyebrow">Prețuri</p>
+            <p className="fl-eyebrow">{t('pricing.eyebrow')}</p>
             <h2 className="fl-section-title">
-              Simplu și <em>transparent.</em>
+              {t('pricing.title1')}<em>{t('pricing.title2')}</em>
             </h2>
-            <p className="fl-pricing-sub">Alegi planul potrivit pentru volumul tău de lucru.</p>
+            <p className="fl-pricing-sub">{t('pricing.sub')}</p>
 
             {founderOfferActive && (
               <div className="fl-founder-offer">
@@ -266,24 +281,25 @@ function LandingPage({ user }) {
                 className={`fl-billing-option${billingCycle === 'monthly' ? ' fl-billing-option-active' : ''}`}
                 onClick={() => setBillingCycle('monthly')}
               >
-                Lunar
+                {t('pricing.monthly')}
               </button>
               <button
                 className={`fl-billing-option${billingCycle === 'yearly' ? ' fl-billing-option-active' : ''}`}
                 onClick={() => setBillingCycle('yearly')}
               >
-                Anual
-                <span className="fl-billing-save">≈ 2 luni incluse</span>
+                {t('pricing.yearly')}
+                <span className="fl-billing-save">{t('pricing.save')}</span>
               </button>
             </div>
             <p className="fl-pricing-includes">
-              Toate planurile plătite includ galerii nelimitate, parole, selecții favorite și site de prezentare.
+              {t('pricing.includes')}
             </p>
           </div>
 
           <div className="fl-pricing-grid fl-pricing-grid-primary">
-            {PRIMARY_PRICING_PLANS.map((plan, i) => {
-              const price = getPlanPrice(plan, billingCycle)
+            {PRIMARY_PRICING_PLANS.map((basePlan, i) => {
+              const plan = localizePlan(basePlan, lang)
+              const price = getPlanPrice(plan, billingCycle, { currency })
               const delay = i * 0.07
               return (
                 <div
@@ -291,33 +307,33 @@ function LandingPage({ user }) {
                   className={`fl-plan fl-reveal${plan.featured ? ' fl-plan-featured' : ''}`}
                   style={{ transitionDelay: `${delay}s` }}
                 >
-                  {plan.featured && <span className="fl-plan-badge">Recomandat</span>}
+                  {plan.featured && <span className="fl-plan-badge">{t('pricing.recommended')}</span>}
                   <h3 className="fl-plan-name">{plan.name}</h3>
-                  <p className="fl-plan-storage">{plan.storage} stocare</p>
+                  <p className="fl-plan-storage">{plan.storageLabel || t('pricing.storageSuffix', { storage: plan.storage })}</p>
                   <div className="fl-plan-price">
                     <span className={`fl-plan-founder-label${plan.key === 'free' || !price.founderActive ? ' fl-plan-placeholder' : ''}`}>
-                      {price.founderActive ? 'Preț Fondator' : 'Preț standard'}
+                      {price.founderActive ? 'Preț Fondator' : t('pricing.standardPrice')}
                     </span>
                     <span className="fl-plan-price-amount">
                       {price.display}
-                      {plan.key !== 'free' && billingCycle === 'monthly' && <span>/lună</span>}
-                      {plan.key !== 'free' && billingCycle === 'yearly' && <span>/an</span>}
+                      {plan.key !== 'free' && billingCycle === 'monthly' && <span>{t('pricing.perMonth')}</span>}
+                      {plan.key !== 'free' && billingCycle === 'yearly' && <span>{t('pricing.perYear')}</span>}
                     </span>
                     <div className="fl-plan-price-meta">
                       <p className={`fl-plan-price-equiv${billingCycle === 'yearly' && price.equiv ? '' : ' fl-plan-placeholder'}`}>
-                        {billingCycle === 'yearly' && price.equiv ? price.equiv : 'Preț lunar echivalent'}
+                        {billingCycle === 'yearly' && price.equiv ? price.equiv : t('pricing.equivPlaceholder')}
                       </p>
                       <p className={`fl-plan-price-standard${price.standardDisplay ? '' : ' fl-plan-placeholder'}`}>
                         {price.standardDisplay
-                          ? `Preț standard: ${price.standardDisplay}/${billingCycle === 'yearly' ? 'an' : 'lună'}`
-                          : 'Preț standard'}
+                          ? `${t('sub.standard_price')}: ${price.standardDisplay}${billingCycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')}`
+                          : t('pricing.standardPrice')}
                       </p>
                     </div>
                   </div>
                   <p className="fl-plan-summary">
                     {plan.key === 'free'
-                      ? '3 galerii active · parole · selecții'
-                      : 'Galerii nelimitate · site inclus'}
+                      ? t('pricing.summaryFree')
+                      : t('pricing.summaryPaid')}
                   </p>
                   <p className="fl-plan-desc">{plan.desc}</p>
                   <button
@@ -325,7 +341,7 @@ function LandingPage({ user }) {
                     onClick={() => navigate(
                       plan.key === 'free'
                         ? '/register'
-                        : `/register?plan=${plan.key}&cycle=${billingCycle}`
+                        : planLink(plan.key)
                     )}
                   >
                     {plan.cta}
@@ -334,13 +350,17 @@ function LandingPage({ user }) {
               )
             })}
           </div>
+          <p className="fl-pricing-includes">
+            {t('pricing.footnote')}
+          </p>
+          {VOLUME_PRICING_PLANS.length > 0 && (
           <div className="fl-volume-plans fl-reveal">
             <div className="fl-volume-heading">
               <div>
                 <p className="fl-volume-eyebrow">Pentru volum mare</p>
                 <h3>Mai mult spațiu, aceleași funcții.</h3>
               </div>
-              <p>Planurile Pro și Studio includ galerii nelimitate, selecții și site de prezentare.</p>
+              <p>Planurile Pro și Studio includ galerii nelimitate, parole și selecții.</p>
             </div>
             <div className="fl-volume-grid">
               {VOLUME_PRICING_PLANS.map((plan) => {
@@ -353,12 +373,12 @@ function LandingPage({ user }) {
                     </div>
                     <div className="fl-volume-price">
                       <strong>{price.display}</strong>
-                      <span>/{billingCycle === 'yearly' ? 'an' : 'lună'}</span>
+                      <span>{billingCycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')}</span>
                       {billingCycle === 'yearly' && price.equiv && <small>{price.equiv}</small>}
                     </div>
                     <button
                       className="fl-btn-volume"
-                      onClick={() => navigate(`/register?plan=${plan.key}&cycle=${billingCycle}`)}
+                      onClick={() => navigate(planLink(plan.key))}
                     >
                       Alege {plan.name}
                     </button>
@@ -367,6 +387,7 @@ function LandingPage({ user }) {
               })}
             </div>
           </div>
+          )}
           {founderOfferActive && (
             <p className="fl-founder-terms">
               Oferta se aplică abonamentelor plătite activate până la {FOUNDER_OFFER.endsAtLabel}, inclusiv. Dacă abonamentul este anulat sau expiră, oferta se pierde. Prețul final este afișat înainte de plată. <Link to="/termeni">Detalii în Termeni</Link>.
@@ -377,29 +398,29 @@ function LandingPage({ user }) {
         {/* ── FAQ ── */}
         <section className="fl-faq">
           <div className="fl-faq-header fl-reveal">
-            <p className="fl-eyebrow">Întrebări frecvente</p>
-            <h2 className="fl-section-title">Ce merită să știi <em>înainte să începi.</em></h2>
+            <p className="fl-eyebrow">{t('faq.eyebrow')}</p>
+            <h2 className="fl-section-title">{t('faq.title1')}<em>{t('faq.title2')}</em></h2>
           </div>
           <div className="fl-faq-list fl-reveal">
             <details>
-              <summary>Pot încerca Mina fără card?</summary>
-              <p>Da. Planul Free include 5 GB de stocare, trei galerii active, parole și selecții favorite.</p>
+              <summary>{t('faq.q1')}</summary>
+              <p>{t('faq.a1')}</p>
             </details>
             <details>
-              <summary>Cum funcționează selecțiile clienților?</summary>
-              <p>Clientul marchează fotografiile favorite direct în galerie, iar selecția apare în contul tău Mina.</p>
+              <summary>{t('faq.q2')}</summary>
+              <p>{t('faq.a2')}</p>
             </details>
             <details>
-              <summary>Pot proteja o galerie cu parolă?</summary>
-              <p>Da. Poți activa parola separat pentru fiecare galerie pe care o trimiți.</p>
+              <summary>{t('faq.q3')}</summary>
+              <p>{t('faq.a3')}</p>
             </details>
             <details>
-              <summary>Planurile plătite limitează numărul de galerii?</summary>
-              <p>Nu. Toate planurile plătite includ galerii nelimitate; alegi planul în funcție de spațiul de stocare.</p>
+              <summary>{t('faq.q4')}</summary>
+              <p>{t('faq.a4')}</p>
             </details>
             <details>
-              <summary>Pot publica și un site de prezentare?</summary>
-              <p>Da. Site-ul de prezentare este inclus în toate planurile plătite, începând cu Esențial.</p>
+              <summary>{t('faq.q5')}</summary>
+              <p>{t('faq.a5')}</p>
             </details>
           </div>
         </section>
@@ -408,12 +429,12 @@ function LandingPage({ user }) {
         <section className="fl-cta-final fl-reveal">
           <div className="fl-cta-final-inner">
             <h2 className="fl-section-title">
-              Livrare profesionistă.<br />
-              <em>Simplu.</em>
+              {t('cta.title1')}<br />
+              <em>{t('cta.title2')}</em>
             </h2>
-            <p className="fl-cta-final-sub">Creat în România, de un fotograf.</p>
+            <p className="fl-cta-final-sub">{t('cta.sub')}</p>
             <button className="fl-btn-cta" onClick={() => navigate('/register')}>
-              Începe gratuit
+              {t('hero.cta')}
             </button>
           </div>
         </section>
@@ -421,12 +442,12 @@ function LandingPage({ user }) {
         {/* ── CONTACT ── */}
         <section id="contact" className="fl-contact">
           <div className="fl-contact-inner fl-reveal">
-            <p className="fl-eyebrow" style={{ marginBottom: '16px' }}>Contact</p>
+            <p className="fl-eyebrow" style={{ marginBottom: '16px' }}>{t('contact.eyebrow')}</p>
             <h2 className="fl-section-title" style={{ marginBottom: '16px' }}>
-              Ai <em>întrebări?</em>
+              {t('contact.title1')}<em>{t('contact.title2')}</em>
             </h2>
             <p className="fl-contact-sub">
-              Scrie-ne și îți răspundem în cel mai scurt timp.
+              {t('contact.sub')}
             </p>
             <form className="fl-contact-form" onSubmit={handleContactSubmit}>
               <input
@@ -443,7 +464,7 @@ function LandingPage({ user }) {
                 <input
                   className="fl-input"
                   type="text"
-                  placeholder="Nume"
+                  placeholder={t('contact.name')}
                   value={contactForm.nume}
                   onChange={(e) => setContactForm((prev) => ({ ...prev, nume: e.target.value }))}
                   required
@@ -459,14 +480,14 @@ function LandingPage({ user }) {
               </div>
               <textarea
                 className="fl-input"
-                placeholder="Mesajul tău"
+                placeholder={t('contact.message')}
                 rows="5"
                 value={contactForm.mesaj}
                 onChange={(e) => setContactForm((prev) => ({ ...prev, mesaj: e.target.value }))}
                 required
               />
               <button type="submit" className="fl-btn-send" disabled={contactSending}>
-                {contactSending ? 'Se trimite...' : 'Trimite mesaj'}
+                {contactSending ? t('contact.sending') : t('contact.send')}
               </button>
               {contactFeedback && (
                 <p className="fl-contact-feedback">{contactFeedback}</p>
@@ -491,29 +512,29 @@ function LandingPage({ user }) {
   textDecoration: 'none'
 }}>MINA</span></div>
             <p className="fl-footer-tagline">
-              Galerii profesionale pentru fotografi.<br />
-              Made with ♥ în România.
+              {t('footer.tagline1')}<br />
+              {t('footer.tagline2')}
             </p>
           </div>
           <div className="fl-footer-col">
-            <h4>Produs</h4>
-            <a href="#features">Funcționalități</a>
-            <a href="#preturi">Prețuri</a>
+            <h4>{t('footer.product')}</h4>
+            <a href="#features">{t('nav.features')}</a>
+            <a href="#preturi">{t('nav.pricing')}</a>
           </div>
           <div className="fl-footer-col">
-            <h4>Companie</h4>
-            <a href="#contact">Contact</a>
+            <h4>{t('footer.company')}</h4>
+            <a href="#contact">{t('nav.contact')}</a>
           </div>
           <div className="fl-footer-col">
-            <h4>Legal</h4>
+            <h4>{t('footer.legal')}</h4>
             <div className="fl-footer-legal-links">
-              <Link to="/termeni">Termeni</Link>
+              <Link to="/termeni">{t('footer.terms')}</Link>
               <span>·</span>
-              <Link to="/confidentialitate">Confidențialitate</Link>
+              <Link to="/confidentialitate">{t('footer.privacy')}</Link>
               <span>·</span>
-              <Link to="/refund">Refund</Link>
+              <Link to="/refund">{t('footer.refund')}</Link>
               <span>·</span>
-              <button type="button" className="fl-footer-cookie-btn" onClick={openCookieSettings}>Cookie-uri</button>
+              <button type="button" className="fl-footer-cookie-btn" onClick={openCookieSettings}>{t('footer.cookies')}</button>
               <span>·</span>
               <a href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer">ANPC — SAL</a>
             </div>
@@ -521,7 +542,7 @@ function LandingPage({ user }) {
         </div>
         <div className="fl-footer-bottom">
           <span className="fl-footer-copy">© 2026 Mina · LAPADUS S.R.L. · CUI 41893743 · J2019001739017</span>
-          <span className="fl-footer-made">Construit în România ✦</span>
+          <span className="fl-footer-made">{t('footer.made')}</span>
         </div>
       </footer>
 

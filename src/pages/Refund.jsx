@@ -1,6 +1,10 @@
 import LegalPage from './LegalPage'
+import { RefundEn } from './legal-en'
+import { useLocale } from '../i18n'
 
 export default function Refund() {
+  const { lang } = useLocale()
+  if (lang === 'en') return <RefundEn />
   return (
     <LegalPage title="Politică de Rambursare" updatedAt="August 2026">
       <section>

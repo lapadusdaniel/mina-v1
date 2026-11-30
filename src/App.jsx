@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { tt } from './i18n'
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import './App.css'
 import Login from './components/login.jsx'
@@ -203,7 +204,7 @@ function App() {
     navigate('/dashboard')
   }
   const handleLogout = async () => {
-    if (!window.confirm('Sigur vrei să te deconectezi?')) return
+    if (!window.confirm(tt('app.confirm_logout'))) return
     try { await authService.logout() } catch (e) { console.error(e) }
     setUser(null)
     navigate('/')

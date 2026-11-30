@@ -1,3 +1,14 @@
+### 2026-11-30 — Prețuri în stil wfolio + ciclu de viață galerii (branch `feature/wfolio-parity`, nepublicat)
+
+- Catalog public nou: Free 15 GB, Start 300 GB (19 lei/lună, 190 lei/an), Nelimitat (45 lei/lună, 440 lei/an, utilizare corectă ~1,5 TB/an)
+- Prețurile sunt definite în cod (`pricing.config.js` + `functions/src/services/plan-catalog.service.js`) și trimise la Stripe inline (`price_data`); nu mai trebuie create prețuri în Stripe
+- Planurile noi se mapează pe planurile interne existente (Start → Esential, Nelimitat → Studio); abonamentele vechi rămân valabile, Esențial primește 300 GB
+- Galerii: expirare implicită 3 luni, maximum 1 an de azi, fără „durată nelimitată”; restaurarea din coș dă o perioadă nouă de 3 luni dacă cea veche s-a încheiat
+- Job de noapte: plafonează expirările (galeriile vechi fără expirare primesc 1 an), trimite email cu 7 zile înainte, mută galeriile expirate în coș (30 de zile, apoi ștergere)
+- Limita per fișier crescută de la 25 MB la 200 MB
+- Termeni: secțiunile 4.2, 4.4 (utilizare corectă) și 4.5 (perioada de păstrare)
+- Rezultate: teste 82/82 PASS, build PASS, lint 0 erori
+
 ### 2026-08-06 — Preț Fondator + prețuri Standard Stripe
 
 - Recalculat costurile pe infrastructura reală Backblaze B2; păstrate cotele Free 15 GB, Esențial 100 GB, Plus 500 GB, Pro 1 TB și Studio 2 TB

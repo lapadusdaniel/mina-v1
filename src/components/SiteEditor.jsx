@@ -89,13 +89,13 @@ const S = {
   input: {
     width: '100%',
     padding: '10px 13px',
-    border: '1px solid #e5e5e7',
+    border: '1px solid #ece8e1',
     borderRadius: '9px',
-    fontFamily: "'DM Sans', sans-serif",
+    fontFamily: "'Jost', sans-serif",
     fontSize: '13.5px',
     fontWeight: 300,
-    color: '#1a1a1f',
-    background: '#fafafa',
+    color: '#2b2a28',
+    background: '#fbfaf7',
     outline: 'none',
     boxSizing: 'border-box',
     transition: 'border-color 0.15s, box-shadow 0.15s',
@@ -112,14 +112,14 @@ const S = {
 }
 
 const onFocus = (e) => {
-  e.target.style.borderColor = '#1a1a1f'
+  e.target.style.borderColor = '#2b2a28'
   e.target.style.boxShadow = '0 0 0 3px rgba(26,26,31,0.06)'
   e.target.style.background = '#fff'
 }
 const onBlur = (e) => {
-  e.target.style.borderColor = '#e5e5e7'
+  e.target.style.borderColor = '#ece8e1'
   e.target.style.boxShadow = 'none'
-  e.target.style.background = '#fafafa'
+  e.target.style.background = '#fbfaf7'
 }
 
 function Field({ label, children, hint }) {
@@ -127,7 +127,7 @@ function Field({ label, children, hint }) {
     <div style={{ marginBottom: 16 }}>
       {label && <label style={S.label}>{label}</label>}
       {children}
-      {hint && <p style={{ fontSize: '11.5px', color: '#a1a1a6', marginTop: 5 }}>{hint}</p>}
+      {hint && <p style={{ fontSize: '11.5px', color: '#a8a299', marginTop: 5 }}>{hint}</p>}
     </div>
   )
 }
@@ -184,7 +184,7 @@ function PhotoField({ label, currentUrl, onUpload, uploading, hint }) {
             padding: '8px 14px', background: 'transparent',
             border: '1px dashed #d0d0d5', borderRadius: 8,
             cursor: uploading ? 'not-allowed' : 'pointer',
-            fontFamily: "'DM Sans', sans-serif",
+            fontFamily: "'Jost', sans-serif",
             fontSize: '12.5px', color: '#888',
             width: 'fit-content',
           }}
@@ -217,14 +217,14 @@ function AddBtn({ label, onClick, small }) {
         border: '1px dashed #d0d0d5',
         borderRadius: 8,
         cursor: 'pointer',
-        fontFamily: "'DM Sans', sans-serif",
+        fontFamily: "'Jost', sans-serif",
         fontSize: small ? '12px' : '13px',
         color: '#888',
         width: '100%',
         justifyContent: 'center',
         transition: 'border-color 0.15s, color 0.15s',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#1a1a1f'; e.currentTarget.style.color = '#1a1a1f' }}
+      onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#2b2a28'; e.currentTarget.style.color = '#2b2a28' }}
       onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#d0d0d5'; e.currentTarget.style.color = '#888' }}
     >
       <Plus size={small ? 12 : 14} /> {label}
@@ -244,7 +244,7 @@ function ToggleField({ label, hint, checked, onChange }) {
         <strong style={{ display: 'block', marginBottom: 3, fontSize: 13, fontWeight: 500, color: '#343438' }}>{label}</strong>
         {hint && <small style={{ display: 'block', color: '#9999a0', fontSize: 11, lineHeight: 1.45 }}>{hint}</small>}
       </span>
-      <span style={{ position: 'relative', flexShrink: 0, width: 36, height: 20, borderRadius: 999, background: checked ? '#1a1a1f' : '#d9d9dd', transition: 'background 0.15s' }}>
+      <span style={{ position: 'relative', flexShrink: 0, width: 36, height: 20, borderRadius: 999, background: checked ? '#2b2a28' : '#d9d9dd', transition: 'background 0.15s' }}>
         <input
           type="checkbox"
           checked={checked}
@@ -595,7 +595,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
 
   if (loading || planLoading) {
     return (
-      <div style={{ padding: '60px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#a1a1a6', fontSize: '13px' }}>
+      <div style={{ padding: '60px', textAlign: 'center', fontFamily: "'Jost', sans-serif", color: '#a8a299', fontSize: '13px' }}>
         Se încarcă...
       </div>
     )
@@ -603,16 +603,16 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
 
   if (userPlan === 'Free') {
     return (
-      <div style={{ minHeight: '65vh', display: 'grid', placeItems: 'center', padding: '32px 20px', fontFamily: "'DM Sans', sans-serif" }}>
+      <div style={{ minHeight: '65vh', display: 'grid', placeItems: 'center', padding: '32px 20px', fontFamily: "'Jost', sans-serif" }}>
         <div style={{ width: 'min(520px, 100%)', padding: '42px 34px', border: '1px solid #e7e4df', borderRadius: 18, background: '#fff', textAlign: 'center', boxShadow: '0 16px 50px rgba(20,20,20,0.06)' }}>
-          <Globe size={28} strokeWidth={1.5} style={{ marginBottom: 16, color: '#1a1a1f' }} />
-          <h2 style={{ margin: '0 0 10px', fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 28, fontWeight: 400, color: '#1a1a1f' }}>
+          <Globe size={28} strokeWidth={1.5} style={{ marginBottom: 16, color: '#2b2a28' }} />
+          <h2 style={{ margin: '0 0 10px', fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 28, fontWeight: 400, color: '#2b2a28' }}>
             Site-ul tău de prezentare
           </h2>
           <p style={{ margin: '0 auto 24px', maxWidth: 410, color: '#77777f', fontSize: 14, lineHeight: 1.65 }}>
             Editorul de site este inclus în toate abonamentele plătite. Alege planul potrivit și publică-ți portofoliul pe un link Mina.
           </p>
-          <a href="/dashboard?tab=abonament" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', borderRadius: 999, background: '#1a1a1f', color: '#fff', textDecoration: 'none', fontSize: 13, fontWeight: 500 }}>
+          <a href="/dashboard?tab=abonament" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', borderRadius: 999, background: '#2b2a28', color: '#fff', textDecoration: 'none', fontSize: 13, fontWeight: 500 }}>
             Vezi abonamentele <ChevronRight size={14} />
           </a>
         </div>
@@ -626,20 +626,20 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
       <div style={{ position: 'relative' }}>
         <div style={{
           position: 'sticky', top: 52, zIndex: 200,
-          background: '#111',
+          background: '#2b2a28',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '10px 20px', gap: 12,
         }}>
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.04em' }}>
+          <span style={{ fontFamily: "'Jost', sans-serif", fontSize: '12px', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.04em' }}>
             {siteUrl || 'Previzualizare site'}
           </span>
           <button
             onClick={() => setShowFullPreview(false)}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
-              padding: '7px 16px', background: '#fff', color: '#1a1a1f',
+              padding: '7px 16px', background: '#fff', color: '#2b2a28',
               border: 'none', borderRadius: '100px', cursor: 'pointer',
-              fontFamily: "'DM Sans', sans-serif", fontSize: '12.5px', fontWeight: 500,
+              fontFamily: "'Jost', sans-serif", fontSize: '12.5px', fontWeight: 500,
             }}
           >
             ← Editor
@@ -652,7 +652,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
 
   // ── Two-panel edit mode ──
   return (
-    <div style={{ fontFamily: "'DM Sans', sans-serif", display: 'flex', flexDirection: 'column' }}>
+    <div style={{ fontFamily: "'Jost', sans-serif", display: 'flex', flexDirection: 'column' }}>
 
       {/* ── Top Bar ── */}
       <div style={{
@@ -676,7 +676,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
               target="_blank"
               rel="noreferrer"
               style={{
-                fontSize: '12.5px', fontWeight: 400, color: '#86868b',
+                fontSize: '12.5px', fontWeight: 400, color: '#857f77',
                 textDecoration: 'none', letterSpacing: '0.01em',
                 display: 'flex', alignItems: 'center', gap: 5,
               }}
@@ -685,7 +685,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
             </a>
           ) : (
             <span style={{ fontSize: '12px', color: '#c0c0c8' }}>
-              Setează un nume de brand în Setări
+              Setează numele de brand în Brand și site → Profil public
             </span>
           )}
         </div>
@@ -723,7 +723,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
             disabled={saving}
             style={{
               ...btnStyle('#fff'),
-              background: saving ? '#555' : '#1a1a1f',
+              background: saving ? '#555' : '#2b2a28',
               borderColor: 'transparent',
             }}
           >
@@ -767,11 +767,11 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                   padding: '12px 4px',
                   background: 'none',
                   border: 'none',
-                  borderBottom: activeTab === tab ? '2px solid #1a1a1f' : '2px solid transparent',
-                  fontFamily: "'DM Sans', sans-serif",
+                  borderBottom: activeTab === tab ? '2px solid #2b2a28' : '2px solid transparent',
+                  fontFamily: "'Jost', sans-serif",
                   fontSize: '11px',
                   fontWeight: activeTab === tab ? 500 : 400,
-                  color: activeTab === tab ? '#1a1a1f' : '#888',
+                  color: activeTab === tab ? '#2b2a28' : '#888',
                   cursor: 'pointer',
                   letterSpacing: '0.01em',
                   marginBottom: '-1px',
@@ -828,7 +828,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                 {(form.portfolio || []).map((cat) => (
                   <div key={cat.id} style={{ border: '1px solid rgba(0,0,0,0.08)', borderRadius: 10, marginBottom: 12, overflow: 'hidden' }}>
                     {/* Category header */}
-                    <div style={{ padding: '10px 12px', background: '#fafafa', borderBottom: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ padding: '10px 12px', background: '#fbfaf7', borderBottom: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: 8 }}>
                       <input
                         type="text"
                         value={cat.name}
@@ -875,7 +875,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                         padding: '6px 12px', background: 'transparent',
                         border: '1px dashed #d0d0d5', borderRadius: 7,
                         cursor: uploadingCategory === cat.id ? 'wait' : 'pointer',
-                        fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#888',
+                        fontFamily: "'Jost', sans-serif", fontSize: '12px', color: '#888',
                       }}>
                         <Upload size={11} />
                         {uploadingCategory === cat.id ? 'Se încarcă...' : 'Adaugă fotografii'}
@@ -918,7 +918,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                 {(form.pricing || []).map((ev) => (
                   <div key={ev.id} style={{ border: '1px solid rgba(0,0,0,0.08)', borderRadius: 10, marginBottom: 16, overflow: 'hidden' }}>
                     {/* Event type */}
-                    <div style={{ padding: '10px 12px', background: '#fafafa', borderBottom: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ padding: '10px 12px', background: '#fbfaf7', borderBottom: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: 8 }}>
                       <input
                         type="text"
                         value={ev.eventType}
@@ -981,7 +981,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                                   onFocus={onFocus}
                                   onBlur={onBlur}
                                 />
-                                <button type="button" onClick={() => removeInclusion(ev.id, pkg.id, idx)} style={{ background: 'none', border: '1px solid #e5e5e7', borderRadius: 7, cursor: 'pointer', color: '#c0392b', padding: '0 8px', flexShrink: 0 }}>
+                                <button type="button" onClick={() => removeInclusion(ev.id, pkg.id, idx)} style={{ background: 'none', border: '1px solid #ece8e1', borderRadius: 7, cursor: 'pointer', color: '#c0392b', padding: '0 8px', flexShrink: 0 }}>
                                   <X size={11} />
                                 </button>
                               </div>
@@ -989,7 +989,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                             <button
                               type="button"
                               onClick={() => addInclusion(ev.id, pkg.id)}
-                              style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', background: 'transparent', border: '1px dashed #d0d0d5', borderRadius: 7, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", fontSize: '11.5px', color: '#999', marginTop: 2 }}
+                              style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', background: 'transparent', border: '1px dashed #d0d0d5', borderRadius: 7, cursor: 'pointer', fontFamily: "'Jost', sans-serif", fontSize: '11.5px', color: '#999', marginTop: 2 }}
                             >
                               <Plus size={10} /> Adaugă item
                             </button>
@@ -1001,7 +1001,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                               type="checkbox"
                               checked={!!pkg.featured}
                               onChange={(e) => updatePackage(ev.id, pkg.id, 'featured', e.target.checked)}
-                              style={{ accentColor: '#1a1a1f', width: 14, height: 14 }}
+                              style={{ accentColor: '#2b2a28', width: 14, height: 14 }}
                             />
                             <span style={{ fontSize: '12px', fontWeight: 400, color: '#555' }}>Marcat ca „Preferată"</span>
                           </label>
@@ -1076,7 +1076,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
                           style={{
                             height: 42,
                             padding: 4,
-                            border: selected ? '2px solid #1a1a1f' : '1px solid #dedee2',
+                            border: selected ? '2px solid #2b2a28' : '1px solid #dedee2',
                             borderRadius: 8,
                             background: '#fff',
                             cursor: 'pointer',
@@ -1121,7 +1121,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
           minWidth: 0,
           minHeight: 'calc(100vh - 104px)',
           overflowY: 'auto',
-          background: '#f7f7f7',
+          background: '#f8f6f2',
         }}>
           <PhotographerSite previewData={previewData} />
         </div>
@@ -1143,7 +1143,7 @@ function btnStyle(color) {
     border: '1px solid rgba(0,0,0,0.12)',
     borderRadius: '100px',
     cursor: 'pointer',
-    fontFamily: "'DM Sans', sans-serif",
+    fontFamily: "'Jost', sans-serif",
     fontSize: '12.5px',
     fontWeight: 400,
     color,

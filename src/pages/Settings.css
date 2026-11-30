@@ -5,7 +5,7 @@
   padding: 32px 0 48px;
   display: grid;
   gap: 20px;
-  background: #f4f5f8;
+  background: var(--theme-bg);
   box-sizing: border-box;
 }
 
@@ -23,7 +23,7 @@
 
 .settings-header p {
   margin: 0;
-  color: #6e6e73;
+  color: #6f6a63;
   font-size: 14px;
 }
 
@@ -41,7 +41,7 @@
 .settings-tab {
   border: none;
   background: transparent;
-  color: #6e6e73;
+  color: #6f6a63;
   border-radius: 20px;
   padding: 8px 20px;
   font-size: 14px;
@@ -51,7 +51,7 @@
 }
 
 .settings-tab.is-active {
-  background: #1a1a1f;
+  background: #2b2a28;
   color: #ffffff;
 }
 
@@ -76,7 +76,7 @@
 
 .settings-subtitle {
   margin: 0;
-  color: #6e6e73;
+  color: #6f6a63;
   font-size: 14px;
 }
 
@@ -152,7 +152,7 @@
 .settings-danger-text {
   margin: 0;
   font-size: 14px;
-  color: #6e6e73;
+  color: #6f6a63;
 }
 
 .settings-delete-account-btn {

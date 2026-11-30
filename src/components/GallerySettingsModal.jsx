@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { tt } from '../i18n'
 import imageCompression from 'browser-image-compression'
 import { UploadCloud, X, Trash2 } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
@@ -7,6 +8,8 @@ import {
   buildGalleryFormState,
   buildGalleryPayload,
   STORAGE_DURATION_OPTIONS,
+  STORAGE_RULES_HINT,
+  getExpiryDateBounds,
 } from '../utils/gallerySettings'
 
 const {
@@ -117,9 +120,9 @@ function buildWorkerAssetUrl(path) {
 }
 
 function fileLabel(fileCount) {
-  if (fileCount <= 0) return 'Niciun fișier adăugat'
-  if (fileCount === 1) return '1 fișier pregătit pentru upload'
-  return `${fileCount} fișiere pregătite pentru upload`
+  if (fileCount <= 0) return tt('gsettings.niciun_fisier_adaugat')
+  if (fileCount === 1) return tt('gsettings.1_fisier_pregatit_pentru_upload')
+  return tt('gsettings.filecount_fisiere_pregatite_pentru_upload', { v0: fileCount })
 }
 
 function hasFormChanges(formState, initialSnapshot) {
@@ -188,7 +191,7 @@ function CoverPhotoOption({ photoKey, isSelected, onSelect }) {
       type="button"
       onClick={() => onSelect?.(photoKey)}
       style={{
-        border: isSelected ? '2px solid #1d1d1f' : '1px solid #e5e5ea',
+        border: isSelected ? '2px solid #2b2a28' : '1px solid #ece8e1',
         borderRadius: 12,
         overflow: 'hidden',
         background: '#fff',
@@ -203,12 +206,12 @@ function CoverPhotoOption({ photoKey, isSelected, onSelect }) {
       {thumbUrl ? (
         <img
           src={thumbUrl}
-          alt="Copertă disponibilă"
+          alt={tt('gsettings.coperta_disponibila')}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           loading="lazy"
         />
       ) : (
-        <div style={{ width: '100%', height: '100%', background: '#f5f5f7' }} />
+        <div style={{ width: '100%', height: '100%', background: '#f7f5f1' }} />
       )}
     </button>
   )
@@ -337,6 +340,11 @@ export default function GallerySettingsModal({
     setFormState((prev) => ({ ...prev, [field]: value }))
   }
 
+  // Picking a period recomputes the expiry from today, so drop any manual date.
+  const setStorageDuration = (value) => {
+    setFormState((prev) => ({ ...prev, storageMode: 'lifetime', storageDuration: value, storeUntil: '' }))
+  }
+
   const setSetting = (section, key, value) => {
     setFormState((prev) => ({
       ...prev,
@@ -368,7 +376,7 @@ export default function GallerySettingsModal({
   const handleSave = async () => {
     if (!user?.uid) return
     if (!String(formState.galleryName || '').trim()) {
-      alert('Numele galeriei este obligatoriu.')
+      alert(tt('gsettings.numele_galeriei_este_obligatoriu'))
       return
     }
 
@@ -428,7 +436,7 @@ export default function GallerySettingsModal({
       requestClose()
     } catch (error) {
       console.error(error)
-      alert(error?.message || 'Nu am putut salva setările galeriei.')
+      alert(error?.message || tt('gsettings.nu_am_putut_salva_setarile'))
     } finally {
       setSaving(false)
       setUploading(false)
@@ -438,14 +446,14 @@ export default function GallerySettingsModal({
 
   const handleDelete = async () => {
     if (!galerie?.id) return
-    const confirmed = window.confirm('Sigur vrei să ștergi această galerie? Acțiunea nu poate fi anulată.')
+    const confirmed = window.confirm(tt('gsettings.sigur_vrei_sa_stergi_aceasta'))
     if (!confirmed) return
     try {
       await onDeleted?.(galerie.id)
       onClose?.()
     } catch (error) {
       console.error(error)
-      alert('Nu am putut șterge galeria.')
+      alert(tt('gsettings.nu_am_putut_sterge_galeria'))
     }
   }
 
@@ -508,7 +516,7 @@ export default function GallerySettingsModal({
       setCoverPickerOpen(false)
     } catch (error) {
       console.error(error)
-      alert('Nu am putut încărca coperta galeriei.')
+      alert(tt('gsettings.nu_am_putut_incarca_coperta'))
     } finally {
       setUploading(false)
       setUploadProgress(0)
@@ -543,7 +551,7 @@ export default function GallerySettingsModal({
       <div className="gallery-config-overlay" onClick={requestClose}>
         <div className="gallery-config-modal gallery-config-modal--create" onClick={(event) => event.stopPropagation()}>
           <div className="gallery-config-header gallery-config-header--create">
-            <h3>Galerie nouă</h3>
+            <h3>{tt('gsettings.galerie_noua')}</h3>
             <button type="button" className="gallery-config-close" onClick={requestClose}>
               <X size={20} />
             </button>
@@ -551,16 +559,16 @@ export default function GallerySettingsModal({
 
           <div className="gallery-config-body gallery-config-body--create">
             <section className="gallery-config-card gallery-config-card--create">
-              <label className="gallery-config-label">Nume galerie</label>
+              <label className="gallery-config-label">{tt('gsettings.nume_galerie')}</label>
               <input
                 type="text"
                 value={formState.galleryName}
                 onChange={(event) => setField('galleryName', event.target.value)}
                 className="gallery-config-input"
-                placeholder="Ex: Nuntă Ana și Mihai"
+                placeholder={tt('gsettings.ex_nunta_ana_si_mihai')}
               />
 
-              <label className="gallery-config-label">Data eveniment</label>
+              <label className="gallery-config-label">{tt('gsettings.data_eveniment')}</label>
               <input
                 type="date"
                 value={formState.shootDate}
@@ -568,42 +576,21 @@ export default function GallerySettingsModal({
                 className="gallery-config-input gallery-config-date-input"
               />
 
-              <label className="gallery-config-label">Timp de stocare</label>
-              <div className="gallery-config-segmented">
-                <button
-                  type="button"
-                  className={formState.storageMode === 'lifetime' ? 'active' : ''}
-                  onClick={() => setField('storageMode', 'lifetime')}
-                >
-                  Durată limitată
-                </button>
-                <button
-                  type="button"
-                  className={formState.storageMode === 'indefinite' ? 'active' : ''}
-                  onClick={() => setField('storageMode', 'indefinite')}
-                >
-                  Durată nelimitată
-                </button>
-              </div>
-
-              {formState.storageMode === 'lifetime' && (
-                <>
-                  <label className="gallery-config-label">Perioadă</label>
-                  <select
-                    value={formState.storageDuration}
-                    onChange={(event) => setField('storageDuration', event.target.value)}
-                    className="gallery-config-input"
-                  >
-                    {STORAGE_DURATION_OPTIONS.map((option) => (
-                      <option key={option.key} value={option.key}>{option.label}</option>
-                    ))}
-                  </select>
-                </>
-              )}
+              <label className="gallery-config-label">{tt('gsettings.timp_de_stocare')}</label>
+              <select
+                value={formState.storageDuration}
+                onChange={(event) => setStorageDuration(event.target.value)}
+                className="gallery-config-input"
+              >
+                {STORAGE_DURATION_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>{tt(`duration.${option.key}`) || option.label}</option>
+                ))}
+              </select>
+              <p className="gallery-config-sub-label">{tt('gsettings.storage_hint')}</p>
 
               <div className="gallery-config-create-toggle-wrap">
                 <ToggleField
-                  label="Permite descărcarea fișierelor originale"
+                  label={tt('gsettings.permite_descarcarea_fisierelor_originale')}
                   checked={!!formState.settings.main.allowOriginalDownloads}
                   onChange={(value) => setSetting('main', 'allowOriginalDownloads', value)}
                 />
@@ -614,10 +601,10 @@ export default function GallerySettingsModal({
           <div className="gallery-config-footer gallery-config-footer--create">
             <div className="gallery-config-actions gallery-config-actions--create">
               <button type="button" className="btn-secondary" onClick={requestClose} disabled={saving || uploading}>
-                Anulează
+                {tt('gsettings.anuleaza')}
               </button>
               <button type="button" className="btn-primary" onClick={handleSave} disabled={saveDisabled}>
-                {saving ? 'Se salvează...' : 'Creează galerie'}
+                {saving ? tt('gsettings.se_salveaza') : tt('gsettings.creeaza_galerie')}
               </button>
             </div>
           </div>
@@ -630,13 +617,13 @@ export default function GallerySettingsModal({
     <div className="gallery-config-overlay" onClick={requestClose}>
       <div className="gallery-config-modal" onClick={(event) => event.stopPropagation()}>
         <div className="gallery-config-header">
-          <h3>{isCreate ? 'Galerie nouă' : 'Setări galerie'}</h3>
+          <h3>{isCreate ? tt('gsettings.galerie_noua') : tt('gsettings.setari_galerie')}</h3>
           <button type="button" className="gallery-config-close" onClick={requestClose}>
             <X size={20} />
           </button>
         </div>
 
-        <div className="gallery-config-tabs" role="tablist" aria-label="Setări galerie">
+        <div className="gallery-config-tabs" role="tablist" aria-label={tt('gsettings.setari_galerie')}>
           {TABS.map((tab) => (
             <button
               key={tab.key}
@@ -646,7 +633,7 @@ export default function GallerySettingsModal({
               aria-selected={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
             >
-              {tab.label}
+              {tt(`gsettings.tab.${tab.key}`) || tab.label}
             </button>
           ))}
         </div>
@@ -655,16 +642,16 @@ export default function GallerySettingsModal({
           {activeTab === 'main' && (
             <>
               <section className="gallery-config-card">
-                <label className="gallery-config-label">Nume galerie</label>
+                <label className="gallery-config-label">{tt('gsettings.nume_galerie')}</label>
                 <input
                   type="text"
                   value={formState.galleryName}
                   onChange={(event) => setField('galleryName', event.target.value)}
                   className="gallery-config-input"
-                  placeholder="Ex: Nuntă Ana și Mihai"
+                  placeholder={tt('gsettings.ex_nunta_ana_si_mihai')}
                 />
 
-                <label className="gallery-config-label">Data eveniment</label>
+                <label className="gallery-config-label">{tt('gsettings.data_eveniment')}</label>
                 <input
                   type="date"
                   value={formState.shootDate}
@@ -672,64 +659,46 @@ export default function GallerySettingsModal({
                   className="gallery-config-input"
                 />
 
-                <label className="gallery-config-label">Timp de stocare</label>
-                <div className="gallery-config-segmented">
-                  <button
-                    type="button"
-                    className={formState.storageMode === 'lifetime' ? 'active' : ''}
-                    onClick={() => setField('storageMode', 'lifetime')}
-                  >
-                    Durată limitată
-                  </button>
-                  <button
-                    type="button"
-                    className={formState.storageMode === 'indefinite' ? 'active' : ''}
-                    onClick={() => setField('storageMode', 'indefinite')}
-                  >
-                    Durată nelimitată
-                  </button>
-                </div>
+                <label className="gallery-config-label">{tt('gsettings.timp_de_stocare_de_azi')}</label>
+                <select
+                  value={formState.storageDuration}
+                  onChange={(event) => setStorageDuration(event.target.value)}
+                  className="gallery-config-input"
+                >
+                  {STORAGE_DURATION_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>{tt(`duration.${option.key}`) || option.label}</option>
+                  ))}
+                </select>
 
-                {formState.storageMode === 'lifetime' && (
-                  <>
-                    <select
-                      value={formState.storageDuration}
-                      onChange={(event) => setField('storageDuration', event.target.value)}
-                      className="gallery-config-input"
-                    >
-                      {STORAGE_DURATION_OPTIONS.map((option) => (
-                        <option key={option.key} value={option.key}>{option.label}</option>
-                      ))}
-                    </select>
-
-                    <label className="gallery-config-sub-label">Sau alege manual data expirării</label>
-                    <input
-                      type="date"
-                      value={formState.storeUntil}
-                      onChange={(event) => setField('storeUntil', event.target.value)}
-                      className="gallery-config-input"
-                    />
-                  </>
-                )}
+                <label className="gallery-config-sub-label">{tt('gsettings.sau_alege_manual_data_expirarii')}</label>
+                <input
+                  type="date"
+                  value={formState.storeUntil}
+                  min={getExpiryDateBounds().min}
+                  max={getExpiryDateBounds().max}
+                  onChange={(event) => setField('storeUntil', event.target.value)}
+                  className="gallery-config-input"
+                />
+                <p className="gallery-config-sub-label">{tt('gsettings.storage_hint')}</p>
 
               </section>
 
               <section className="gallery-config-card">
                 <ToggleField
-                  label="Permite descărcarea fișierelor originale"
+                  label={tt('gsettings.permite_descarcarea_fisierelor_originale')}
                   checked={!!formState.settings.main.allowOriginalDownloads}
                   onChange={(value) => setSetting('main', 'allowOriginalDownloads', value)}
                 />
                 <ToggleField
-                  label="Aplică watermark"
-                  hint="Disponibil în etapa următoare."
+                  label={tt('gsettings.aplica_watermark')}
+                  hint={tt('gsettings.disponibil_in_etapa_urmatoare')}
                   checked={!!formState.settings.main.watermarkEnabled}
                   onChange={(value) => setSetting('main', 'watermarkEnabled', value)}
                 />
               </section>
 
               <section className="gallery-config-card">
-                <label className="gallery-config-label">Layout grilă</label>
+                <label className="gallery-config-label">{tt('gsettings.layout_grila')}</label>
                 <div className="gallery-config-grid-picker">
                   {GRID_LAYOUTS.map((layout) => (
                     <button
@@ -740,14 +709,14 @@ export default function GallerySettingsModal({
                       aria-pressed={formState.gridLayout === layout.key}
                     >
                       <span className="gallery-config-grid-icon">{layout.icon}</span>
-                      <span className="gallery-config-grid-label">{layout.label}</span>
+                      <span className="gallery-config-grid-label">{tt(`gsettings.grid.${layout.key}`) || layout.label}</span>
                     </button>
                   ))}
                 </div>
               </section>
 
               <section className="gallery-config-card">
-                <label className="gallery-config-label">Copertă galerie</label>
+                <label className="gallery-config-label">{tt('gsettings.coperta_galerie')}</label>
                 <input
                   ref={coverUploadInputRef}
                   type="file"
@@ -768,11 +737,11 @@ export default function GallerySettingsModal({
                           setCoverFocalPoint({ x: 50, y: 50 })
                         }
                       }}
-                      aria-label="Setează focal point pentru copertă"
+                      aria-label={tt('gsettings.seteaza_focal_point_pentru_coperta')}
                     >
                       <img
                         src={coverPreviewUrl}
-                        alt="Preview copertă"
+                        alt={tt('gsettings.preview_coperta')}
                         className="gallery-config-cover-preview-img"
                         style={{ objectPosition: coverFocalPoint.x + '% ' + coverFocalPoint.y + '%' }}
                       />
@@ -782,7 +751,7 @@ export default function GallerySettingsModal({
                       />
                     </div>
                     <p className="gallery-config-sub-label">
-                      Click pe imagine pentru a seta punctul de focus al copertei.
+                      {tt('gsettings.click_pe_imagine_pentru_a')}
                     </p>
                     <p className="gallery-config-cover-focal-values">
                       X: {Math.round(coverFocalPoint.x)}% · Y: {Math.round(coverFocalPoint.y)}%
@@ -790,7 +759,7 @@ export default function GallerySettingsModal({
                   </>
                 ) : (
                   <p className="gallery-config-sub-label">
-                    Coperta se poate poziționa după ce galeria are cel puțin o fotografie.
+                    {tt('gsettings.coperta_se_poate_pozitiona_dupa')}
                   </p>
                 )}
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
@@ -800,7 +769,7 @@ export default function GallerySettingsModal({
                     onClick={() => coverUploadInputRef.current?.click()}
                     disabled={uploading}
                   >
-                    {uploading ? `Se încarcă... ${uploadProgress}%` : 'Încarcă copertă'}
+                    {uploading ? tt('gsettings.se_incarca_uploadprogress', { v0: uploadProgress }) : tt('gsettings.incarca_coperta')}
                   </button>
                   <button
                     type="button"
@@ -808,7 +777,7 @@ export default function GallerySettingsModal({
                     onClick={() => setCoverPickerOpen((prev) => !prev)}
                     disabled={availableCoverPhotos.length === 0}
                   >
-                    Alege din galerie
+                    {tt('gsettings.alege_din_galerie')}
                   </button>
                 </div>
                 {coverPickerOpen && (
@@ -831,7 +800,7 @@ export default function GallerySettingsModal({
                         ))}
                       </div>
                     ) : (
-                      <p className="gallery-config-sub-label">Galeria nu are încă poze disponibile pentru selecția copertei.</p>
+                      <p className="gallery-config-sub-label">{tt('gsettings.galeria_nu_are_inca_poze')}</p>
                     )}
                   </div>
                 )}
@@ -839,7 +808,7 @@ export default function GallerySettingsModal({
 
               {isCreate && (
                 <section className="gallery-config-card">
-                  <label className="gallery-config-label">Upload inițial (opțional)</label>
+                  <label className="gallery-config-label">{tt('gsettings.upload_initial_optional')}</label>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -864,7 +833,7 @@ export default function GallerySettingsModal({
                     }}
                   >
                     <UploadCloud size={18} />
-                    <span>Adaugă fotografii sau trage aici</span>
+                    <span>{tt('gsettings.adauga_fotografii_sau_trage_aici')}</span>
                   </div>
 
                   <p className="gallery-config-upload-meta">{fileLabel(pendingFiles.length)}</p>
@@ -873,13 +842,13 @@ export default function GallerySettingsModal({
                       {pendingFiles.slice(0, 8).map((file, index) => (
                         <div key={`${file.name}-${index}`} className="gallery-config-upload-item">
                           <span>{file.name}</span>
-                          <button type="button" onClick={() => removePendingFile(index)} aria-label="Elimină fișier">
+                          <button type="button" onClick={() => removePendingFile(index)} aria-label={tt('gsettings.elimina_fisier')}>
                             <X size={14} />
                           </button>
                         </div>
                       ))}
                       {pendingFiles.length > 8 && (
-                        <p className="gallery-config-upload-more">+{pendingFiles.length - 8} fișiere</p>
+                        <p className="gallery-config-upload-more">+{pendingFiles.length - 8} {tt('gsettings.files_word')}</p>
                       )}
                     </div>
                   )}
@@ -892,12 +861,12 @@ export default function GallerySettingsModal({
             <>
               <section className="gallery-config-card">
                 <ToggleField
-                  label="Permite selecția de fotografii"
+                  label={tt('gsettings.permite_selectia_de_fotografii')}
                   checked={!!formState.settings.favorites.allowPhotoSelection}
                   onChange={(value) => setSetting('favorites', 'allowPhotoSelection', value)}
                 />
 
-                <label className="gallery-config-label">Nume secțiune favorite</label>
+                <label className="gallery-config-label">{tt('gsettings.nume_sectiune_favorite')}</label>
                 <input
                   type="text"
                   value={formState.settings.favorites.favoritesName}
@@ -906,7 +875,7 @@ export default function GallerySettingsModal({
                 />
 
                 <ToggleField
-                  label="Limitează numărul de fotografii selectate"
+                  label={tt('gsettings.limiteaza_numarul_de_fotografii_selectate')}
                   checked={!!formState.settings.favorites.limitSelectedPhotos}
                   onChange={(value) => setSetting('favorites', 'limitSelectedPhotos', value)}
                 />
@@ -923,26 +892,26 @@ export default function GallerySettingsModal({
                 )}
 
                 <ToggleField
-                  label="Permite comentarii la selecții"
+                  label={tt('gsettings.permite_comentarii_la_selectii')}
                   checked={!!formState.settings.favorites.allowComments}
                   onChange={(value) => setSetting('favorites', 'allowComments', value)}
                 />
               </section>
 
               <section className="gallery-config-card">
-                <p className="gallery-config-label">Date client solicitate</p>
+                <p className="gallery-config-label">{tt('gsettings.date_client_solicitate')}</p>
                 <ToggleField
-                  label="Solicită email"
+                  label={tt('gsettings.solicita_email')}
                   checked={!!formState.settings.favorites.requireEmail}
                   onChange={(value) => setSetting('favorites', 'requireEmail', value)}
                 />
                 <ToggleField
-                  label="Solicită număr de telefon"
+                  label={tt('gsettings.solicita_numar_de_telefon')}
                   checked={!!formState.settings.favorites.requirePhoneNumber}
                   onChange={(value) => setSetting('favorites', 'requirePhoneNumber', value)}
                 />
                 <ToggleField
-                  label="Solicită informații adiționale"
+                  label={tt('gsettings.solicita_informatii_aditionale')}
                   checked={!!formState.settings.favorites.requireAdditionalInfo}
                   onChange={(value) => setSetting('favorites', 'requireAdditionalInfo', value)}
                 />
@@ -953,22 +922,22 @@ export default function GallerySettingsModal({
           {activeTab === 'reviews' && (
             <section className="gallery-config-card">
               <ToggleField
-                label="Permite recenzii"
+                label={tt('gsettings.permite_recenzii')}
                 checked={!!formState.settings.reviews.allowReviews}
                 onChange={(value) => setSetting('reviews', 'allowReviews', value)}
               />
 
-              <label className="gallery-config-label">Mesaj recenzie</label>
+              <label className="gallery-config-label">{tt('gsettings.mesaj_recenzie')}</label>
               <textarea
                 rows="4"
                 value={formState.settings.reviews.reviewMessage}
                 onChange={(event) => setSetting('reviews', 'reviewMessage', event.target.value)}
                 className="gallery-config-textarea"
-                placeholder="Spune clientului ce tip de feedback dorești"
+                placeholder={tt('gsettings.spune_clientului_ce_tip_de')}
               />
 
               <ToggleField
-                label="Solicită recenzie după download"
+                label={tt('gsettings.solicita_recenzie_dupa_download')}
                 checked={!!formState.settings.reviews.askReviewAfterDownload}
                 onChange={(value) => setSetting('reviews', 'askReviewAfterDownload', value)}
               />
@@ -978,17 +947,17 @@ export default function GallerySettingsModal({
           {activeTab === 'contacts' && (
             <section className="gallery-config-card">
               <ToggleField
-                label="Afișează buton Share"
+                label={tt('gsettings.afiseaza_buton_share')}
                 checked={!!formState.settings.contacts.showShareButton}
                 onChange={(value) => setSetting('contacts', 'showShareButton', value)}
               />
               <ToggleField
-                label="Afișează card de business"
+                label={tt('gsettings.afiseaza_card_de_business')}
                 checked={!!formState.settings.contacts.showBusinessCardWidget}
                 onChange={(value) => setSetting('contacts', 'showBusinessCardWidget', value)}
               />
               <ToggleField
-                label="Afișează numele și website-ul pe cover"
+                label={tt('gsettings.afiseaza_numele_si_website_ul')}
                 checked={!!formState.settings.contacts.showNameWebsiteOnCover}
                 onChange={(value) => setSetting('contacts', 'showNameWebsiteOnCover', value)}
               />
@@ -998,21 +967,21 @@ export default function GallerySettingsModal({
           {activeTab === 'privacy' && (
             <section className="gallery-config-card">
               <ToggleField
-                label="Protejează galeria cu parolă"
-                hint="Varianta simplă pentru MVP."
+                label={tt('gsettings.protejeaza_galeria_cu_parola')}
+                hint={tt('gsettings.varianta_simpla_pentru_mvp')}
                 checked={!!formState.settings.privacy.passwordProtected}
                 onChange={(value) => setSetting('privacy', 'passwordProtected', value)}
               />
 
               {formState.settings.privacy.passwordProtected && (
                 <>
-                  <label className="gallery-config-label">Parolă</label>
+                  <label className="gallery-config-label">{tt('gsettings.parola')}</label>
                   <input
                     type="password"
                     value={formState.privacyPassword}
                     onChange={(event) => setField('privacyPassword', event.target.value)}
                     className="gallery-config-input"
-                    placeholder={isCreate ? 'Introdu parola galeriei' : 'Lasă gol ca să păstrezi parola actuală'}
+                    placeholder={isCreate ? 'Introdu parola galeriei' : tt('gsettings.lasa_gol_ca_sa_pastrezi')}
                   />
                 </>
               )}
@@ -1024,7 +993,7 @@ export default function GallerySettingsModal({
               <div className="dashboard-progress-bar">
                 <div className="dashboard-progress-fill" style={{ width: `${uploadProgress}%` }} />
               </div>
-              <p>Se încarcă fișierele: {uploadProgress}%</p>
+              <p>{tt('gsettings.uploading_files')}: {uploadProgress}%</p>
             </div>
           )}
         </div>
@@ -1033,16 +1002,16 @@ export default function GallerySettingsModal({
           {!isCreate && onDeleted ? (
             <button type="button" className="gallery-config-danger" onClick={handleDelete}>
               <Trash2 size={14} />
-              Șterge galerie
+              {tt('gsettings.sterge_galerie')}
             </button>
           ) : <span />}
 
           <div className="gallery-config-actions">
             <button type="button" className="btn-secondary" onClick={requestClose} disabled={saving || uploading}>
-              Anulează
+              {tt('gsettings.anuleaza')}
             </button>
             <button type="button" className="btn-primary" onClick={handleSave} disabled={saveDisabled}>
-              {saving ? 'Se salvează...' : isCreate ? 'Creează galerie' : 'Salvează'}
+              {saving ? tt('gsettings.se_salveaza') : isCreate ? tt('gsettings.creeaza_galerie') : tt('gsettings.salveaza')}
             </button>
           </div>
         </div>

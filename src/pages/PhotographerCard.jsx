@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { tt } from '../i18n'
 import { Link, useParams } from 'react-router-dom'
 import { Globe, Instagram, Mail, MessageCircle } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
@@ -130,7 +131,7 @@ export default function PhotographerCard() {
   if (loading) {
     return (
       <div style={styles.shell}>
-        <div style={styles.loading}>Se încarcă cardul...</div>
+        <div style={styles.loading}>{tt('card.se_incarca_cardul')}</div>
       </div>
     )
   }
@@ -141,8 +142,8 @@ export default function PhotographerCard() {
         <div style={styles.wrapper}>
           <Link to="/" style={styles.minaLink}>MINA</Link>
           <div style={styles.card}>
-            <h1 style={styles.title}>Card indisponibil</h1>
-            <p style={styles.subtitle}>Fotograful nu a publicat încă datele de contact.</p>
+            <h1 style={styles.title}>{tt('card.card_indisponibil')}</h1>
+            <p style={styles.subtitle}>{tt('card.fotograful_nu_a_publicat_inca')}</p>
           </div>
         </div>
       </div>
@@ -185,12 +186,12 @@ export default function PhotographerCard() {
 const styles = {
   shell: {
     minHeight: '100vh',
-    background: '#ffffff',
+    background: '#fcfbf9',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     padding: '32px 20px',
-    fontFamily: "'DM Sans', sans-serif",
+    fontFamily: "'Jost', sans-serif",
   },
   wrapper: {
     width: '100%',
@@ -229,7 +230,7 @@ const styles = {
   },
   title: {
     margin: 0,
-    fontFamily: "'DM Serif Display', Georgia, serif",
+    fontFamily: "'Cormorant Garamond', Georgia, serif",
     fontSize: '1.6rem',
     fontWeight: 400,
     color: '#1d1d1f',

@@ -175,6 +175,8 @@ class SmartBillService {
       useStock: false,
       isDraft: false,
       currency: products[0]?.currency || DEFAULT_CURRENCY,
+      // Foreign-currency invoices go out in English; SmartBill applies the BNR rate.
+      language: (products[0]?.currency || DEFAULT_CURRENCY) === 'RON' ? 'RO' : 'EN',
       products,
     }
 

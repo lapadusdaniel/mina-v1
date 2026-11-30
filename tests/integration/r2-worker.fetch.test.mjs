@@ -759,3 +759,86 @@ test('POST /share-token creates token for owner', async () => {
     globalThis.fetch = originalFetch
   }
 })
+
+test('originals are blocked publicly when the photographer disabled downloads', async () => {
+  const originalFetch = globalThis.fetch
+  const galleryId = 'g-no-downloads'
+  const ownerUid = 'owner-no-downloads'
+  const originalKey = `galerii/${galleryId}/originals/a.jpg`
+  const mediumKey = `galerii/${galleryId}/medium/a.webp`
+  const b2Store = new Map([
+    [originalKey, { body: new Uint8Array([1, 2, 3]), contentType: 'image/jpeg' }],
+    [mediumKey, { body: new Uint8Array([4, 5]), contentType: 'image/webp' }],
+  ])
+  globalThis.fetch = createFirebaseFetchStub({
+    tokenToUid: { ownerTokenNoDownloads: ownerUid },
+    galleryOwnerById: { [galleryId]: ownerUid },
+    galleryDataById: {
+      [galleryId]: {
+        statusActiv: true,
+        publicShareRequired: false,
+        settings: { main: { allowOriginalDownloads: false } },
+      },
+    },
+    b2Store,
+  })
+
+  try {
+    const env = createWorkerEnv()
+    const publicOriginal = await worker.fetch(new Request(`https://worker.example/${originalKey}`), env)
+    assert.equal(publicOriginal.status, 403)
+
+    const publicMedium = await worker.fetch(new Request(`https://worker.example/${mediumKey}`), env)
+    assert.equal(publicMedium.status, 200)
+
+    const publicList = await worker.fetch(
+      new Request(`https://worker.example/?prefix=${encodeURIComponent(`galerii/${galleryId}/originals/`)}`),
+      env
+    )
+    assert.equal(publicList.status, 200)
+
+    const ownerOriginal = await worker.fetch(new Request(`https://worker.example/${originalKey}`, {
+      headers: { Authorization: 'Bearer ownerTokenNoDownloads' },
+    }), env)
+    assert.equal(ownerOriginal.status, 200)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('POST /presign is rejected when declared sizes exceed the remaining quota', async () => {
+  const originalFetch = globalThis.fetch
+  const uid = 'owner-presign-quota'
+  const galleryId = 'g-presign-quota'
+  globalThis.fetch = createFirebaseFetchStub({
+    tokenToUid: { ownerTokenPresign: uid },
+    galleryOwnerById: { [galleryId]: uid },
+    usersByUid: { [uid]: { plan: 'Free', storageUsedBytes: 900 } },
+  })
+
+  try {
+    const env = createWorkerEnv({ STORAGE_LIMIT_FREE_GB: String(1000 / (1024 ** 3)) })
+    const presign = (maxBytes) => worker.fetch(new Request('https://worker.example/presign', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ownerTokenPresign', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        galleryId,
+        files: [
+          { key: `galerii/${galleryId}/originals/a.jpg`, contentType: 'image/jpeg', maxBytes },
+          { key: `galerii/${galleryId}/medium/a.webp`, contentType: 'image/webp', maxBytes },
+        ],
+      }),
+    }), env)
+
+    const tooBig = await presign(500)
+    assert.equal(tooBig.status, 403)
+    assert.equal(await tooBig.text(), 'Quota Exceeded')
+
+    const fits = await presign(50)
+    assert.equal(fits.status, 200)
+    const payload = await fits.json()
+    assert.equal(payload.urls.length, 2)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

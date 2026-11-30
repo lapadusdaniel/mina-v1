@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { tt } from '../i18n'
 import { Building2, ShieldCheck, UserRound } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { BILLING_TYPES, DEFAULT_BILLING_DETAILS } from '../modules/billing/billing.service'
@@ -27,7 +28,7 @@ function BillingSettings({ user }) {
       } catch (err) {
         if (cancelled) return
         console.error('Eroare încărcare billingDetails:', err)
-        setError('Nu pot încărca datele de facturare acum.')
+        setError(tt('billset.nu_pot_incarca_datele_de'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -63,10 +64,10 @@ function BillingSettings({ user }) {
 
     try {
       await billingService.saveBillingDetails(user.uid, form)
-      setSuccess('Datele de facturare au fost salvate.')
+      setSuccess(tt('billset.datele_de_facturare_au_fost'))
     } catch (err) {
       console.error('Eroare salvare billingDetails:', err)
-      setError(String(err?.message || 'Nu am putut salva datele de facturare.'))
+      setError(String(err?.message || tt('billset.nu_am_putut_salva_datele')))
     } finally {
       setSaving(false)
     }
@@ -78,16 +79,16 @@ function BillingSettings({ user }) {
     <section className="bill-settings-card">
       <div className="bill-settings-head">
         <div>
-          <h3>Date de facturare</h3>
-          <p>Setează profilul pentru facturi Stripe/SmartBill (B2C sau B2B).</p>
+          <h3>{tt('billset.date_de_facturare')}</h3>
+          <p>{tt('billset.seteaza_profilul_pentru_facturi_stripe')}</p>
         </div>
       </div>
 
       {loading ? (
-        <p className="bill-settings-muted">Se încarcă datele de facturare...</p>
+        <p className="bill-settings-muted">{tt('billset.se_incarca_datele_de_facturare')}</p>
       ) : (
         <form onSubmit={handleSubmit} className="bill-settings-form">
-          <div className="bill-settings-type-switch" role="radiogroup" aria-label="Tip client facturare">
+          <div className="bill-settings-type-switch" role="radiogroup" aria-label={tt('billset.tip_client_facturare')}>
             <button
               type="button"
               role="radio"
@@ -96,7 +97,7 @@ function BillingSettings({ user }) {
               onClick={() => handleTypeChange(BILLING_TYPES.INDIVIDUAL)}
             >
               <UserRound size={15} />
-              Persoană Fizică
+              {tt('billset.persoana_fizica')}
             </button>
             <button
               type="button"
@@ -106,62 +107,62 @@ function BillingSettings({ user }) {
               onClick={() => handleTypeChange(BILLING_TYPES.BUSINESS)}
             >
               <Building2 size={15} />
-              Persoană Juridică
+              {tt('billset.persoana_juridica')}
             </button>
           </div>
 
           <div className="bill-settings-grid">
             <label className="bill-field bill-field-full">
-              <span>Nume {isBusiness ? 'companie' : 'persoană'}</span>
+              <span>{isBusiness ? tt('billset.name_company') : tt('billset.name_person')}</span>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setField('name', e.target.value)}
-                placeholder={isBusiness ? 'Ex: Mina Studio SRL' : 'Ex: Ion Popescu'}
+                placeholder={isBusiness ? tt('billset.ex_mina_studio_srl') : tt('billset.ex_ion_popescu')}
                 required
               />
             </label>
 
             <label className="bill-field bill-field-full">
-              <span>Adresă</span>
+              <span>{tt('billset.adresa')}</span>
               <input
                 type="text"
                 value={form.address}
                 onChange={(e) => setField('address', e.target.value)}
-                placeholder="Stradă, număr, bloc, apartament"
+                placeholder={tt('billset.strada_numar_bloc_apartament')}
                 required
               />
             </label>
 
             <label className="bill-field">
-              <span>Oraș</span>
+              <span>{tt('billset.oras')}</span>
               <input
                 type="text"
                 value={form.city}
                 onChange={(e) => setField('city', e.target.value)}
-                placeholder="Ex: București"
+                placeholder={tt('billset.ex_bucuresti')}
                 required
               />
             </label>
 
             <label className="bill-field">
-              <span>Județ</span>
+              <span>{tt('billset.judet')}</span>
               <input
                 type="text"
                 value={form.county}
                 onChange={(e) => setField('county', e.target.value)}
-                placeholder="Ex: Ilfov"
+                placeholder={tt('billset.ex_ilfov')}
                 required
               />
             </label>
 
             <label className="bill-field bill-field-full">
-              <span>Țară</span>
+              <span>{tt('billset.tara')}</span>
               <input
                 type="text"
                 value={form.country}
                 onChange={(e) => setField('country', e.target.value)}
-                placeholder="România"
+                placeholder={tt('billset.country_ph')}
                 required
               />
             </label>
@@ -169,23 +170,23 @@ function BillingSettings({ user }) {
             {isBusiness && (
               <>
                 <label className="bill-field">
-                  <span>CUI</span>
+                  <span>{tt('billset.cui')}</span>
                   <input
                     type="text"
                     value={form.cui}
                     onChange={(e) => setField('cui', e.target.value.toUpperCase())}
-                    placeholder="Ex: RO12345678"
+                    placeholder={tt('billset.ex_ro12345678')}
                     required
                   />
                 </label>
 
                 <label className="bill-field">
-                  <span>Reg. Com.</span>
+                  <span>{tt('billset.reg_com')}</span>
                   <input
                     type="text"
                     value={form.regCom}
                     onChange={(e) => setField('regCom', e.target.value.toUpperCase())}
-                    placeholder="Ex: J40/1234/2026"
+                    placeholder={tt('billset.ex_j40_1234_2026')}
                     required
                   />
                 </label>
@@ -198,15 +199,14 @@ function BillingSettings({ user }) {
 
           <div className="bill-settings-actions">
             <button type="submit" className="bill-save-btn" disabled={saving}>
-              {saving ? 'Se salvează...' : 'Salvează datele'}
+              {saving ? tt('billset.se_salveaza') : tt('billset.salveaza_datele')}
             </button>
           </div>
 
           <div className="bill-settings-gdpr">
             <ShieldCheck size={15} />
             <p>
-              Datele de facturare sunt colectate strict pentru emiterea documentelor fiscale obligatorii
-              (conform legislației contabile/fiscale) și sunt folosite exclusiv în scop de facturare.
+              {tt('billset.gdpr_note')}
             </p>
           </div>
         </form>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { tt } from '../i18n'
 import {
   MoreVertical,
   Settings,
@@ -203,9 +204,9 @@ function GalleryRow({
   const downloadCount = Number(galerie?.descarcari || 0)
   const selectionClientsCount = Number(galerie?.selectionClientsCount ?? Object.keys(galerie?.selectii || {}).length ?? 0)
   const selectionTotalCount = Number(galerie?.selectionTotalCount ?? galerie?.favorite?.length ?? 0)
-  const metaBits = [`${fileCount} fișiere`, formatBytes(totalSize)]
-  if (viewCount > 0) metaBits.push(`${viewCount} vizualizări`)
-  if (downloadCount > 0) metaBits.push(`${downloadCount} descărcări`)
+  const metaBits = [tt('galleries.filecount_fisiere', { v0: fileCount }), formatBytes(totalSize)]
+  if (viewCount > 0) metaBits.push(tt('galleries.viewcount_vizualizari', { v0: viewCount }))
+  if (downloadCount > 0) metaBits.push(tt('galleries.downloadcount_descarcari', { v0: downloadCount }))
   const metaText = metaBits.join(' · ')
   const dataEvenimentFormatted = galerie?.dataEveniment ? formatDateRO(galerie.dataEveniment) : null
   const dataExpirareRaw = galerie?.dataExpirare ?? galerie?.expiresAt ?? galerie?.dataExpirarii
@@ -215,15 +216,15 @@ function GalleryRow({
   const daysUntilAutoDelete = isTrashView ? getDaysUntilAutoDelete(galerie?.deletedAt) : null
 
   const activityText = selectionTotalCount > 0
-    ? `${selectionClientsCount || 1} ${selectionClientsCount === 1 ? 'client' : 'clienți'} · ${selectionTotalCount} selectate`
-    : 'Nicio selecție încă'
+    ? tt(selectionClientsCount === 1 || !selectionClientsCount ? 'galleries.activity_one' : 'galleries.activity_many', { clients: selectionClientsCount || 1, picks: selectionTotalCount })
+    : tt('galleries.nicio_selectie_inca')
   const statusLabel = isExpired
-    ? 'Expirat'
+    ? tt('galleries.expirat')
     : fileCount === 0
-      ? 'În pregătire'
+      ? tt('galleries.in_pregatire')
       : selectionTotalCount > 0
-        ? 'Selecții primite'
-        : 'Activ'
+        ? tt('galleries.selectii_primite')
+        : tt('galleries.activ')
 
   const showArchiveInMenu = !isTrashView && !isArchivedView && onArchive
   const showUnarchiveInMenu = isArchivedView && onUnarchive
@@ -236,7 +237,7 @@ function GalleryRow({
         position: 'relative',
         zIndex: isMenuOpen ? 200 : 1,
         background: isSelected ? 'rgba(0,0,0,0.03)' : undefined,
-        boxShadow: isSelected ? 'inset 0 0 0 1.5px #1d1d1f' : undefined,
+        boxShadow: isSelected ? 'inset 0 0 0 1.5px #2b2a28' : undefined,
       }}
     >
       <div
@@ -282,12 +283,12 @@ function GalleryRow({
       <div className="gallery-row-col gallery-row-col-stat gallery-row-col-date" data-label="Data Eveniment">
         <span className="gallery-stat-label">{dataEvenimentFormatted ? `📅 ${dataEvenimentFormatted}` : '—'}</span>
       </div>
-      <div className="gallery-row-col gallery-row-col-stat gallery-row-col-date gallery-row-col-status" data-label={isTrashView ? 'Ștergere' : 'Status'}>
+      <div className="gallery-row-col gallery-row-col-stat gallery-row-col-date gallery-row-col-status" data-label={isTrashView ? tt('galleries.stergere') : 'Status'}>
         {isTrashView && daysUntilAutoDelete != null ? (
-          <span className="gallery-stat-label gallery-trash-days" title="Zile rămase până la ștergere automată recomandată">
+          <span className="gallery-stat-label gallery-trash-days" title={tt('galleries.zile_ramase_pana_la_stergere')}>
             {daysUntilAutoDelete > 0
-              ? `${daysUntilAutoDelete} zile până la ștergere`
-              : 'Expirat pentru ștergere'}
+              ? tt('galleries.daysuntilautodelete_zile_pana_la_stergere', { v0: daysUntilAutoDelete })
+              : tt('galleries.expirat_pentru_stergere')}
           </span>
         ) : (
           <>
@@ -295,8 +296,8 @@ function GalleryRow({
               {statusLabel}
             </span>
             {dataExpirareFormatted && (
-              <span className="gallery-stat-label" style={{ display: 'block', fontSize: '11px', color: '#86868b', marginTop: 2 }}>
-                {isExpired ? `Expirat: ${dataExpirareFormatted}` : `Expiră: ${dataExpirareFormatted}`}
+              <span className="gallery-stat-label" style={{ display: 'block', fontSize: '11px', color: '#857f77', marginTop: 2 }}>
+                {isExpired ? tt('galleries.expirat_dataexpirareformatted', { v0: dataExpirareFormatted }) : tt('galleries.expira_dataexpirareformatted', { v0: dataExpirareFormatted })}
               </span>
             )}
           </>
@@ -305,7 +306,7 @@ function GalleryRow({
       <div className="gallery-row-col gallery-row-col-actions">
         {!isTrashView && (
           <div className="gallery-row-quick-actions">
-            <button type="button" className="gallery-row-quick-btn" onClick={handleCopy} title="Copiază link">
+            <button type="button" className="gallery-row-quick-btn" onClick={handleCopy} title={tt('galleries.copiaza_link')}>
               <Link2 size={16} />
               {copyTooltip && <span className="gallery-row-copy-tooltip">Copiat!</span>}
             </button>
@@ -324,7 +325,7 @@ function GalleryRow({
           <button
             onClick={(e) => { e.stopPropagation(); onToggleMenu?.(); }}
             className="gallery-row-kebab-btn"
-            title="Meniu acțiuni"
+            title={tt('galleries.meniu_actiuni')}
             aria-haspopup="true"
             aria-expanded={isMenuOpen}
           >
@@ -338,7 +339,7 @@ function GalleryRow({
                 onClick={() => { onCloseMenu?.(); onOpenSettings?.(galerie); }}
               >
                 <Settings size={16} />
-                <span>Setări Galerie</span>
+                <span>{tt('galleries.setari_galerie')}</span>
               </button>
               <button
                 type="button"
@@ -354,7 +355,7 @@ function GalleryRow({
                 onClick={() => { onCloseMenu?.(); onTogglePin?.(galerie?.id); }}
               >
                 <Pin size={16} />
-                <span>Fixează galerie</span>
+                <span>{tt('galleries.fixeaza_galerie')}</span>
               </button>
               {showArchiveInMenu && (
                 <button
@@ -363,7 +364,7 @@ function GalleryRow({
                   onClick={() => { onCloseMenu?.(); onArchive?.(galerie?.id); }}
                 >
                   <Archive size={16} />
-                  <span>Arhivează</span>
+                  <span>{tt('galleries.arhiveaza')}</span>
                 </button>
               )}
               {showUnarchiveInMenu && (
@@ -373,7 +374,7 @@ function GalleryRow({
                   onClick={() => { onCloseMenu?.(); onUnarchive(galerie?.id); }}
                 >
                   <ArchiveRestore size={16} />
-                  <span>Reactivează</span>
+                  <span>{tt('galleries.reactiveaza')}</span>
                 </button>
               )}
               <button
@@ -382,18 +383,18 @@ function GalleryRow({
                 onClick={() => {
                   onCloseMenu?.()
                   if (isTrashView) {
-                    if (window.confirm('Sigur vrei să ștergi definitiv această galerie? Nu poate fi recuperată.')) {
+                    if (window.confirm(tt('galleries.sigur_vrei_sa_stergi_definitiv'))) {
                       onDeletePermanently?.(galerie?.id)
                     }
                   } else {
-                    if (window.confirm('Sigur vrei să ștergi această galerie?')) {
+                    if (window.confirm(tt('galleries.sigur_vrei_sa_stergi_aceasta'))) {
                       onMoveToTrash?.(galerie?.id)
                     }
                   }
                 }}
               >
                 <Trash2 size={16} />
-                <span>{isTrashView ? 'Șterge definitiv' : 'Șterge galerie'}</span>
+                <span>{isTrashView ? tt('galleries.sterge_definitiv') : tt('galleries.sterge_galerie')}</span>
               </button>
             </div>
           )}
@@ -415,7 +416,9 @@ export default function AdminGalleryTable({
   onRestore,
   onPreview,
   onGalleryArchived,
-  onGalleryUnarchived
+  onGalleryUnarchived,
+  onSelectTrash,
+  onSelectGalleries,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('Toate categoriile')
@@ -452,7 +455,7 @@ export default function AdminGalleryTable({
       onGalleryArchived?.(id)
     } catch (error) {
       console.error('Error:', error)
-      alert('Eroare la arhivare!')
+      alert(tt('galleries.eroare_la_arhivare'))
     }
   }
 
@@ -462,7 +465,7 @@ export default function AdminGalleryTable({
       onGalleryUnarchived?.(id)
     } catch (error) {
       console.error('Error:', error)
-      alert('Eroare la restaurare din arhivă!')
+      alert(tt('galleries.eroare_la_restaurare_din_arhiva'))
     }
   }
 
@@ -491,7 +494,7 @@ export default function AdminGalleryTable({
   }
 
   const handleBulkMoveToTrash = async () => {
-    if (!selectedGaleriiIds.length || !window.confirm(`Ștergi ${selectedGaleriiIds.length} galerii?`)) return
+    if (!selectedGaleriiIds.length || !window.confirm(tt('galleries.stergi_selectedgaleriiids_length_galerii', { v0: selectedGaleriiIds.length }))) return
     for (const id of selectedGaleriiIds) {
       await handleMoveToTrashWithCleanup(id)
     }
@@ -501,7 +504,7 @@ export default function AdminGalleryTable({
   const handleEmptyTrash = async () => {
     const trashGalerii = galerii.filter((gallery) => gallery?.status === 'trash')
     if (!trashGalerii.length) return
-    if (!window.confirm('Ștergi definitiv toate galeriile din coș?')) return
+    if (!window.confirm(tt('galleries.stergi_definitiv_toate_galeriile_din'))) return
     for (const gallery of trashGalerii) {
       await onDeletePermanently?.(gallery.id, { skipConfirm: true })
     }
@@ -606,7 +609,13 @@ export default function AdminGalleryTable({
   const trashGalerii = galerii.filter((g) => g?.status === 'trash')
 
   const isArchivedView = activeTab === 'galerii' && statusFilter === 'archived'
-  const showStatusToggle = activeTab === 'galerii'
+  // Active, Archived and Trash are one set of filters under "Galerii".
+  const showStatusToggle = activeTab === 'galerii' || activeTab === 'trash'
+  const archivedCount = galerii.filter((g) => g?.status === 'archived').length
+  const selectStatus = (status) => {
+    setStatusFilter(status)
+    if (activeTab === 'trash' && onSelectGalleries) onSelectGalleries()
+  }
   const showAddButton = activeTab === 'galerii' && statusFilter === 'active'
 
   return (
@@ -617,25 +626,34 @@ export default function AdminGalleryTable({
             <div className="gallery-status-toggle">
               <button
                 type="button"
-                className={`gallery-status-btn ${statusFilter === 'active' ? 'active' : ''}`}
-                onClick={() => setStatusFilter('active')}
+                className={`gallery-status-btn ${activeTab !== 'trash' && statusFilter === 'active' ? 'active' : ''}`}
+                onClick={() => selectStatus('active')}
               >
-                Active
+                {tt('galleries.active')}
               </button>
               <button
                 type="button"
-                className={`gallery-status-btn ${statusFilter === 'archived' ? 'active' : ''}`}
-                onClick={() => setStatusFilter('archived')}
+                className={`gallery-status-btn ${activeTab !== 'trash' && statusFilter === 'archived' ? 'active' : ''}`}
+                onClick={() => selectStatus('archived')}
               >
-                Arhivate
+                {tt('galleries.filter_archived')}{archivedCount > 0 ? ` (${archivedCount})` : ''}
               </button>
+              {onSelectTrash && (
+                <button
+                  type="button"
+                  className={`gallery-status-btn ${activeTab === 'trash' ? 'active' : ''}`}
+                  onClick={() => onSelectTrash()}
+                >
+                  {tt('galleries.filter_trash')}{trashGalerii.length > 0 ? ` (${trashGalerii.length})` : ''}
+                </button>
+              )}
             </div>
           )}
           <div className="dashboard-search-wrap">
             <IconSearch />
             <input
               type="search"
-              placeholder="Caută galerii..."
+              placeholder={tt('galleries.cauta_galerii')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="dashboard-search-input"
@@ -648,7 +666,7 @@ export default function AdminGalleryTable({
               className="dashboard-category-select"
             >
               {CATEGORII_FILTRU.map((cat) => (
-                <option key={cat} value={cat}>{cat}</option>
+                <option key={cat} value={cat}>{tt(`category.${cat}`) || cat}</option>
               ))}
             </select>
           )}
@@ -657,12 +675,12 @@ export default function AdminGalleryTable({
               value={sortOrder}
               onChange={(event) => setSortOrder(event.target.value)}
               className="dashboard-category-select dashboard-sort-select"
-              aria-label="Sortează galeriile"
+              aria-label={tt('galleries.sorteaza_galeriile')}
             >
-              <option value="recent">Activitate recentă</option>
-              <option value="event">Data evenimentului</option>
-              <option value="expiry">Expiră cel mai curând</option>
-              <option value="name">Nume A–Z</option>
+              <option value="recent">{tt('galleries.activitate_recenta')}</option>
+              <option value="event">{tt('galleries.data_evenimentului')}</option>
+              <option value="expiry">{tt('galleries.expira_cel_mai_curand')}</option>
+              <option value="name">{tt('galleries.nume_a_z')}</option>
             </select>
           )}
         </div>
@@ -673,7 +691,7 @@ export default function AdminGalleryTable({
           <div className="dashboard-section-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <h2 className="dashboard-section-title">
-                {activeTab === 'trash' ? 'Coș de gunoi' : statusFilter === 'archived' ? 'Galerii arhivate' : 'Galeriile mele'}
+                {activeTab === 'trash' ? tt('galleries.cos_de_gunoi') : statusFilter === 'archived' ? tt('galleries.galerii_arhivate') : tt('galleries.galeriile_mele')}
               </h2>
               {activeTab === 'trash' && trashGalerii.length > 0 && (
                 <button
@@ -681,7 +699,7 @@ export default function AdminGalleryTable({
                   onClick={handleEmptyTrash}
                   style={{ color: '#c0392b', background: 'transparent', border: '1px solid #c0392b', borderRadius: 8, padding: '4px 12px', fontSize: 13, cursor: 'pointer' }}
                 >
-                  Golește coșul
+                  {tt('galleries.goleste_cosul')}
                 </button>
               )}
             </div>
@@ -690,34 +708,45 @@ export default function AdminGalleryTable({
                 onClick={() => openCreateModal()}
                 className="btn-primary dashboard-add-galerie-btn"
               >
-                + Adaugă galerie
+                {tt('galleries.adauga_galerie')}
               </button>
             )}
           </div>
 
           {loading ? (
-            <div className="gallery-list-loading"><p>Se încarcă galeriile...</p></div>
+            <div className="gallery-list-loading"><p>{tt('galleries.se_incarca_galeriile')}</p></div>
           ) : filteredGalerii.length === 0 ? (
             activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' ? (
               <div className="gallery-empty-state">
                 <ImagePlus size={48} className="gallery-empty-icon" />
-                <p className="gallery-empty-text">Începe prin a crea prima ta galerie</p>
+                <p className="gallery-empty-text">
+                  {archivedCount > 0 ? tt('galleries.nicio_galerie_activa_acum') : tt('galleries.incepe_prin_a_crea_prima')}
+                </p>
+                {archivedCount > 0 && (
+                  <button
+                    type="button"
+                    className="gallery-empty-link"
+                    onClick={() => selectStatus('archived')}
+                  >
+                    {archivedCount === 1 ? tt('galleries.archived_hint_one') : tt('galleries.archived_hint_many', { n: archivedCount })}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn-primary gallery-empty-btn"
                   onClick={() => openCreateModal()}
                 >
-                  Adaugă Galerie
+                  {tt('galleries.adauga_galerie_2')}
                 </button>
               </div>
             ) : (
               <div className="gallery-list-empty">
                 <p>
                   {activeTab === 'trash'
-                    ? (searchTerm ? `Nicio galerie în coș pentru „${searchTerm}"` : 'Coșul de gunoi este gol.')
+                    ? (searchTerm ? tt('galleries.nicio_galerie_in_cos_pentru', { v0: searchTerm }) : tt('galleries.cosul_de_gunoi_este_gol'))
                     : statusFilter === 'archived'
-                      ? 'Nicio galerie arhivată.'
-                      : `Nicio galerie găsită pentru filtrele selectate`}
+                      ? tt('galleries.nicio_galerie_arhivata')
+                      : tt('galleries.no_match')}
                 </p>
               </div>
             )
@@ -756,7 +785,7 @@ export default function AdminGalleryTable({
               )}
               {(activeTab === 'trash' ? filteredGalerii.length > 0 : restGalerii.length > 0) && (
                 <div className="gallery-list-section">
-                  {activeTab === 'galerii' && restGalerii.length > 0 && <h3 className="gallery-section-title">Toate galeriile</h3>}
+                  {activeTab === 'galerii' && restGalerii.length > 0 && <h3 className="gallery-section-title">{tt('galleries.toate_galeriile')}</h3>}
                   <div className="gallery-list-premium">
                     {(activeTab === 'trash' ? filteredGalerii : restGalerii).map((galerie) => (
                       <GalleryRow
@@ -825,18 +854,18 @@ export default function AdminGalleryTable({
           }}
           onDragLeave={() => { dragCounterRef.current = 0; setDragOverlayVisible(false); }}
         >
-          <p className="gallery-drag-overlay-text">Trage pozele aici pentru a crea o galerie nouă</p>
+          <p className="gallery-drag-overlay-text">{tt('galleries.trage_pozele_aici_pentru_a')}</p>
         </div>
       )}
 
       {activeTab === 'galerii' && statusFilter === 'active' && selectedGaleriiIds.length > 0 && (
         <div className="gallery-bulk-bar">
-          <span className="gallery-bulk-count">{selectedGaleriiIds.length} selectate</span>
+          <span className="gallery-bulk-count">{tt('galleries.selected_count', { n: selectedGaleriiIds.length })}</span>
           <button
             type="button"
             className="gallery-bulk-btn gallery-bulk-btn-pin"
             onClick={handleBulkPin}
-            style={{ color: '#1d1d1f', background: 'transparent', border: '1px solid #d1d1d6' }}
+            style={{ color: '#2b2a28', background: 'transparent', border: '1px solid #ddd7cd' }}
           >
             <Pin size={18} /> Pin
           </button>
@@ -846,10 +875,10 @@ export default function AdminGalleryTable({
             onClick={handleBulkMoveToTrash}
             style={{ color: '#c0392b', background: 'transparent', border: '1px solid #c0392b' }}
           >
-            <Trash2 size={18} /> Șterge
+            <Trash2 size={18} /> {tt('galleries.sterge')}
           </button>
           <button type="button" className="gallery-bulk-btn gallery-bulk-btn-cancel" onClick={() => setSelectedGaleriiIds([])}>
-            Anulează selecția
+            {tt('galleries.anuleaza_selectia')}
           </button>
         </div>
       )}

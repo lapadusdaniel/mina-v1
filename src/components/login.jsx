@@ -3,10 +3,12 @@ import { sendPasswordResetEmail } from 'firebase/auth'
 import { Link } from 'react-router-dom'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { auth } from '../firebase'
+import { useI18n } from '../i18n'
 
 const authService = getAppServices().auth
 
 function Login({ onLogin, onSwitchToRegister }) {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -37,7 +39,7 @@ function Login({ onLogin, onSwitchToRegister }) {
     e.preventDefault()
     setError('')
     if (!email || !password) {
-      setError('Completează toate câmpurile.')
+      setError(t('auth.fillAll'))
       return
     }
     setLoading(true)
@@ -46,17 +48,17 @@ function Login({ onLogin, onSwitchToRegister }) {
       onLogin(sessionUser)
     } catch (err) {
       if (err.code === 'auth/configuration-not-found') {
-        setError('Firebase Authentication nu este configurat în proiect. Activează Auth > Email/Password în Firebase Console.')
+        setError(t('auth.notConfigured'))
       } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
-        setError('Email sau parolă greșită.')
+        setError(t('auth.wrongCredentials'))
       } else if (err.code === 'auth/operation-not-allowed') {
-        setError('Login cu Email/Parolă nu este activ. Activează provider-ul în Firebase Console.')
+        setError(t('auth.loginDisabled'))
       } else if (err.code === 'auth/user-not-found') {
-        setError('Nu există cont cu acest email.')
+        setError(t('auth.noAccount'))
       } else if (err.code === 'auth/invalid-email') {
-        setError('Adresă de email invalidă.')
+        setError(t('auth.invalidEmail'))
       } else {
-        setError('Eroare la autentificare. Încearcă din nou.')
+        setError(t('auth.loginError'))
       }
     } finally {
       setLoading(false)
@@ -69,19 +71,19 @@ function Login({ onLogin, onSwitchToRegister }) {
 
     const targetEmail = String(resetEmail || '').trim()
     if (!targetEmail) {
-      setResetError('Completează adresa de email.')
+      setResetError(t('auth.resetFillEmail'))
       return
     }
 
     setResetLoading(true)
     try {
       await sendPasswordResetEmail(auth, targetEmail)
-      setResetSuccess('Am trimis un link de resetare la adresa introdusă. Verifică și folderul Spam.')
+      setResetSuccess(t('auth.resetSent'))
     } catch (err) {
       if (err?.code === 'auth/user-not-found') {
-        setResetError('Nu am găsit niciun cont cu această adresă.')
+        setResetError(t('auth.resetNoAccount'))
       } else {
-        setResetError('A apărut o eroare. Încearcă din nou.')
+        setResetError(t('auth.genericError'))
       }
     } finally {
       setResetLoading(false)
@@ -94,9 +96,9 @@ function Login({ onLogin, onSwitchToRegister }) {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#f5f5f7',
+      backgroundColor: '#fcfbf9',
       padding: '40px 24px',
-      fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontFamily: "'Jost', -apple-system, BlinkMacSystemFont, sans-serif",
       WebkitFontSmoothing: 'antialiased',
     }}>
       <div style={{ width: '100%', maxWidth: '380px' }}>
@@ -116,7 +118,7 @@ function Login({ onLogin, onSwitchToRegister }) {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span>
@@ -124,10 +126,10 @@ function Login({ onLogin, onSwitchToRegister }) {
           <p style={{
             fontSize: '15px',
             fontWeight: 300,
-            color: '#86868b',
+            color: '#857f77',
             margin: 0,
           }}>
-            {showReset ? 'Resetare parolă' : 'Intră în contul tău'}
+            {showReset ? t('auth.resetTitle') : t('auth.loginTitle')}
           </p>
         </div>
 
@@ -177,18 +179,18 @@ function Login({ onLogin, onSwitchToRegister }) {
                   textAlign: 'center',
                   fontSize: '14px',
                   fontWeight: 300,
-                  color: '#86868b',
+                  color: '#857f77',
                   marginBottom: 0,
                 }}>
                   <span
                     onClick={backToLogin}
                     style={{
-                      color: '#b8965a',
+                      color: '#a8895a',
                       cursor: 'pointer',
                       fontWeight: 500,
                     }}
                   >
-                    Înapoi la login
+                    {t('auth.backToLogin')}
                   </span>
                 </p>
               </div>
@@ -226,17 +228,17 @@ function Login({ onLogin, onSwitchToRegister }) {
                     type="email"
                     value={resetEmail}
                     onChange={(e) => { setResetEmail(e.target.value); setResetError('') }}
-                    placeholder="nume@exemplu.ro"
+                    placeholder={t('auth.emailPlaceholder')}
                     disabled={resetLoading}
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      border: '1px solid #e5e5e7',
+                      border: '1px solid #ece8e1',
                       borderRadius: '10px',
                       fontSize: '15px',
                       fontWeight: 300,
-                      color: '#1d1d1f',
-                      backgroundColor: '#fafafa',
+                      color: '#2b2a28',
+                      backgroundColor: '#fbfaf7',
                       outline: 'none',
                       boxSizing: 'border-box',
                       fontFamily: 'inherit',
@@ -244,14 +246,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                       margin: 0,
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#b8965a'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+                      e.target.style.borderColor = '#a8895a'
+                      e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
                       e.target.style.backgroundColor = '#fff'
                     }}
                     onBlur={(e) => {
-                      e.target.style.borderColor = '#e5e5e7'
+                      e.target.style.borderColor = '#ece8e1'
                       e.target.style.boxShadow = 'none'
-                      e.target.style.backgroundColor = '#fafafa'
+                      e.target.style.backgroundColor = '#fbfaf7'
                     }}
                   />
                 </div>
@@ -262,7 +264,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                   style={{
                     width: '100%',
                     padding: '14px',
-                    backgroundColor: resetLoading ? '#3a3a3c' : '#1d1d1f',
+                    backgroundColor: resetLoading ? '#4a4641' : '#2b2a28',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '100px',
@@ -274,7 +276,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                     transition: 'background 0.15s',
                   }}
                 >
-                  {resetLoading ? 'Se trimite...' : 'Trimite link de resetare'}
+                  {resetLoading ? t('auth.sending') : t('auth.sendReset')}
                 </button>
 
                 <p style={{
@@ -282,19 +284,19 @@ function Login({ onLogin, onSwitchToRegister }) {
                   textAlign: 'center',
                   fontSize: '14px',
                   fontWeight: 300,
-                  color: '#86868b',
+                  color: '#857f77',
                   marginBottom: 0,
                 }}>
                   <span
                     onClick={resetLoading ? undefined : backToLogin}
                     style={{
-                      color: '#b8965a',
+                      color: '#a8895a',
                       cursor: resetLoading ? 'not-allowed' : 'pointer',
                       fontWeight: 500,
                       opacity: resetLoading ? 0.5 : 1,
                     }}
                   >
-                    Înapoi la login
+                    {t('auth.backToLogin')}
                   </span>
                 </p>
               </form>
@@ -318,17 +320,17 @@ function Login({ onLogin, onSwitchToRegister }) {
                     type="email"
                     value={email}
                     onChange={(e) => { setEmail(e.target.value); setError('') }}
-                    placeholder="nume@exemplu.ro"
+                    placeholder={t('auth.emailPlaceholder')}
                     disabled={loading}
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      border: '1px solid #e5e5e7',
+                      border: '1px solid #ece8e1',
                       borderRadius: '10px',
                       fontSize: '15px',
                       fontWeight: 300,
-                      color: '#1d1d1f',
-                      backgroundColor: '#fafafa',
+                      color: '#2b2a28',
+                      backgroundColor: '#fbfaf7',
                       outline: 'none',
                       boxSizing: 'border-box',
                       fontFamily: 'inherit',
@@ -336,14 +338,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                       margin: 0,
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#b8965a'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+                      e.target.style.borderColor = '#a8895a'
+                      e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
                       e.target.style.backgroundColor = '#fff'
                     }}
                     onBlur={(e) => {
-                      e.target.style.borderColor = '#e5e5e7'
+                      e.target.style.borderColor = '#ece8e1'
                       e.target.style.boxShadow = 'none'
-                      e.target.style.backgroundColor = '#fafafa'
+                      e.target.style.backgroundColor = '#fbfaf7'
                     }}
                   />
                 </div>
@@ -358,7 +360,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                     letterSpacing: '0.06em',
                     textTransform: 'uppercase',
                   }}>
-                    Parolă
+                    {t('auth.password')}
                   </label>
                   <input
                     type="password"
@@ -369,12 +371,12 @@ function Login({ onLogin, onSwitchToRegister }) {
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      border: '1px solid #e5e5e7',
+                      border: '1px solid #ece8e1',
                       borderRadius: '10px',
                       fontSize: '15px',
                       fontWeight: 300,
-                      color: '#1d1d1f',
-                      backgroundColor: '#fafafa',
+                      color: '#2b2a28',
+                      backgroundColor: '#fbfaf7',
                       outline: 'none',
                       boxSizing: 'border-box',
                       fontFamily: 'inherit',
@@ -382,14 +384,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                       margin: 0,
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#b8965a'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+                      e.target.style.borderColor = '#a8895a'
+                      e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
                       e.target.style.backgroundColor = '#fff'
                     }}
                     onBlur={(e) => {
-                      e.target.style.borderColor = '#e5e5e7'
+                      e.target.style.borderColor = '#ece8e1'
                       e.target.style.boxShadow = 'none'
-                      e.target.style.backgroundColor = '#fafafa'
+                      e.target.style.backgroundColor = '#fbfaf7'
                     }}
                   />
                 </div>
@@ -400,7 +402,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                   style={{
                     width: '100%',
                     padding: '14px',
-                    backgroundColor: loading ? '#3a3a3c' : '#1d1d1f',
+                    backgroundColor: loading ? '#4a4641' : '#2b2a28',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '100px',
@@ -412,7 +414,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                     transition: 'background 0.15s',
                   }}
                 >
-                  {loading ? 'Se autentifică...' : 'Intră în cont'}
+                  {loading ? t('auth.signingIn') : t('auth.signIn')}
                 </button>
               </form>
 
@@ -421,19 +423,19 @@ function Login({ onLogin, onSwitchToRegister }) {
                 textAlign: 'center',
                 fontSize: '13px',
                 fontWeight: 400,
-                color: '#86868b',
+                color: '#857f77',
                 marginBottom: 0,
               }}>
                 <span
                   onClick={loading ? undefined : openResetFlow}
                   style={{
-                    color: '#b8965a',
+                    color: '#a8895a',
                     cursor: loading ? 'not-allowed' : 'pointer',
                     fontWeight: 500,
                     opacity: loading ? 0.5 : 1,
                   }}
                 >
-                  Ai uitat parola?
+                  {t('auth.forgot')}
                 </span>
               </p>
 
@@ -442,20 +444,20 @@ function Login({ onLogin, onSwitchToRegister }) {
                 textAlign: 'center',
                 fontSize: '14px',
                 fontWeight: 300,
-                color: '#86868b',
+                color: '#857f77',
                 marginBottom: 0,
               }}>
-                Nu ai cont?{' '}
+                {t('auth.noAccountQ')}{' '}
                 <span
                   onClick={loading ? undefined : onSwitchToRegister}
                   style={{
-                    color: '#b8965a',
+                    color: '#a8895a',
                     cursor: loading ? 'not-allowed' : 'pointer',
                     fontWeight: 500,
                     opacity: loading ? 0.5 : 1,
                   }}
                 >
-                  Înregistrează-te
+                  {t('auth.signUpLink')}
                 </span>
               </p>
             </>

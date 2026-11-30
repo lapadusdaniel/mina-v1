@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { tt, getLocale, useLocale } from '../i18n'
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Lightbox, { useLightboxState } from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
@@ -330,10 +331,10 @@ function LazyGalleryImage({
                 type="button"
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); onFavoriteClick(pozaKey, 'grid'); }}
                 className={`cg-action-btn cg-action-btn--favorite ${isFav ? 'cg-action-btn--active' : ''}`}
-                aria-label={isFav ? 'Elimină din selecție' : 'Adaugă la selecție'}
-                style={{ color: isFav ? (accentColor || '#b8965a') : 'rgba(255,255,255,0.9)' }}
+                aria-label={isFav ? tt('cg.elimina_din_selectie') : tt('cg.adauga_la_selectie')}
+                style={{ color: isFav ? (accentColor || '#a8895a') : 'rgba(255,255,255,0.9)' }}
               >
-                <Heart size={20} fill={isFav ? (accentColor || '#b8965a') : 'none'} strokeWidth={1.5} />
+                <Heart size={20} fill={isFav ? (accentColor || '#a8895a') : 'none'} strokeWidth={1.5} />
               </button>
             )}
             {allowOriginalDownloads && (
@@ -406,7 +407,7 @@ function FavoriteListPicker({
             >
               <span className="cg-fav-picker-item-name">{list.name}</span>
               <span className="cg-fav-picker-item-meta">
-                {hasPhoto ? 'Selectată' : `${list.keys?.length || 0} poze`}
+                {hasPhoto ? tt('cg.selectata') : tt('cg.list_keys_length_0_poze', { v0: list.keys?.length || 0 })}
               </span>
             </button>
           );
@@ -419,7 +420,7 @@ function FavoriteListPicker({
             autoFocus
             type="text"
             value={newListName}
-            placeholder="Nume listă"
+            placeholder={tt('cg.nume_lista')}
             className="cg-fav-picker-input"
             onChange={(event) => onNewListNameChange?.(event.target.value)}
             onBlur={() => onNewListBlur?.()}
@@ -439,7 +440,7 @@ function FavoriteListPicker({
         </div>
       ) : (
         <button type="button" className="cg-fav-picker-create" onClick={onCreateNewListClick}>
-          + Listă nouă
+          {tt('cg.lista_noua')}
         </button>
       )}
     </div>
@@ -472,7 +473,7 @@ function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInter
   const { currentIndex } = useLightboxState();
   const poza = pozeAfisate[currentIndex];
   const isFav = poza && galerie?.favorite?.includes(poza.key);
-  const heartColor = accentColor || '#b8965a';
+  const heartColor = accentColor || '#a8895a';
   if (!poza) return null;
   return (
     <button
@@ -483,7 +484,7 @@ function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInter
         onInteract?.();
         onFavoriteClick(poza.key, 'lightbox');
       }}
-      aria-label="Favorite"
+      aria-label={tt('cg.favorites')}
       style={{ color: isFav ? heartColor : 'rgba(255,255,255,0.75)', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
       <Heart size={22} fill={isFav ? heartColor : 'none'} strokeWidth={1.5} />
@@ -491,16 +492,16 @@ function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInter
   );
 }
 
-function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = 'Selecție', accentColor }) {
-  const limitColor = accentColor || '#b8965a';
+function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = tt('cg.selectie'), accentColor }) {
+  const limitColor = accentColor || '#a8895a';
   return (
-    <div key="lightbox-selection-counter" style={{ display: 'flex', alignItems: 'center', padding: '8px 12px', color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontFamily: "'DM Sans', sans-serif", fontWeight: 400, marginRight: 'auto' }}>
+    <div key="lightbox-selection-counter" style={{ display: 'flex', alignItems: 'center', padding: '8px 12px', color: 'rgba(255,255,255,0.9)', fontSize: '13px', fontFamily: "'Jost', sans-serif", fontWeight: 400, marginRight: 'auto' }}>
       {limit != null ? (
         <span style={{ background: count >= limit ? limitColor : 'rgba(255,255,255,0.12)', padding: '4px 12px', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.15)', fontSize: '13px', fontWeight: 500 }}>
           {count} / {limit}
         </span>
       ) : (
-        <span style={{ color: 'rgba(255,255,255,0.65)' }}>{selectionTitle}: <strong style={{ color: '#fff', fontWeight: 500 }}>{count}</strong> poze</span>
+        <span style={{ color: 'rgba(255,255,255,0.65)' }}>{selectionTitle}: <strong style={{ color: '#fff', fontWeight: 500 }}>{count}</strong> {tt('cg.photos_word')}</span>
       )}
     </div>
   );
@@ -543,6 +544,7 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
 }
 
 const ClientGallery = ({ resolvedGalleryId = null }) => {
+  useLocale();
   const { slug, id: galleryId } = useParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile(768);
@@ -605,7 +607,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [downloadManager, setDownloadManager] = useState(EMPTY_DOWNLOAD_MANAGER);
   const [profile, setProfile] = useState({
     brandName: '', logoUrl: '', instagramUrl: '', whatsappNumber: '',
-    websiteUrl: '', accentColor: '#b8965a', logoPreviewUrl: null
+    websiteUrl: '', accentColor: '#a8895a', logoPreviewUrl: null
   });
   const [hasPublicCardProfile, setHasPublicCardProfile] = useState(false);
 
@@ -694,14 +696,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const allowPhotoSelection = favoritesSettings.allowPhotoSelection !== false;
   const allowReviews = reviewsSettings.allowReviews === true;
   const askReviewAfterDownload = reviewsSettings.askReviewAfterDownload === true;
-  const reviewMessage = String(reviewsSettings.reviewMessage || 'Lasă o recenzie dacă ți-au plăcut fotografiile.');
+  const reviewMessage = String(reviewsSettings.reviewMessage || tt('cg.lasa_o_recenzie_daca_ti'));
   const showShareButton = contactsSettings.showShareButton !== false;
   const showBusinessCardWidget = contactsSettings.showBusinessCardWidget !== false;
   const showNameWebsiteOnCover = contactsSettings.showNameWebsiteOnCover !== false;
   const isPasswordProtected = privacySettings.passwordProtected === true;
   const watermarkLabel = (profile?.brandName || 'Mina').slice(0, 64);
 
-  const selectionTitle = favoritesSettings.favoritesName || galerie?.numeSelectieClient || 'Selecție';
+  const selectionTitle = favoritesSettings.favoritesName || galerie?.numeSelectieClient || tt('cg.selectie');
   const visibleClientName = String(numeSelectie || nameInputValue || '').trim();
   const requiresEmail = favoritesSettings.requireEmail === true;
   const requiresPhone = favoritesSettings.requirePhoneNumber === true;
@@ -949,7 +951,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       .filter((p) => p?.key);
     const hasDefaultFolder = pozeKeys.some((photo) => photo.folderId === DEFAULT_FOLDER_ID);
     const nextFolders = hasDefaultFolder
-      ? [{ id: DEFAULT_FOLDER_ID, name: DEFAULT_FOLDER_NAME }, ...explicitFolders]
+      ? [{ id: DEFAULT_FOLDER_ID, name: tt('gallery.default_folder') || DEFAULT_FOLDER_NAME }, ...explicitFolders]
       : explicitFolders;
 
     setClientFolders(nextFolders);
@@ -986,13 +988,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           ? await galleriesService.getGalleryById(effectiveGalleryId)
           : await galleriesService.getGalleryBySlug(slug);
         if (!dateGal) {
-          setEroare('Galeria nu a fost găsită.');
+          setEroare(tt('cg.galeria_nu_a_fost_gasita'));
           setLoading(false);
           return;
         }
 
-        if (dateGal.status === 'trash') throw new Error('Această galerie a fost ștearsă.');
-        if (dateGal.statusActiv === false) throw new Error('Această galerie este inactivă.');
+        if (dateGal.status === 'trash') throw new Error(tt('cg.aceasta_galerie_a_fost_stearsa'));
+        if (dateGal.statusActiv === false) throw new Error(tt('cg.aceasta_galerie_este_inactiva'));
 
         const normalizedGallery = {
           ...dateGal,
@@ -1057,7 +1059,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 instagramUrl: profileData.instagramUrl || cardData?.instagram || '',
                 whatsappNumber: profileData.whatsappNumber || cardData?.whatsapp || '',
                 websiteUrl: profileData.websiteUrl || cardData?.website || '',
-                accentColor: profileData.accentColor || cardData?.accentColor || '#b8965a',
+                accentColor: profileData.accentColor || cardData?.accentColor || '#a8895a',
                 logoPreviewUrl,
               });
             } else if (cardData) {
@@ -1124,7 +1126,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         await loadGalleryPhotos(normalizedGallery);
       } catch (err) {
-        setEroare(err.message || 'Eroare la încărcare.');
+        setEroare(err.message || tt('cg.eroare_la_incarcare'));
       } finally {
         setLoading(false);
       }
@@ -1411,7 +1413,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const handleShare = async () => {
     try {
       if (navigator.share) { await navigator.share({ title: galerie?.nume, url: window.location.href }); }
-      else { await navigator.clipboard.writeText(window.location.href); alert('Link copiat!'); }
+      else { await navigator.clipboard.writeText(window.location.href); alert(tt('cg.link_copied')); }
     } catch (err) { console.log('Share canceled'); }
   };
 
@@ -1428,22 +1430,22 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const handleSaveName = async () => {
     if (!nameInputValue.trim()) return;
     if (requiresEmail && !emailInputValue.trim()) {
-      alert('Email-ul este obligatoriu pentru această galerie.');
+      alert(tt('cg.email_ul_este_obligatoriu_pentru'));
       return;
     }
     if (requiresPhone && !phoneInputValue.trim()) {
-      alert('Numărul de telefon este obligatoriu pentru această galerie.');
+      alert(tt('cg.numarul_de_telefon_este_obligatoriu'));
       return;
     }
     if (requiresAdditionalInfo && !additionalInfoInputValue.trim()) {
-      alert('Completează câmpul de informații adiționale.');
+      alert(tt('cg.completeaza_campul_de_informatii_aditionale'));
       return;
     }
     const cleanName = nameInputValue.trim();
     persistSelectionName(cleanName);
     setNumeSelectie(cleanName);
     setShowNameModal(false);
-    const titleToSave = selectionTitleInputValue.trim() || 'Selecție';
+    const titleToSave = selectionTitleInputValue.trim() || tt('cg.selectie');
     if (!favoritesSettings?.favoritesName && !galerie?.numeSelectieClient && titleToSave) {
       setGalerie(prev => (prev ? { ...prev, numeSelectieClient: titleToSave } : prev));
     }
@@ -1484,7 +1486,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       trackEvent('selection_completed', { photo_count: favCount });
     } catch (error) {
       console.error(error);
-      const message = String(error?.message || 'Selecția nu a putut fi trimisă. Încearcă din nou.')
+      const message = String(error?.message || tt('cg.selectia_nu_a_putut_fi'))
         .replace(/^Firebase:\s*/i, '')
         .replace(/^functions\/[a-z-]+:\s*/i, '');
       setSelectionFinalizeError(message);
@@ -1527,7 +1529,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId });
       } else {
         if (limit != null && Number(limit) > 0 && !currentFav.includes(pozaKey) && currentFav.length >= Number(limit)) {
-          alert(`Ai atins limita de ${limit} fotografii pentru această selecție.`);
+          alert(tt('cg.ai_atins_limita_de_limit', { v0: limit }));
           return;
         }
         const nextLists = currentLists.map((list) => (
@@ -1565,7 +1567,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     const nextFavoriteKeys = aggregateSelectionKeys(nextLists);
 
     if (limit != null && Number(limit) > 0 && nextFavoriteKeys.length > Number(limit) && !allFavoriteKeySet.has(photoKey)) {
-      alert(`Ai atins limita de ${limit} fotografii pentru această selecție.`);
+      alert(tt('cg.ai_atins_limita_de_limit', { v0: limit }));
       return;
     }
 
@@ -1647,7 +1649,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (!canEditSelection) return;
     const list = normalizedSelectionLists.find((item) => item.id === listId);
     if (!list) return;
-    const confirmed = window.confirm(`Ștergi lista "${list.name}"?`);
+    const confirmed = window.confirm(tt('cg.stergi_lista_list_name', { v0: list.name }));
     if (!confirmed) return;
 
     const remainingLists = normalizedSelectionLists.filter((item) => item.id !== listId);
@@ -1709,7 +1711,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     const targets = doarFavorite ? poze.filter((p) => activeFavoriteKeySet.has(p.key)) : poze;
     if (targets.length === 0) return;
     const accepted = window.confirm(
-      `Descarci ${targets.length} fotografii? Browserul poate cere permisiunea pentru descărcări multiple.`
+      tt('cg.descarci_targets_length_fotografii_browserul', { v0: targets.length })
     );
     if (!accepted) return;
 
@@ -1751,7 +1753,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (!galerie?.id || !isPasswordProtected) return;
     const typedPassword = String(privacyPasswordInput || '').trim();
     if (!typedPassword) {
-      setPrivacyError('Introdu parola galeriei.');
+      setPrivacyError(tt('cg.enter_password'));
       return;
     }
 
@@ -1760,7 +1762,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       const result = await verifyFn({ galleryId: galerie.id, password: typedPassword });
       const token = result?.data?.token;
       if (!token) {
-        setPrivacyError('Parolă incorectă.');
+        setPrivacyError(tt('cg.parola_incorecta'));
         return;
       }
 
@@ -1775,10 +1777,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       await loadGalleryPhotos(galerie);
     } catch (err) {
       const msg = err?.code === 'functions/permission-denied'
-        ? 'Parolă incorectă.'
+        ? tt('cg.parola_incorecta')
         : (err?.code === 'functions/resource-exhausted'
-            ? 'Prea multe încercări. Încearcă din nou peste 15 minute.'
-            : 'Nu am putut verifica parola. Încearcă din nou.');
+            ? tt('cg.prea_multe_incercari_incearca_din')
+            : tt('cg.nu_am_putut_verifica_parola'));
       setPrivacyError(msg);
     } finally {
       setLoading(false);
@@ -1792,11 +1794,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     const cleanName = String(reviewName || '').trim();
     const cleanMessage = String(reviewText || '').trim();
     if (!cleanName) {
-      alert('Introdu numele tău.');
+      alert(tt('cg.introdu_numele_tau'));
       return;
     }
     if (!cleanMessage) {
-      alert('Scrie mesajul recenziei.');
+      alert(tt('cg.write_review_msg'));
       return;
     }
 
@@ -1810,7 +1812,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setReviewText('');
     } catch (error) {
       console.error(error);
-      alert(error?.message || 'Nu am putut salva recenzia.');
+      alert(error?.message || tt('cg.nu_am_putut_salva_recenzia'));
     } finally {
       setReviewSubmitting(false);
     }
@@ -1824,35 +1826,35 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   // Loading state
   if (loading) {
     return (
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', fontFamily: "'DM Sans', sans-serif" }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', fontFamily: "'Jost', sans-serif" }}>
         <p style={{ margin: '0 0 12px' }}><span style={{
   fontFamily: "'Cormorant Garamond', Georgia, serif",
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></p>
-        <p style={{ fontSize: '13px', color: '#a1a1a6', fontWeight: 300 }}>Se încarcă galeria...</p>
+        <p style={{ fontSize: '13px', color: '#a8a299', fontWeight: 300 }}>{tt('cg.se_incarca_galeria')}</p>
       </div>
     );
   }
 
   if (eroare) {
     return (
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f5f5f7', fontFamily: "'DM Sans', sans-serif", textAlign: 'center', padding: '40px' }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fcfbf9', fontFamily: "'Jost', sans-serif", textAlign: 'center', padding: '40px' }}>
         <p style={{ margin: '0 0 16px' }}><span style={{
   fontFamily: "'Cormorant Garamond', Georgia, serif",
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></p>
-        <p style={{ fontSize: '15px', color: '#3a3a3c', fontWeight: 400, margin: '0 0 8px' }}>{eroare}</p>
-        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '12px 28px', background: '#1d1d1f', color: '#fff', border: 'none', borderRadius: '100px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px' }}>Acasă</button>
+        <p style={{ fontSize: '15px', color: '#4a4641', fontWeight: 400, margin: '0 0 8px' }}>{eroare}</p>
+        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '12px 28px', background: '#2b2a28', color: '#fff', border: 'none', borderRadius: '100px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px' }}>{tt('cg.acasa')}</button>
       </div>
     );
   }
@@ -1869,12 +1871,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></p>
-            <h2 className="cg-privacy-title">Galerie protejată</h2>
-            <p className="cg-privacy-subtitle">Introdu parola primită de la fotograf pentru a vedea galeria.</p>
+            <h2 className="cg-privacy-title">{tt('cg.galerie_protejata')}</h2>
+            <p className="cg-privacy-subtitle">{tt('cg.introdu_parola_primita_de_la')}</p>
             <input
               type="password"
               value={privacyPasswordInput}
@@ -1889,16 +1891,16 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 }
               }}
               className="cg-privacy-input"
-              placeholder="Parolă galerie"
+              placeholder={tt('cg.parola_galerie')}
               autoFocus
             />
             {privacyError ? <p className="cg-privacy-error">{privacyError}</p> : null}
             <div className="cg-privacy-actions">
               <button type="button" className="cg-privacy-btn cg-privacy-btn--ghost" onClick={() => navigate('/')}>
-                Acasă
+                {tt('cg.acasa')}
               </button>
               <button type="button" className="cg-privacy-btn" onClick={handleUnlockGallery}>
-                Deschide galeria
+                {tt('cg.deschide_galeria')}
               </button>
             </div>
           </div>
@@ -1925,7 +1927,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const favCount = allFavoriteKeys.length;
   const selectionFinalizedDate = selectionFinalizedAt?.toDate?.() || (selectionFinalizedAt ? new Date(selectionFinalizedAt) : null);
   const selectionFinalizedLabel = selectionFinalizedDate && !Number.isNaN(selectionFinalizedDate.getTime())
-    ? selectionFinalizedDate.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? selectionFinalizedDate.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
   const activeClientFolder = clientFolders.find((folder) => folder.id === effectiveActiveClientFolderId) || null;
   const activeClientFolderName = activeClientFolder?.name || '';
@@ -1936,7 +1938,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     return (
       <div className="cg-root">
         <div className="cg-expired-block">
-          <p className="cg-expired-message">Această galerie nu mai este disponibilă.</p>
+          <p className="cg-expired-message">{tt('cg.aceasta_galerie_nu_mai_este')}</p>
         </div>
       </div>
     );
@@ -1946,7 +1948,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     return (
       <div className="cg-root">
         <div className="cg-expired-block">
-          <p className="cg-expired-message">Această galerie a expirat. Contactează fotograful pentru reactivare.</p>
+          <p className="cg-expired-message">{tt('cg.aceasta_galerie_a_expirat_contacteaza')}</p>
         </div>
       </div>
     );
@@ -1988,18 +1990,18 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               const raw = galerie.dataEveniment || galerie.data;
               const d = raw?.toDate ? raw.toDate() : new Date(raw);
               if (isNaN(d.getTime())) return null;
-              const formatted = d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
+              const formatted = d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
               return <p className="cg-cover-meta" style={{ color: '#fff', marginTop: '10px' }}>{formatted}</p>;
             })()}
             <button onClick={handleEnterGallery} className="cg-cover-btn">
-              Deschide galeria
+              {tt('cg.deschide_galeria')}
               <ChevronDown size={16} strokeWidth={1.5} />
             </button>
           </div>
 
           {/* Photo count */}
           <div className="cg-cover-count">
-            {poze.length} fotografii
+            {poze.length === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: poze.length })}
           </div>
         </div>
       </div>
@@ -2011,7 +2013,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         {/* Sticky Toolbar */}
         <div className="cg-toolbar">
           <div className="cg-toolbar-left">
-            <div className="cg-toolbar-tabs" role="tablist" aria-label="Foldere galerie">
+            <div className="cg-toolbar-tabs" role="tablist" aria-label={tt('cg.foldere_galerie')}>
               {clientFolders.map((folder) => (
                 <button
                   key={folder.id}
@@ -2033,13 +2035,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           <div className="cg-toolbar-right">
             {visibleClientName && (
               <div className="cg-client-name-indicator">
-                <span>{`Bună, ${visibleClientName}`}</span>
+                <span>{tt('cg.buna_visibleclientname', { v0: visibleClientName })}</span>
                 <button
                   type="button"
                   className="cg-client-name-clear"
                   onClick={handleClearClientName}
-                  aria-label="Șterge numele clientului"
-                  title="Șterge numele"
+                  aria-label={tt('cg.sterge_numele_clientului')}
+                  title={tt('cg.sterge_numele')}
                 >
                   ✕
                 </button>
@@ -2055,10 +2057,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 <Heart
                   size={16}
                   strokeWidth={1.6}
-                  fill={doarFavorite ? (profile.accentColor || '#1d1d1f') : 'none'}
-                  style={{ color: doarFavorite ? (profile.accentColor || '#1d1d1f') : '#6e6e73' }}
+                  fill={doarFavorite ? (profile.accentColor || '#2b2a28') : 'none'}
+                  style={{ color: doarFavorite ? (profile.accentColor || '#2b2a28') : '#6f6a63' }}
                 />
-                <span>Favorite</span>
+                <span>{tt('cg.favorites')}</span>
                 {favCount > 0 && (
                   <span className={`cg-toolbar-fav-badge ${countPop ? "cg-count-pop" : ""}`}>
                     ({favCount})
@@ -2070,7 +2072,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             {showShareButton && (
               <button type="button" onClick={handleShare} className="cg-toolbar-btn">
                 <Share2 size={16} strokeWidth={1.6} />
-                <span>Distribuie</span>
+                <span>{tt('cg.distribuie')}</span>
               </button>
             )}
 
@@ -2082,14 +2084,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 className="cg-toolbar-btn cg-toolbar-btn--download"
               >
                 <Download size={16} strokeWidth={1.6} />
-                <span>{downloadingAll ? 'Se descarcă...' : 'Descarcă'}</span>
+                <span>{downloadingAll ? tt('cg.se_descarca') : tt('cg.descarca')}</span>
               </button>
             )}
           </div>
         </div>
 
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (
-          <div className="cg-favorite-lists-bar" role="tablist" aria-label="Liste favorite">
+          <div className="cg-favorite-lists-bar" role="tablist" aria-label={tt('cg.liste_favorite')}>
             {normalizedSelectionLists.map((list) => {
               const isActive = activeSelectionList?.id === list.id;
               const isEditing = editingFavoriteListId === list.id;
@@ -2130,7 +2132,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                     <button
                       type="button"
                       className="cg-favorite-list-menu-toggle"
-                      aria-label={`Acțiuni pentru lista ${list.name}`}
+                      aria-label={tt('cg.actiuni_pentru_lista_list_name', { v0: list.name })}
                       onClick={() => {
                         setFavoriteMenuState(null);
                         setCreatingFavoriteList(false);
@@ -2144,10 +2146,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   {canEditSelection && favoriteListMenuId === list.id && (
                     <div className="cg-favorite-list-menu">
                       <button type="button" className="cg-favorite-list-menu-item" onClick={() => handleStartRenameFavoriteList(list.id)}>
-                        Redenumește
+                        {tt('cg.redenumeste')}
                       </button>
                       <button type="button" className="cg-favorite-list-menu-item is-danger" onClick={() => handleDeleteFavoriteList(list.id)}>
-                        Șterge lista
+                        {tt('cg.sterge_lista')}
                       </button>
                     </div>
                   )}
@@ -2162,17 +2164,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             <div className="cg-selection-submit-copy">
               {selectionLocked ? <CheckCircle2 size={21} aria-hidden="true" /> : <Send size={20} aria-hidden="true" />}
               <div>
-                <strong>{selectionLocked ? 'Selecția a fost trimisă fotografului.' : `${favCount} ${favCount === 1 ? 'fotografie selectată' : 'fotografii selectate'}`}</strong>
+                <strong>{selectionLocked ? tt('cg.selectia_a_fost_trimisa_fotografului') : (favCount === 1 ? tt('cg.n_selected_one') : tt('cg.n_selected', { n: favCount }))}</strong>
                 <span>
                   {selectionLocked
-                    ? `Selecția este blocată${selectionFinalizedLabel ? ` din ${selectionFinalizedLabel}` : ''}. Fotograful o poate redeschide dacă ai nevoie de modificări.`
-                    : 'Verifică fotografiile, apoi trimite selecția finală fotografului.'}
+                    ? (selectionFinalizedLabel ? tt('cg.locked_since', { date: selectionFinalizedLabel }) : tt('cg.locked'))
+                    : tt('cg.verifica_fotografiile_apoi_trimite_selectia')}
                 </span>
               </div>
             </div>
             {!selectionLocked && (
               <button type="button" onClick={handleOpenFinalizeSelection}>
-                Trimite selecția
+                {tt('cg.trimite_selectia')}
                 <Send size={15} aria-hidden="true" />
               </button>
             )}
@@ -2185,10 +2187,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           {pozeAfisate.length === 0 ? (
             <div className="cg-empty">
               {doarFavorite
-                ? `Lista "${activeSelectionList?.name || DEFAULT_SELECTION_LIST_NAME}" nu conține fotografii încă.`
+                ? tt('cg.list_empty', { name: activeSelectionList?.name || DEFAULT_SELECTION_LIST_NAME })
                 : (!clientFolders.length
-                    ? 'Galeria este goală.'
-                    : `Folderul "${activeClientFolderName || 'selectat'}" nu conține fotografii.`)}
+                    ? tt('cg.galeria_este_goala')
+                    : tt('cg.folder_empty', { name: activeClientFolderName || '' }))}
             </div>
           ) : (
             <>
@@ -2205,7 +2207,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   {section.id !== 'all' && (
                     <div className="cg-folder-section-header">
                       <h2>{section.name}</h2>
-                      <span>{section.totalCount} {section.totalCount === 1 ? 'fotografie' : 'fotografii'}</span>
+                      <span>{section.totalCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: section.totalCount })}</span>
                     </div>
                   )}
 
@@ -2267,7 +2269,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                     </Masonry>
                   ) : section.totalCount === 0 ? (
                     <p className="cg-folder-section-empty">
-                      {doarFavorite ? 'Nicio fotografie din acest folder nu este în lista curentă.' : 'Acest folder nu are fotografii încă.'}
+                      {doarFavorite ? tt('cg.nicio_fotografie_din_acest_folder') : tt('cg.acest_folder_nu_are_fotografii')}
                     </p>
                   ) : null}
                 </section>
@@ -2385,11 +2387,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         {allowReviews && (
           <section ref={reviewSectionRef} className={`cg-reviews ${reviewNudge ? 'cg-reviews--nudge' : ''}`}>
-            <h3 className="cg-reviews-title">Recenzie</h3>
+            <h3 className="cg-reviews-title">{tt('cg.recenzie')}</h3>
             <p className="cg-reviews-message">{reviewMessage}</p>
 
             {reviewSubmitted ? (
-              <p className="cg-reviews-success">Mulțumim pentru feedback. Recenzia a fost trimisă.</p>
+              <p className="cg-reviews-success">{tt('cg.multumim_pentru_feedback_recenzia_a')}</p>
             ) : (
               <form className="cg-reviews-form" onSubmit={handleSubmitReview}>
                 <input
@@ -2397,22 +2399,22 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   value={reviewName}
                   onChange={(e) => setReviewName(e.target.value)}
                   className="cg-reviews-input"
-                  placeholder="Numele tău"
+                  placeholder={tt('cg.numele_tau')}
                 />
                 <textarea
                   rows="4"
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
                   className="cg-reviews-textarea"
-                  placeholder="Scrie recenzia ta"
+                  placeholder={tt('cg.scrie_recenzia_ta')}
                 />
                 <button
                   type="submit"
                   className="cg-reviews-btn"
                   disabled={reviewSubmitting}
-                  style={{ background: profile.accentColor || '#1d1d1f' }}
+                  style={{ background: profile.accentColor || '#2b2a28' }}
                 >
-                  {reviewSubmitting ? 'Se trimite...' : 'Trimite recenzia'}
+                  {reviewSubmitting ? tt('cg.sending') : tt('cg.send_review')}
                 </button>
               </form>
             )}
@@ -2436,12 +2438,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               {(profile.whatsappNumber || profile.instagramUrl) && (
                 <div className="cg-footer-social">
                   {profile.whatsappNumber && (
-                    <a href={`https://wa.me/${profile.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="WhatsApp" style={{ background: profile.accentColor || '#1d1d1f' }}>
+                    <a href={`https://wa.me/${profile.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="WhatsApp" style={{ background: profile.accentColor || '#2b2a28' }}>
                       <MessageCircle size={20} strokeWidth={1.5} />
                     </a>
                   )}
                   {profile.instagramUrl && (
-                    <a href={profile.instagramUrl.startsWith('http') ? profile.instagramUrl : `https://instagram.com/${profile.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="Instagram" style={{ background: profile.accentColor || '#1d1d1f' }}>
+                    <a href={profile.instagramUrl.startsWith('http') ? profile.instagramUrl : `https://instagram.com/${profile.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="Instagram" style={{ background: profile.accentColor || '#2b2a28' }}>
                       <Instagram size={20} strokeWidth={1.5} />
                     </a>
                   )}
@@ -2451,10 +2453,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           )}
           {hasPublicCardProfile && galerie?.userId ? (
             <Link to={'/card/' + galerie.userId} className="cg-footer-copy cg-footer-copy-link">
-              Galerie creată cu Mina
+              {tt('cg.galerie_creata_cu_mina')}
             </Link>
           ) : (
-            <p className="cg-footer-copy">Galerie creată cu Mina</p>
+            <p className="cg-footer-copy">{tt('cg.galerie_creata_cu_mina')}</p>
           )}
         </footer>
       </div>
@@ -2464,7 +2466,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           type="button"
           className="cg-scroll-top-btn"
           onClick={handleScrollToTop}
-          aria-label="Mergi la începutul paginii"
+          aria-label={tt('cg.mergi_la_inceputul_paginii')}
         >
           <ChevronUp size={16} strokeWidth={1.8} />
         </button>
@@ -2474,7 +2476,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         <aside
           className={`cg-download-manager ${downloadManager.collapsed ? 'is-collapsed' : ''}`}
           aria-live="polite"
-          aria-label="Starea descărcării galeriei"
+          aria-label={tt('cg.starea_descarcarii_galeriei')}
         >
           {downloadManager.collapsed ? (
             <button
@@ -2486,14 +2488,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               <span className="cg-download-manager-collapsed-copy">
                 <strong>
                   {downloadManager.status === 'complete'
-                    ? 'Descărcarea s-a încheiat'
+                    ? tt('cg.descarcarea_s_a_incheiat')
                     : downloadManager.status === 'warning'
-                      ? 'Descărcare incompletă'
+                      ? tt('cg.descarcare_incompleta')
                       : downloadManager.status === 'stopped'
-                        ? 'Descărcare oprită'
-                        : 'Se descarcă galeria'}
+                        ? tt('cg.descarcare_oprita')
+                        : tt('cg.se_descarca_galeria')}
                 </strong>
-                <small>{downloadManager.completedCount} din {downloadManager.totalCount} fotografii</small>
+                <small>{tt('cg.dl_progress', { done: downloadManager.completedCount, total: downloadManager.totalCount })}</small>
               </span>
               <ChevronUp size={15} />
             </button>
@@ -2503,20 +2505,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 <div>
                   <h3>
                     {downloadManager.status === 'complete'
-                      ? 'Descărcarea s-a încheiat'
+                      ? tt('cg.descarcarea_s_a_incheiat')
                       : downloadManager.status === 'warning'
-                        ? 'Descărcare incompletă'
+                        ? tt('cg.descarcare_incompleta')
                         : downloadManager.status === 'stopped'
-                          ? 'Descărcare oprită'
-                          : 'Se descarcă galeria'}
+                          ? tt('cg.descarcare_oprita')
+                          : tt('cg.se_descarca_galeria')}
                   </h3>
-                  <p>{galerie?.nume || 'Galerie Mina'}</p>
+                  <p>{galerie?.nume || tt('cg.galerie_mina')}</p>
                 </div>
                 <button
                   type="button"
                   className="cg-download-manager-minimize"
                   onClick={() => setDownloadManager((prev) => ({ ...prev, collapsed: true }))}
-                  aria-label="Restrânge progresul descărcării"
+                  aria-label={tt('cg.restrange_progresul_descarcarii')}
                 >
                   −
                 </button>
@@ -2526,9 +2528,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 {(downloadManager.status === 'running' || downloadManager.status === 'stopped') && (
                   <>
                     <div className="cg-download-manager-progress-copy">
-                      <strong>{downloadManager.completedCount} din {downloadManager.totalCount} fotografii</strong>
+                      <strong>{tt('cg.dl_progress', { done: downloadManager.completedCount, total: downloadManager.totalCount })}</strong>
                       <span>
-                        {formatDownloadBytes(downloadManager.completedBytes)} din {formatDownloadBytes(downloadManager.totalBytes)}
+                        {tt('cg.dl_bytes', { done: formatDownloadBytes(downloadManager.completedBytes), total: formatDownloadBytes(downloadManager.totalBytes) })}
                       </span>
                     </div>
                     <div className="cg-download-manager-track" aria-hidden="true">
@@ -2548,14 +2550,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                     )}
                     <p className="cg-download-manager-note">
                       {downloadManager.status === 'stopped'
-                        ? 'Poți relua descărcarea de la fotografia întreruptă.'
-                        : 'Poți continua să răsfoiești galeria. Browserul poate cere permisiunea pentru descărcări multiple.'}
+                        ? tt('cg.poti_relua_descarcarea_de_la')
+                        : tt('cg.poti_continua_sa_rasfoiesti_galeria')}
                     </p>
                     <div className="cg-download-manager-actions">
                       {downloadManager.status === 'running' ? (
-                        <button type="button" onClick={handleStopDownload}>Oprește</button>
+                        <button type="button" onClick={handleStopDownload}>{tt('cg.opreste')}</button>
                       ) : (
-                        <button type="button" className="is-primary" onClick={handleResumeDownload}>Reia descărcarea</button>
+                        <button type="button" className="is-primary" onClick={handleResumeDownload}>{tt('cg.reia_descarcarea')}</button>
                       )}
                     </div>
                   </>
@@ -2565,10 +2567,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   <>
                     <div className="cg-download-manager-result is-success">
                       <CheckCircle2 size={20} />
-                      <span><strong>{downloadManager.completedCount} fotografii au fost trimise către Descărcări.</strong><small>Verifică folderul Descărcări al dispozitivului.</small></span>
+                      <span><strong>{tt('cg.dl_sent', { n: downloadManager.completedCount })}</strong><small>{tt('cg.verifica_folderul_descarcari_al_dispozitivului')}</small></span>
                     </div>
                     <div className="cg-download-manager-actions">
-                      <button type="button" className="is-primary" onClick={() => setDownloadManager((prev) => ({ ...prev, visible: false }))}>Închide</button>
+                      <button type="button" className="is-primary" onClick={() => setDownloadManager((prev) => ({ ...prev, visible: false }))}>{tt('cg.inchide')}</button>
                     </div>
                   </>
                 )}
@@ -2578,13 +2580,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                     <div className="cg-download-manager-result is-warning">
                       <span className="cg-download-manager-warning-mark">!</span>
                       <span>
-                        <strong>{downloadManager.completedCount} din {downloadManager.totalCount} au fost pregătite.</strong>
-                        <small>{downloadManager.failures.length} {downloadManager.failures.length === 1 ? 'fotografie nu s-a descărcat' : 'fotografii nu s-au descărcat'}.</small>
+                        <strong>{tt('cg.dl_partial', { done: downloadManager.completedCount, total: downloadManager.totalCount })}</strong>
+                        <small>{downloadManager.failures.length} {downloadManager.failures.length === 1 ? tt('cg.fotografie_nu_s_a_descarcat') : tt('cg.fotografii_nu_s_au_descarcat')}.</small>
                       </span>
                     </div>
                     <div className="cg-download-manager-actions">
-                      <button type="button" onClick={() => setDownloadManager((prev) => ({ ...prev, visible: false }))}>Închide</button>
-                      <button type="button" className="is-primary" onClick={handleRetryFailedDownloads}>Reîncearcă {downloadManager.failures.length}</button>
+                      <button type="button" onClick={() => setDownloadManager((prev) => ({ ...prev, visible: false }))}>{tt('cg.inchide')}</button>
+                      <button type="button" className="is-primary" onClick={handleRetryFailedDownloads}>{tt('cg.retry_n', { n: downloadManager.failures.length })}</button>
                     </div>
                   </>
                 )}
@@ -2606,12 +2608,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         >
           <div className="cg-modal cg-finalize-modal">
             <span className="cg-finalize-modal-icon" aria-hidden="true"><Send size={20} /></span>
-            <h3 className="cg-modal-title">Trimite selecția fotografului?</h3>
+            <h3 className="cg-modal-title">{tt('cg.trimite_selectia_fotografului')}</h3>
             <p className="cg-modal-sub">
-              Vei trimite <strong>{favCount} {favCount === 1 ? 'fotografie' : 'fotografii'}</strong>. După trimitere, selecția se blochează pentru a evita modificările accidentale.
+              {tt('cg.finalize_you_send')} <strong>{favCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: favCount })}</strong>. {tt('cg.finalize_lock_note')}
             </p>
             <div className="cg-finalize-modal-note">
-              Fotograful primește imediat un email și poate redeschide selecția dacă mai ai nevoie de schimbări.
+              {tt('cg.fotograful_primeste_imediat_un_email')}
             </div>
             {selectionFinalizeError && <p className="cg-finalize-modal-error">{selectionFinalizeError}</p>}
             <div className="cg-modal-actions">
@@ -2621,7 +2623,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 onClick={() => { setShowFinalizeSelectionModal(false); setSelectionFinalizeError(''); }}
                 className="cg-modal-btn cg-modal-btn--cancel"
               >
-                Mai verific
+                {tt('cg.mai_verific')}
               </button>
               <button
                 type="button"
@@ -2629,7 +2631,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 onClick={handleFinalizeSelection}
                 className="cg-modal-btn cg-modal-btn--confirm"
               >
-                {selectionFinalizing ? 'Se trimite…' : 'Da, trimite selecția'}
+                {selectionFinalizing ? 'Se trimite…' : tt('cg.da_trimite_selectia')}
               </button>
             </div>
           </div>
@@ -2640,17 +2642,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       {showNameModal && (
         <div className="cg-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) { setShowNameModal(false); setPendingFavAction(null); } }}>
           <div className="cg-modal">
-            <h3 className="cg-modal-title">Salvează selecția</h3>
+            <h3 className="cg-modal-title">{tt('cg.salveaza_selectia')}</h3>
             <p className="cg-modal-sub">
-              Introdu numele tău pentru ca fotograful să știe că ești tu.
+              {tt('cg.introdu_numele_tau_pentru_ca')}
             </p>
             <div className="cg-modal-fields">
               <div className="cg-modal-field">
-                <label className="cg-modal-label">Numele tău</label>
+                <label className="cg-modal-label">{tt('cg.numele_tau')}</label>
                 <input
                   autoFocus
                   type="text"
-                  placeholder="Ex: Maria Ionescu"
+                  placeholder={tt('cg.ex_maria_ionescu')}
                   value={nameInputValue}
                   onChange={(e) => setNameInputValue(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
@@ -2659,10 +2661,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               </div>
               {(requiresEmail || emailInputValue) && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Email {requiresEmail ? '(obligatoriu)' : '(opțional)'}</label>
+                  <label className="cg-modal-label">Email {requiresEmail ? '(obligatoriu)' : tt('cg.optional')}</label>
                   <input
                     type="email"
-                    placeholder="Ex: client@email.com"
+                    placeholder={tt('cg.ex_client_email_com')}
                     value={emailInputValue}
                     onChange={(e) => setEmailInputValue(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
@@ -2672,10 +2674,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               )}
               {(requiresPhone || phoneInputValue) && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Telefon {requiresPhone ? '(obligatoriu)' : '(opțional)'}</label>
+                  <label className="cg-modal-label">Telefon {requiresPhone ? '(obligatoriu)' : tt('cg.optional')}</label>
                   <input
                     type="text"
-                    placeholder="Ex: 07xxxxxxxx"
+                    placeholder={tt('cg.ex_07xxxxxxxx')}
                     value={phoneInputValue}
                     onChange={(e) => setPhoneInputValue(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
@@ -2685,10 +2687,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               )}
               {(requiresAdditionalInfo || additionalInfoInputValue) && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Informații adiționale {requiresAdditionalInfo ? '(obligatoriu)' : '(opțional)'}</label>
+                  <label className="cg-modal-label">{tt('cg.additional_info')} {requiresAdditionalInfo ? tt('cg.required') : tt('cg.optional')}</label>
                   <textarea
                     rows="3"
-                    placeholder="Ex: cod comandă, preferințe etc."
+                    placeholder={tt('cg.ex_cod_comanda_preferinte_etc')}
                     value={additionalInfoInputValue}
                     onChange={(e) => setAdditionalInfoInputValue(e.target.value)}
                     className="cg-modal-input"
@@ -2697,10 +2699,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               )}
               {allowSelectionComments && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Comentariu (opțional)</label>
+                  <label className="cg-modal-label">{tt('cg.comentariu_optional')}</label>
                   <textarea
                     rows="3"
-                    placeholder="Mesaj pentru fotograf"
+                    placeholder={tt('cg.mesaj_pentru_fotograf')}
                     value={commentInputValue}
                     onChange={(e) => setCommentInputValue(e.target.value)}
                     className="cg-modal-input"
@@ -2709,10 +2711,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               )}
               {!favoritesSettings?.favoritesName && !galerie?.numeSelectieClient && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Numele selecției (opțional)</label>
+                  <label className="cg-modal-label">{tt('cg.numele_selectiei_optional')}</label>
                   <input
                     type="text"
-                    placeholder="Ex: Poze Album, Favorite"
+                    placeholder={tt('cg.ex_poze_album_favorite')}
                     value={selectionTitleInputValue}
                     onChange={(e) => setSelectionTitleInputValue(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
@@ -2726,10 +2728,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 onClick={() => { setShowNameModal(false); setPendingFavAction(null); setSelectionTitleInputValue(''); }}
                 className="cg-modal-btn cg-modal-btn--cancel"
               >
-                Anulează
+                {tt('cg.anuleaza')}
               </button>
               <button onClick={handleSaveName} className="cg-modal-btn cg-modal-btn--confirm">
-                Continuă
+                {tt('cg.continua')}
               </button>
             </div>
           </div>
@@ -2743,10 +2745,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         .cg-root {
-          font-family: 'DM Sans', -apple-system, sans-serif;
-          background: #f9f8f6;
+          font-family: 'Jost', -apple-system, sans-serif;
+          background: #fcfbf9;
           min-height: 100vh;
-          color: #1d1d1f;
+          color: #2b2a28;
           -webkit-font-smoothing: antialiased;
           overflow-x: hidden;
           animation: cgPageIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2778,7 +2780,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-cover-fallback {
           position: absolute;
           inset: 0;
-          background: linear-gradient(135deg, #111 0%, #1a1a1a 100%);
+          background: linear-gradient(135deg, #2b2a28 0%, #1a1a1a 100%);
         }
         .cg-cover-overlay {
           position: absolute;
@@ -2809,7 +2811,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           opacity: 0.9;
         }
         .cg-cover-brand-name {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
           font-size: 1rem;
           font-weight: 400;
@@ -2827,7 +2829,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           margin: 0 auto;
         }
         .cg-cover-title {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-size: clamp(2.2rem, 7vw, 5rem);
           font-weight: 400;
           line-height: 1.06;
@@ -2837,7 +2839,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           margin: 0;
         }
         .cg-cover-meta {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 0.75rem;
           font-weight: 400;
           letter-spacing: 0.12em;
@@ -2857,7 +2859,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(255,255,255,0.3);
           color: #fff;
           border-radius: 100px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 15px;
           font-weight: 400;
           cursor: pointer;
@@ -2873,7 +2875,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           left: 50%;
           bottom: 32px;
           transform: translateX(-50%);
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           font-weight: 300;
           opacity: 0.5;
@@ -2894,13 +2896,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: center;
           justify-content: center;
           padding: 48px 24px;
-          background: #f5f5f7;
+          background: #f7f5f1;
         }
         .cg-expired-message {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 1.1rem;
           font-weight: 400;
-          color: #3a3a3c;
+          color: #4a4641;
           text-align: center;
           margin: 0;
           max-width: 360px;
@@ -2911,7 +2913,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: center;
           justify-content: center;
           padding: 24px;
-          background: #f5f5f7;
+          background: #f7f5f1;
         }
         .cg-privacy-card {
           width: 100%;
@@ -2926,44 +2928,44 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           gap: 12px;
         }
         .cg-privacy-brand {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #1d1d1f;
+          color: #2b2a28;
           font-size: 1.25rem;
           margin: 0;
         }
         .cg-privacy-title {
           margin: 0;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 1.15rem;
           font-weight: 600;
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-privacy-subtitle {
           margin: 0 0 8px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           line-height: 1.45;
           color: #60636a;
         }
         .cg-privacy-input {
           width: 100%;
-          border: 1px solid #dddde3;
+          border: 1px solid #ddd7cd;
           border-radius: 11px;
           height: 44px;
           padding: 0 14px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           outline: none;
           background: #fff;
         }
         .cg-privacy-input:focus {
-          border-color: #b8965a;
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.15);
+          border-color: #a8895a;
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.15);
         }
         .cg-privacy-error {
           margin: 2px 0 0;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           color: #b91c1c;
           font-size: 13px;
         }
@@ -2977,9 +2979,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           height: 42px;
           padding: 0 18px;
-          background: #1d1d1f;
+          background: #2b2a28;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 600;
           cursor: pointer;
@@ -3029,9 +3031,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
-          color: #9a9a9a;
+          color: #a8a299;
           white-space: nowrap;
           flex: 0 0 auto;
         }
@@ -3040,10 +3042,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           background: transparent;
           padding: 0;
           margin: 0;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           line-height: 1;
-          color: #9a9a9a;
+          color: #a8a299;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
@@ -3051,17 +3053,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           transition: color 0.15s ease;
         }
         .cg-client-name-clear:hover {
-          color: #1a1a1f;
+          color: #2b2a28;
         }
         .cg-tab-all {
           border: none;
           border-bottom: 1.5px solid transparent;
           background: none;
           cursor: pointer;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 13px;
           font-weight: 400;
-          color: #9a9a9a;
+          color: #a8a299;
           padding: 0;
           height: 100%;
           display: inline-flex;
@@ -3073,11 +3075,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           transition: color 0.15s ease, border-color 0.15s ease;
         }
         .cg-tab-all:hover {
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-tab-all.is-active {
-          color: #1d1d1f;
-          border-bottom-color: #1a1a1f;
+          color: #2b2a28;
+          border-bottom-color: #2b2a28;
         }
         .cg-toolbar-right {
           display: flex;
@@ -3094,18 +3096,18 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(0,0,0,0.1);
           border-radius: 999px;
           cursor: pointer;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 13px;
           font-weight: 500;
-          color: #6e6e73;
+          color: #6f6a63;
           padding: 9px 14px;
           transition: background 0.15s, border-color 0.15s, color 0.15s;
           white-space: nowrap;
         }
         .cg-toolbar-btn:hover {
-          background: #f7f7f7;
+          background: #f8f6f2;
           border-color: rgba(0,0,0,0.2);
-          color: #1a1a1f;
+          color: #2b2a28;
         }
         .cg-toolbar-btn:disabled {
           opacity: 0.55;
@@ -3135,7 +3137,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           max-width: 1120px;
           margin: 18px auto 0;
           padding: 16px 18px;
-          border: 1px solid rgba(184,150,90,0.3);
+          border: 1px solid rgba(168, 137, 90,0.3);
           border-radius: 16px;
           background: #fffdf8;
           display: flex;
@@ -3152,14 +3154,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: flex-start;
           gap: 12px;
           min-width: 0;
-          color: #b8965a;
+          color: #a8895a;
         }
         .cg-selection-submit-bar.is-finalized .cg-selection-submit-copy { color: #337e53; }
         .cg-selection-submit-copy div { min-width: 0; }
         .cg-selection-submit-copy strong,
         .cg-selection-submit-copy span { display: block; }
         .cg-selection-submit-copy strong {
-          color: #1d1d1f;
+          color: #2b2a28;
           font-size: 13px;
           font-weight: 600;
           margin-bottom: 3px;
@@ -3178,9 +3180,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           padding: 11px 16px;
           border: none;
           border-radius: 999px;
-          background: #1d1d1f;
+          background: #2b2a28;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           font-weight: 600;
           cursor: pointer;
@@ -3204,7 +3206,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           background: #fff;
           color: #5f5f65;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           font-weight: 500;
           cursor: pointer;
@@ -3212,12 +3214,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           white-space: nowrap;
         }
         .cg-favorite-list-tab:hover {
-          color: #1a1a1f;
+          color: #2b2a28;
           border-color: rgba(0,0,0,0.15);
         }
         .cg-favorite-list-tab.is-active {
-          background: #1a1a1f;
-          border-color: #1a1a1f;
+          background: #2b2a28;
+          border-color: #2b2a28;
           color: #fff;
         }
         .cg-favorite-list-count {
@@ -3241,7 +3243,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-favorite-list-menu-toggle:hover {
           background: rgba(0,0,0,0.05);
-          color: #1a1a1f;
+          color: #2b2a28;
         }
         .cg-favorite-list-menu {
           position: absolute;
@@ -3264,8 +3266,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           text-align: left;
           padding: 9px 10px;
           border-radius: 8px;
-          color: #1a1a1f;
-          font-family: 'DM Sans', sans-serif;
+          color: #2b2a28;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           cursor: pointer;
         }
@@ -3281,8 +3283,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           padding: 8px 12px;
           background: #fff;
-          color: #1a1a1f;
-          font-family: 'DM Sans', sans-serif;
+          color: #2b2a28;
+          font-family: 'Jost', sans-serif;
           font-size: 12px;
           outline: none;
         }
@@ -3299,7 +3301,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(0,0,0,0.08);
           border-radius: 999px;
           background: rgba(255,255,255,0.96);
-          color: #1d1d1f;
+          color: #2b2a28;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -3325,9 +3327,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border: 1px solid rgba(0,0,0,0.08);
           border-radius: 17px;
           background: #fff;
-          color: #202022;
+          color: #2f2d2a;
           box-shadow: 0 22px 65px rgba(24,24,26,0.2);
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
         }
         .cg-download-manager-head {
           display: flex;
@@ -3370,7 +3372,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           font-size: 12px;
         }
         .cg-download-manager-progress-copy strong { color: #38383b; font-weight: 600; }
-        .cg-download-manager-progress-copy span { color: #929297; white-space: nowrap; }
+        .cg-download-manager-progress-copy span { color: #9a948b; white-space: nowrap; }
         .cg-download-manager-track {
           height: 5px;
           overflow: hidden;
@@ -3381,7 +3383,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           display: block;
           height: 100%;
           border-radius: inherit;
-          background: #202022;
+          background: #2f2d2a;
           transition: width 220ms ease;
         }
         .cg-download-manager-current {
@@ -3411,7 +3413,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-download-manager-note {
           margin: 13px 0 0;
-          color: #929297;
+          color: #9a948b;
           font-size: 11px;
           line-height: 1.45;
         }
@@ -3432,8 +3434,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           cursor: pointer;
         }
         .cg-download-manager-actions button.is-primary {
-          border-color: #202022;
-          background: #202022;
+          border-color: #2f2d2a;
+          background: #2f2d2a;
           color: #fff;
         }
         .cg-download-manager-result {
@@ -3468,7 +3470,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           gap: 10px;
           border: 0;
           background: #fff;
-          color: #202022;
+          color: #2f2d2a;
           padding: 13px 15px;
           font: inherit;
           text-align: left;
@@ -3481,7 +3483,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           gap: 3px;
         }
         .cg-download-manager-collapsed-copy strong { font-size: 12px; font-weight: 600; }
-        .cg-download-manager-collapsed-copy small { color: #929297; font-size: 11px; }
+        .cg-download-manager-collapsed-copy small { color: #9a948b; font-size: 11px; }
 
         /* ── Gallery ── */
         .cg-gallery { padding: 48px 40px 0; }
@@ -3507,11 +3509,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           line-height: 1;
           font-weight: 500;
           letter-spacing: -0.015em;
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-folder-section-header span {
           flex: 0 0 auto;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           font-weight: 400;
           color: #99989b;
@@ -3519,17 +3521,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-folder-section-empty {
           margin: 0;
           padding: 22px 0 8px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 13px;
-          color: #a1a1a6;
+          color: #a8a299;
         }
         .cg-empty {
           text-align: center;
           padding: 80px 24px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 15px;
           font-weight: 300;
-          color: #a1a1a6;
+          color: #a8a299;
         }
         .cg-masonry { display: flex; margin-left: -6px; width: auto; }
         .cg-masonry-col { padding-left: 6px; background-clip: padding-box; }
@@ -3542,7 +3544,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           width: 100%;
           height: 100%;
           overflow: hidden;
-          background: #eceae7;
+          background: #ece8e1;
         }
         .cg-item-img {
           width: 100%;
@@ -3562,7 +3564,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           inset: 0;
           z-index: 0;
           overflow: hidden;
-          background: #eceae7;
+          background: #ece8e1;
           pointer-events: none;
         }
         .cg-item-placeholder::after {
@@ -3594,7 +3596,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           position: absolute;
           inset: auto 8px 8px auto;
           pointer-events: none;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           letter-spacing: 0.03em;
           color: rgba(255,255,255,0.9);
@@ -3648,7 +3650,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           -webkit-tap-highlight-color: transparent;
         }
         .cg-action-btn:hover { background: rgba(5,5,7,0.9); transform: scale(1.06); }
-        .cg-action-btn--active { color: #b8965a !important; }
+        .cg-action-btn--active { color: #a8895a !important; }
         .cg-fav-picker {
           width: min(210px, calc(100% - 20px));
           border-radius: 14px;
@@ -3690,7 +3692,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           color: rgba(255,255,255,0.88);
           text-align: left;
           cursor: pointer;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
         }
         .cg-fav-picker-item:hover,
         .cg-fav-picker-item.is-current {
@@ -3714,7 +3716,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-top: 1px solid rgba(255,255,255,0.12);
           background: transparent;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           font-weight: 500;
           padding: 11px 12px;
@@ -3735,7 +3737,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           background: rgba(255,255,255,0.1);
           color: #fff;
           padding: 10px 12px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           outline: none;
         }
@@ -3754,19 +3756,19 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           transition: box-shadow 0.25s ease, transform 0.25s ease;
         }
         .cg-reviews--nudge {
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.2), 0 14px 30px rgba(0,0,0,0.07);
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.2), 0 14px 30px rgba(0,0,0,0.07);
           transform: translateY(-2px);
         }
         .cg-reviews-title {
           margin: 0;
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-size: 1.6rem;
           font-weight: 400;
-          color: #1d1d1f;
+          color: #2b2a28;
         }
         .cg-reviews-message {
           margin: 10px 0 18px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           color: #555a62;
           line-height: 1.5;
@@ -3779,18 +3781,18 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-reviews-input,
         .cg-reviews-textarea {
           width: 100%;
-          border: 1px solid #dddde3;
+          border: 1px solid #ddd7cd;
           border-radius: 11px;
           padding: 11px 13px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           outline: none;
           background: #fff;
         }
         .cg-reviews-input:focus,
         .cg-reviews-textarea:focus {
-          border-color: #b8965a;
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.15);
+          border-color: #a8895a;
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.15);
         }
         .cg-reviews-textarea {
           min-height: 110px;
@@ -3803,7 +3805,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           height: 42px;
           padding: 0 18px;
           color: #fff;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 600;
           cursor: pointer;
@@ -3815,7 +3817,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-reviews-success {
           margin: 0;
           color: #0b7a3d;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 500;
         }
@@ -3838,22 +3840,22 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           opacity: 0.8;
         }
         .cg-footer-brand {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
           font-size: 1.1rem;
           font-weight: 400;
-          color: #1d1d1f;
+          color: #2b2a28;
           letter-spacing: 0.01em;
         }
         .cg-footer-website {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 12.5px;
           font-weight: 300;
-          color: #86868b;
+          color: #857f77;
           text-decoration: none;
           transition: color 0.15s;
         }
-        .cg-footer-website:hover { color: #1d1d1f; }
+        .cg-footer-website:hover { color: #2b2a28; }
         .cg-footer-social { display: flex; gap: 10px; }
         .cg-footer-social-btn {
           display: flex;
@@ -3868,7 +3870,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         .cg-footer-social-btn:hover { transform: scale(1.06); opacity: 0.88; }
         .cg-footer-copy {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           font-weight: 300;
           color: #c0c0c8;
@@ -3904,25 +3906,25 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           box-shadow: 0 24px 80px rgba(0,0,0,0.2);
         }
         .cg-modal-title {
-          font-family: 'DM Serif Display', Georgia, serif;
+          font-family: 'Cormorant Garamond', Georgia, serif;
           font-size: 1.3rem;
           font-weight: 400;
-          color: #1d1d1f;
+          color: #2b2a28;
           letter-spacing: -0.02em;
           margin: 0 0 10px;
         }
         .cg-modal-sub {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14px;
           font-weight: 300;
-          color: #86868b;
+          color: #857f77;
           line-height: 1.6;
           margin: 0 0 24px;
         }
         .cg-modal-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
         .cg-modal-field { display: flex; flex-direction: column; gap: 7px; }
         .cg-modal-label {
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11.5px;
           font-weight: 500;
           color: rgba(0,0,0,0.45);
@@ -3932,30 +3934,30 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         .cg-modal-input {
           width: 100%;
           padding: 12px 14px;
-          border: 1px solid #e5e5e7;
+          border: 1px solid #ece8e1;
           border-radius: 10px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 15px;
           font-weight: 300;
-          color: #1d1d1f;
-          background: #fafafa;
+          color: #2b2a28;
+          background: #fbfaf7;
           outline: none;
           transition: border-color 0.15s, box-shadow 0.15s;
           box-sizing: border-box;
         }
         .cg-modal-input:focus {
-          border-color: #b8965a;
-          box-shadow: 0 0 0 3px rgba(184,150,90,0.1);
+          border-color: #a8895a;
+          box-shadow: 0 0 0 3px rgba(168, 137, 90,0.1);
           background: #fff;
         }
-        .cg-modal-input::placeholder { color: #a1a1a6; }
+        .cg-modal-input::placeholder { color: #a8a299; }
         .cg-modal-actions { display: flex; gap: 10px; }
         .cg-modal-btn {
           flex: 1;
           padding: 13px;
           border: none;
           border-radius: 100px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 14.5px;
           font-weight: 500;
           cursor: pointer;
@@ -3963,15 +3965,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           letter-spacing: 0.01em;
         }
         .cg-modal-btn--cancel {
-          background: #f0f0f5;
-          color: #3a3a3c;
+          background: #f4f1ec;
+          color: #4a4641;
         }
-        .cg-modal-btn--cancel:hover { background: #e5e5ea; }
+        .cg-modal-btn--cancel:hover { background: #ece8e1; }
         .cg-modal-btn--confirm {
-          background: #1d1d1f;
+          background: #2b2a28;
           color: #fff;
         }
-        .cg-modal-btn--confirm:hover { background: #3a3a3c; }
+        .cg-modal-btn--confirm:hover { background: #4a4641; }
         .cg-modal-btn:disabled { opacity: 0.58; cursor: wait; }
         .cg-finalize-modal { max-width: 440px; }
         .cg-finalize-modal-icon {
@@ -3983,15 +3985,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           align-items: center;
           justify-content: center;
           color: #8c6d39;
-          background: rgba(184,150,90,0.12);
+          background: rgba(168, 137, 90,0.12);
         }
-        .cg-finalize-modal .cg-modal-sub strong { color: #1d1d1f; font-weight: 600; }
+        .cg-finalize-modal .cg-modal-sub strong { color: #2b2a28; font-weight: 600; }
         .cg-finalize-modal-note {
           margin: -6px 0 22px;
           padding: 12px 14px;
           border-radius: 12px;
           background: #f6f5f2;
-          color: #6e6e73;
+          color: #6f6a63;
           font-size: 12.5px;
           line-height: 1.5;
         }
@@ -4162,7 +4164,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           background: rgba(12,12,14,0.42);
           color: rgba(255,255,255,0.78);
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           font-size: 11px;
           letter-spacing: 0.04em;
           pointer-events: none;
@@ -4190,7 +4192,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           border-radius: 999px;
           padding: 6px 12px;
           font-size: 12px;
-          font-family: 'DM Sans', sans-serif;
+          font-family: 'Jost', sans-serif;
           letter-spacing: 0.04em;
           text-shadow: 0 1px 1px rgba(0,0,0,0.4);
           pointer-events: none;

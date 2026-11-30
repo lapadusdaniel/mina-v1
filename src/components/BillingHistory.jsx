@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { tt } from '../i18n'
 import { Download, FileText, RefreshCw } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import './BillingHistory.css'
@@ -61,7 +62,7 @@ function BillingHistory({ user }) {
       setInvoices(rows)
     } catch (err) {
       console.error('Eroare încărcare istoric facturi:', err)
-      setError('Nu pot încărca facturile în acest moment.')
+      setError(tt('billhist.nu_pot_incarca_facturile_in'))
     } finally {
       setLoading(false)
     }
@@ -78,7 +79,7 @@ function BillingHistory({ user }) {
   const handleDownloadFallback = async (invoice) => {
     const invoiceId = String(invoice?.id || '').trim()
     if (!invoiceId) {
-      setError('Factura nu are un identificator valid.')
+      setError(tt('billhist.factura_nu_are_un_identificator'))
       return
     }
 
@@ -100,7 +101,7 @@ function BillingHistory({ user }) {
       window.URL.revokeObjectURL(objectUrl)
     } catch (err) {
       console.error('Eroare download PDF factură:', err)
-      setError(err?.message || 'Nu pot descărca factura PDF în acest moment.')
+      setError(err?.message || tt('billhist.nu_pot_descarca_factura_pdf'))
     } finally {
       setDownloadingInvoiceId('')
     }
@@ -110,39 +111,39 @@ function BillingHistory({ user }) {
     <section className="bill-history-card">
       <div className="bill-history-head">
         <div>
-          <h3>Istoric facturare</h3>
-          <p>Facturile emise pentru abonamentele tale.</p>
+          <h3>{tt('billhist.istoric_facturare')}</h3>
+          <p>{tt('billhist.facturile_emise_pentru_abonamentele_tale')}</p>
         </div>
         <button
           type="button"
           className="bill-history-refresh"
           onClick={loadInvoices}
           disabled={loading}
-          aria-label="Actualizează istoric facturi"
+          aria-label={tt('billhist.actualizeaza_istoric_facturi')}
         >
           <RefreshCw size={14} />
-          {loading ? 'Se încarcă...' : 'Actualizează'}
+          {loading ? tt('billhist.se_incarca') : tt('billhist.actualizeaza')}
         </button>
       </div>
 
       {error && <p className="bill-history-error">{error}</p>}
 
       {loading && invoices.length === 0 ? (
-        <p className="bill-history-muted">Se încarcă facturile...</p>
+        <p className="bill-history-muted">{tt('billhist.se_incarca_facturile')}</p>
       ) : invoices.length === 0 ? (
         <div className="bill-history-empty">
           <FileText size={16} />
-          <p>Nu ai nicio factură emisă încă.</p>
+          <p>{tt('billhist.nu_ai_nicio_factura_emisa')}</p>
         </div>
       ) : (
         <div className="bill-history-table-wrap">
           <table className="bill-history-table">
             <thead>
               <tr>
-                <th>Dată</th>
-                <th>Serie/Număr</th>
-                <th>Sumă</th>
-                <th>Acțiuni</th>
+                <th>{tt('billhist.data')}</th>
+                <th>{tt('billhist.serie_numar')}</th>
+                <th>{tt('billhist.suma')}</th>
+                <th>{tt('billhist.actiuni')}</th>
               </tr>
             </thead>
             <tbody>
@@ -161,7 +162,7 @@ function BillingHistory({ user }) {
                           target="_blank"
                           rel="noreferrer"
                           className="bill-history-download"
-                          title="Deschide factura PDF"
+                          title={tt('billhist.deschide_factura_pdf')}
                         >
                           <Download size={14} />
                           Download PDF
@@ -174,7 +175,7 @@ function BillingHistory({ user }) {
                           disabled={isDownloading}
                         >
                           <Download size={14} />
-                          {isDownloading ? 'Se descarcă...' : 'Generează PDF'}
+                          {isDownloading ? tt('billhist.se_descarca') : tt('billhist.genereaza_pdf')}
                         </button>
                       )}
                     </td>
