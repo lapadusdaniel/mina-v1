@@ -608,8 +608,8 @@ function AbonamenteSection({ subscriptions, loading, users = [] }) {
       <div className="ap-stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
         {[
           { label: 'Active', value: subscriptions.filter(s => s.status === 'active').length, cls: 'ap-stat-value--green' },
-          { label: 'Trialing', value: subscriptions.filter(s => s.status === 'trialing').length, cls: 'ap-stat-value--gold' },
-          { label: 'Canceled', value: subscriptions.filter(s => s.status === 'canceled').length, cls: 'ap-stat-value--red' },
+          { label: 'În perioadă de probă', value: subscriptions.filter(s => s.status === 'trialing').length, cls: 'ap-stat-value--gold' },
+          { label: 'Anulate', value: subscriptions.filter(s => s.status === 'canceled').length, cls: 'ap-stat-value--red' },
         ].map(({ label, value, cls }) => (
           <div key={label} className="ap-stat-card">
             <div className="ap-stat-label">{label}</div>
@@ -655,7 +655,7 @@ function AbonamenteSection({ subscriptions, loading, users = [] }) {
                     <td><PlanBadge plan={s.plan} /></td>
                     <td>
                       <span className={`ap-badge-status ${s.status === 'active' || s.status === 'trialing' ? 'ap-badge-status--active' : s.status === 'canceled' ? 'ap-badge-status--suspended' : 'ap-badge-status--inactive'}`}>
-                        {s.status}
+                        {({ active: 'activ', trialing: 'în probă', canceled: 'anulat', past_due: 'plată restantă', incomplete: 'incomplet', unpaid: 'neplătit' })[s.status] || s.status}
                       </span>
                     </td>
                     <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(s.created)}</td>
@@ -737,7 +737,7 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
     <div>
       <div className="ap-page-header">
         <h1 className="ap-page-title">Financiar</h1>
-        <p className="ap-page-sub">MRR lunarizat și costul real al stocării Backblaze B2</p>
+        <p className="ap-page-sub">Venitul lunar din abonamente și costul real al stocării Backblaze B2</p>
       </div>
 
       <div className="ap-stats-grid" style={{ gridTemplateColumns: `repeat(${(plusActive + proActive) > 0 ? 4 : 3}, 1fr)` }}>
@@ -785,7 +785,7 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
             <div style={{ fontSize: '1.45rem', color: '#2b2a28', fontFamily: 'DM Serif Display, Georgia, serif' }}>
               {isLoading ? '...' : `${fmtDecimal(b2CostUsd)} USD`}
             </div>
-            <div style={{ fontSize: '12px', color: '#857f77', marginTop: 6 }}>{isLoading ? '' : `${fmtDecimal(b2CostLei)} lei (curs estimat 4,7)`}</div>
+            <div style={{ fontSize: '12px', color: '#857f77', marginTop: 6 }}>{isLoading ? '' : `${fmtDecimal(b2CostLei)} lei (curs estimat ${fmtDecimal(usdToLei, 1)})`}</div>
           </div>
         </div>
       </div>
