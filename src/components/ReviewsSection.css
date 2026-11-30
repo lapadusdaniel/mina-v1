@@ -63,6 +63,8 @@
 
 .rv-filters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 22px 0 14px; }
 .rv-filters select {
+  width: auto;
+  max-width: min(320px, 100%);
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--theme-border, #e8e3da);
