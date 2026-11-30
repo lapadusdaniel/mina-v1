@@ -108,7 +108,7 @@ function Register({ onRegister, onSwitchToLogin }) {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#f7f5f1',
+      backgroundColor: '#fcfbf9',
       padding: '40px 24px',
       fontFamily: "'Jost', -apple-system, BlinkMacSystemFont, sans-serif",
       WebkitFontSmoothing: 'antialiased',

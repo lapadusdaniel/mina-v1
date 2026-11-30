@@ -1841,7 +1841,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
   if (eroare) {
     return (
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f7f5f1', fontFamily: "'Jost', sans-serif", textAlign: 'center', padding: '40px' }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fcfbf9', fontFamily: "'Jost', sans-serif", textAlign: 'center', padding: '40px' }}>
         <p style={{ margin: '0 0 16px' }}><span style={{
   fontFamily: "'Cormorant Garamond', Georgia, serif",
   fontWeight: 300,

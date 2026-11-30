@@ -12,7 +12,7 @@
     text-align: center;
     box-sizing: border-box;
     animation: subFadeIn 0.5s ease-out;
-    background: linear-gradient(180deg, #fbf8f3 0%, #f7f5f1 55%);
+    background: linear-gradient(180deg, #fbf8f3 0%, #fcfbf9 45%);
     border-radius: 28px;
     overflow: hidden;
   }
