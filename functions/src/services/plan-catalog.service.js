@@ -13,6 +13,7 @@ const PLAN_CATALOG = Object.freeze({
     productName: 'Mina Start (300 GB)',
     storageGb: 300,
     amounts: Object.freeze({ monthly: 1900, yearly: 19000 }),
+    amountsEur: Object.freeze({ monthly: 500, yearly: 4900 }),
   }),
   nelimitat: Object.freeze({
     key: 'nelimitat',
@@ -20,8 +21,17 @@ const PLAN_CATALOG = Object.freeze({
     productName: 'Mina Nelimitat',
     storageGb: 2000,
     amounts: Object.freeze({ monthly: 4500, yearly: 44000 }),
+    amountsEur: Object.freeze({ monthly: 1200, yearly: 9900 }),
   }),
 })
+
+// Romanian visitors pay in lei; everyone else in euro.
+const CHECKOUT_CURRENCIES = Object.freeze(['ron', 'eur'])
+
+function normalizeCheckoutCurrency(value) {
+  const currency = String(value || '').trim().toLowerCase()
+  return CHECKOUT_CURRENCIES.includes(currency) ? currency : 'ron'
+}
 
 const CATALOG_PRICING_VERSION = 'catalog-2026-12'
 
@@ -29,7 +39,8 @@ const CATALOG_PRICING_VERSION = 'catalog-2026-12'
  * @param {string} planId e.g. "start_monthly" or "nelimitat_yearly"
  * @returns {null | {planKey:string, cycle:'monthly'|'yearly', internalPlan:string, productName:string, unitAmount:number}}
  */
-function resolveCatalogCheckout(planId) {
+function resolveCatalogCheckout(planId, currencyInput = 'ron') {
+  const currency = normalizeCheckoutCurrency(currencyInput)
   const match = String(planId || '').trim().toLowerCase().match(/^([a-z]+)_(monthly|yearly)$/)
   if (!match) return null
   const plan = PLAN_CATALOG[match[1]]
@@ -39,8 +50,9 @@ function resolveCatalogCheckout(planId) {
     planKey: plan.key,
     cycle,
     internalPlan: plan.internalPlan,
-    productName: plan.productName,
-    unitAmount: plan.amounts[cycle],
+    productName: currency === 'eur' ? plan.productName.replace('Nelimitat', 'Unlimited') : plan.productName,
+    unitAmount: currency === 'eur' ? plan.amountsEur[cycle] : plan.amounts[cycle],
+    currency,
   }
 }
 
@@ -48,7 +60,7 @@ function buildCatalogLineItem(checkout) {
   return {
     quantity: 1,
     price_data: {
-      currency: 'ron',
+      currency: checkout.currency || 'ron',
       unit_amount: checkout.unitAmount,
       recurring: { interval: checkout.cycle === 'yearly' ? 'year' : 'month' },
       product_data: { name: checkout.productName },
@@ -62,6 +74,7 @@ function resolveInternalPlanFromCatalogAmount(amountMinorUnits) {
   if (!Number.isFinite(amount)) return ''
   for (const plan of Object.values(PLAN_CATALOG)) {
     if (amount === plan.amounts.monthly || amount === plan.amounts.yearly) return plan.internalPlan
+    if (amount === plan.amountsEur.monthly || amount === plan.amountsEur.yearly) return plan.internalPlan
   }
   return ''
 }
@@ -69,6 +82,7 @@ function resolveInternalPlanFromCatalogAmount(amountMinorUnits) {
 module.exports = {
   PLAN_CATALOG,
   CATALOG_PRICING_VERSION,
+  normalizeCheckoutCurrency,
   resolveCatalogCheckout,
   buildCatalogLineItem,
   resolveInternalPlanFromCatalogAmount,

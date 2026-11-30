@@ -222,3 +222,11 @@
   .fl .fl-product-frame img { border-radius: 4px; }
   .fl .fl-plan + .fl-plan { border-left: 1px solid var(--line); }
 }
+
+/* RO / EN switch in the header */
+.fl .fl-lang-switch {
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--gray-4);
+}

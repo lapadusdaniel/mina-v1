@@ -31,10 +31,51 @@ export const REGULAR_STRIPE_PRICES = Object.freeze({
 // inline at checkout (functions/src/services/plan-catalog.service.js holds the
 // same amounts in bani; a unit test keeps them in sync).
 // `internalPlan` is the plan name the Worker, webhook and quota code use.
+// RON amounts (bani). Kept as the default export shape for existing callers.
 export const PLAN_CATALOG_AMOUNTS = Object.freeze({
   start: Object.freeze({ monthly: 1900, yearly: 19000 }),
   nelimitat: Object.freeze({ monthly: 4500, yearly: 44000 }),
 })
+
+// Amounts per checkout currency, in minor units (bani / cents).
+export const PLAN_CATALOG_AMOUNTS_BY_CURRENCY = Object.freeze({
+  RON: PLAN_CATALOG_AMOUNTS,
+  EUR: Object.freeze({
+    start: Object.freeze({ monthly: 500, yearly: 4900 }),
+    nelimitat: Object.freeze({ monthly: 1200, yearly: 9900 }),
+  }),
+})
+
+export function formatPlanAmount(minorUnits, currency = 'RON') {
+  const major = Number(minorUnits || 0) / 100
+  const rounded = Number.isInteger(major) ? String(major) : major.toFixed(2)
+  return currency === 'EUR' ? `€${rounded}` : `${rounded} lei`
+}
+
+// English copy for the public plans; the Romanian copy lives on each plan.
+const PLAN_TEXT_EN = Object.freeze({
+  free: {
+    name: 'Free', storage: '15 GB',
+    features: ['15 GB storage', '3 active galleries', 'Password-protected galleries', 'Client favourites'],
+    desc: 'To get started, no card needed.', cta: 'Start free',
+  },
+  start: {
+    name: 'Start', storage: '300 GB',
+    features: ['300 GB storage', 'Unlimited galleries', 'Password-protected galleries', 'Client favourites'],
+    desc: 'For photographers who deliver every week.', cta: 'Choose Start',
+  },
+  nelimitat: {
+    name: 'Unlimited', storage: 'Unlimited', storageLabel: 'Unlimited storage*',
+    features: ['Unlimited photo storage*', 'Unlimited galleries', 'Password-protected galleries', 'Client favourites'],
+    desc: 'The whole season, without counting gigabytes.', cta: 'Choose Unlimited',
+  },
+})
+
+/** Plan with its name, features and buttons in the visitor's language. */
+export function localizePlan(plan, lang = 'ro') {
+  if (lang !== 'en' || !PLAN_TEXT_EN[plan?.key]) return plan
+  return { ...plan, ...PLAN_TEXT_EN[plan.key] }
+}
 
 export const GALLERY_STORAGE_RULES = Object.freeze({
   defaultMonths: 3,
@@ -92,6 +133,22 @@ export function isFounderOfferActive(now = new Date()) {
 
 export function getPlanPrice(plan, billingCycle = 'monthly', options = {}) {
   const cycle = billingCycle === 'yearly' ? 'yearly' : 'monthly'
+  const currency = options?.currency === 'EUR' ? 'EUR' : 'RON'
+  // Catalog plans in euro are computed from the amounts, so site and checkout match.
+  if (currency === 'EUR') {
+    const amounts = PLAN_CATALOG_AMOUNTS_BY_CURRENCY.EUR[plan?.key]
+    if (plan?.key === 'free' || amounts) {
+      const amount = amounts ? amounts[cycle] : 0
+      return {
+        display: formatPlanAmount(amount, 'EUR'),
+        standardDisplay: null,
+        equiv: amounts && cycle === 'yearly' ? `≈ ${formatPlanAmount(Math.round(amounts.yearly / 12), 'EUR')}/month` : null,
+        planId: plan?.key === 'free' ? null : `${plan.key}_${cycle}`,
+        founderActive: false,
+        currency,
+      }
+    }
+  }
   const pricing = plan?.[cycle] || {}
   const hasEligibilityOverride = typeof options?.founderEligible === 'boolean'
   const founderEligible = hasEligibilityOverride
@@ -105,6 +162,7 @@ export function getPlanPrice(plan, billingCycle = 'monthly', options = {}) {
     equiv: founderActive ? pricing.founderEquiv : pricing.regularEquiv,
     planId: plan?.key === 'free' ? null : `${plan.key}_${cycle}`,
     founderActive,
+    currency,
   }
 }
 

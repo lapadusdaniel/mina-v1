@@ -7,7 +7,9 @@ import {
   getPlanPrice,
   isFounderOfferActive,
   isFounderPriceId,
+  localizePlan,
 } from '../modules/billing/pricing.config';
+import { useI18n } from '../i18n';
 import BillingSettings from './BillingSettings';
 import BillingHistory from './BillingHistory';
 import './SubscriptionSection.css';
@@ -72,6 +74,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const [billingCycle, setBillingCycle] = useState(initialBillingCycle === 'yearly' ? 'yearly' : 'monthly')
   const [termsAccepted, setTermsAccepted] = useState(false)
   // Step 1: pick a plan. Step 2: accept the terms and continue to payment.
+  const { t, lang, currency } = useI18n()
   const [selectedCheckoutId, setSelectedCheckoutId] = useState(() => {
     const planKey = String(initialPlanKey || '').trim().toLowerCase()
     if (!DASH_PLANS.some((plan) => plan.id === planKey && plan.id !== 'free')) return null
@@ -123,7 +126,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
     setLoadingPlan(planId);
     const uiFallbackTimeout = setTimeout(() => {
       setLoadingPlan(null)
-      alert('Checkout durează prea mult. Verifică extensia Stripe în Firebase și încearcă din nou.')
+      alert(t('plans.checkoutSlow'))
     }, 22000)
 
     try {
@@ -133,11 +136,12 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
         successUrl: window.location.origin + '/dashboard?payment=success',
         cancelUrl: window.location.origin + '/dashboard?payment=cancel',
         termsAccepted,
+        currency,
       });
 
       if (url) {
         trackEvent('begin_checkout', {
-          currency: 'RON',
+          currency,
           plan_id: String(planId).replace(/_(monthly|yearly)$/, ''),
           billing_cycle: String(planId).endsWith('_yearly') ? 'yearly' : 'monthly',
         })
@@ -149,8 +153,8 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
       console.error("Eroare checkout:", err);
       setLoadingPlan(null);
       const raw = String(err?.message || '').trim()
-      const details = raw ? `\nDetalii: ${raw}` : ''
-      alert(`Nu s-a putut iniția sesiunea de plată.${details}`)
+      const details = raw ? `\n${t('plans.details')}: ${raw}` : ''
+      alert(`${t('plans.checkoutFailed')}${details}`)
     } finally {
       clearTimeout(uiFallbackTimeout)
     }
@@ -304,9 +308,9 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
         <>
           <div className="sub-header">
             <h2 className="sub-display-title">
-              Alege planul potrivit <span className="sub-display-title-accent">viziunii tale</span>.
+              {t('plans.title1')}<span className="sub-display-title-accent">{t('plans.title2')}</span>.
             </h2>
-            <p className="sub-display-sub">Alege stocarea potrivită pentru volumul tău de lucru.</p>
+            <p className="sub-display-sub">{t('plans.sub')}</p>
 
             {activeSubscriptionHasFounderPrice ? (
               <div className="sub-founder-offer is-active">
@@ -325,23 +329,25 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                 className={`sub-billing-opt${billingCycle === 'monthly' ? ' sub-billing-opt-active' : ''}`}
                 onClick={() => setBillingCycle('monthly')}
               >
-                Lunar
+                {t('pricing.monthly')}
               </button>
               <button
                 className={`sub-billing-opt${billingCycle === 'yearly' ? ' sub-billing-opt-active' : ''}`}
                 onClick={() => setBillingCycle('yearly')}
               >
-                Anual
-                <span className="sub-billing-save">≈ 2 luni incluse</span>
+                {t('pricing.yearly')}
+                <span className="sub-billing-save">{t('pricing.save')}</span>
               </button>
             </div>
           </div>
 
           <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-3">
-            {DASH_PLANS.map((plan) => {
+            {DASH_PLANS.map((basePlan) => {
+              const plan = { ...localizePlan(basePlan, lang), id: basePlan.id, highlight: basePlan.highlight }
               const isCurrent = userPlan.toLowerCase() === String(plan.internalPlan || plan.id).toLowerCase()
               const price = getPlanPrice(plan, billingCycle, {
                 founderEligible: hasActiveSubscription ? activeSubscriptionHasFounderPrice : undefined,
+                currency,
               })
               const isFreePlan = plan.id === 'free'
               const checkoutId = price.planId
@@ -360,23 +366,23 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   ].filter(Boolean).join(' ')}
                 >
                   {plan.highlight && !isCurrent && (
-                    <div className="sub-plan-badge">Recomandat</div>
+                    <div className="sub-plan-badge">{t('pricing.recommended')}</div>
                   )}
                   {isCurrent && (
-                    <div className="sub-plan-badge sub-plan-badge-current">Plan activ</div>
+                    <div className="sub-plan-badge sub-plan-badge-current">{t('plans.active')}</div>
                   )}
 
                   <h3 className="sub-plan-name">{plan.name}</h3>
-                  <p className="sub-plan-storage-tag">{plan.storageLabel || `${plan.storage} stocare`}</p>
+                  <p className="sub-plan-storage-tag">{plan.storageLabel || t('pricing.storageSuffix', { storage: plan.storage })}</p>
 
                   {price.founderActive && <p className="sub-plan-founder-label">Preț Fondator</p>}
                   <div className="sub-plan-price">
                     {price.display}
                     {!isFreePlan && billingCycle === 'monthly' && (
-                      <span className="sub-period">/lună</span>
+                      <span className="sub-period">{t('pricing.perMonth')}</span>
                     )}
                     {!isFreePlan && billingCycle === 'yearly' && (
-                      <span className="sub-period">/an</span>
+                      <span className="sub-period">{t('pricing.perYear')}</span>
                     )}
                   </div>
                   {billingCycle === 'yearly' && price.equiv && (
@@ -411,15 +417,15 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                       disabled={isDisabled}
                     >
                       {loadingPlan === checkoutId
-                        ? 'Se încarcă...'
+                        ? t('plans.loading')
                         : openingPortal
-                          ? 'Se deschide portalul...'
+                          ? t('plans.openingPortal')
                           : isCurrent
-                            ? 'Planul tău'
+                            ? t('plans.yourPlan')
                             : hasActiveSubscription
-                              ? 'Gestionează planul'
+                              ? t('plans.manage')
                               : isSelected
-                                ? 'Plan ales ✓'
+                                ? t('plans.picked')
                                 : plan.cta}
                     </button>
                   )}
@@ -465,13 +471,14 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             })}
           </div>
           {!hasActiveSubscription && selectedCheckoutId && (() => {
-            const selectedPlan = DASH_PLANS.find((plan) => selectedCheckoutId.startsWith(`${plan.id}_`))
-            const selectedPrice = selectedPlan ? getPlanPrice(selectedPlan, billingCycle) : null
+            const selectedBase = DASH_PLANS.find((plan) => selectedCheckoutId.startsWith(`${plan.id}_`))
+            const selectedPlan = selectedBase ? localizePlan(selectedBase, lang) : null
+            const selectedPrice = selectedPlan ? getPlanPrice(selectedPlan, billingCycle, { currency }) : null
             return (
               <div className="sub-confirm-step" id="sub-confirm-step">
                 <p className="sub-confirm-title">
-                  Ai ales <strong>{selectedPlan?.name || 'planul'}</strong>
-                  {selectedPrice ? ` · ${selectedPrice.display}/${billingCycle === 'yearly' ? 'an' : 'lună'}` : ''}
+                  {t('plans.youChose')} <strong>{selectedPlan?.name || t('plans.thePlan')}</strong>
+                  {selectedPrice ? ` · ${selectedPrice.display}${billingCycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')}` : ''}
                 </p>
                 <label className="sub-legal-consent">
                   <input
@@ -480,12 +487,12 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                     onChange={(event) => setTermsAccepted(event.target.checked)}
                   />
                   <span>
-                    Am citit și accept <Link to="/termeni">Termenii</Link> și <Link to="/refund">Politica de rambursare</Link> și solicit activarea serviciului imediat după plată.
+                    {t('plans.consentPrefix')} <Link to="/termeni">{t('plans.consentTerms')}</Link> {t('plans.consentAnd')} <Link to="/refund">{t('plans.consentRefund')}</Link> {t('plans.consentSuffix')}
                   </span>
                 </label>
                 <div className="sub-confirm-actions">
                   <button type="button" className="sub-confirm-cancel" onClick={() => setSelectedCheckoutId(null)}>
-                    Alege alt plan
+                    {t('plans.otherPlan')}
                   </button>
                   <button
                     type="button"
@@ -493,7 +500,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                     disabled={!termsAccepted || Boolean(loadingPlan)}
                     onClick={() => handleCheckout(selectedCheckoutId)}
                   >
-                    {loadingPlan === selectedCheckoutId ? 'Se deschide plata...' : 'Continuă la plată'}
+                    {loadingPlan === selectedCheckoutId ? t('plans.openingPay') : t('plans.continue')}
                   </button>
                 </div>
               </div>

@@ -3474,7 +3474,7 @@ exports.createCheckoutSession = onCall(
       }
 
       // Current plans (Start, Nelimitat) are priced in code and sent inline.
-      const catalogCheckout = resolveCatalogCheckout(request.data?.planId)
+      const catalogCheckout = resolveCatalogCheckout(request.data?.planId, request.data?.currency)
       const requestedPlanKey = catalogCheckout ? '' : sanitizeCheckoutPlanKey(request.data?.planId)
       const requestedPriceId = catalogCheckout ? '' : sanitizePriceId(request.data?.priceId)
       const priceId = catalogCheckout
@@ -3546,6 +3546,7 @@ exports.createCheckoutSession = onCall(
         planName,
         // Read by the Worker, the webhook and the dashboard to resolve the plan.
         plan: planName,
+        ...(catalogCheckout ? { currency: catalogCheckout.currency } : {}),
         type: 'plan',
         pricingVersion,
         termsVersion: '2026-11-30',

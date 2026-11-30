@@ -303,6 +303,7 @@ export function createBillingModule({ db, functions }) {
       cancelUrl,
       allowPromotionCodes = false,
       termsAccepted = false,
+      currency = 'RON',
     }) {
       if (!uid) throw new Error('billing.startCheckout: uid este obligatoriu')
       if (!planId || planId === 'free') return null
@@ -344,6 +345,7 @@ export function createBillingModule({ db, functions }) {
         cancelUrl,
         allowPromotionCodes,
         termsAccepted,
+        currency: String(currency || 'RON').toLowerCase() === 'eur' ? 'eur' : 'ron',
       })
 
       const url = String(result?.data?.url || '').trim()

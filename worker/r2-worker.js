@@ -721,10 +721,10 @@ function inferPlanFromSubscription(docData, env) {
   if (fromLabels) return fromLabels
   const unitAmount = Number(priceObj?.unit_amount ?? priceObj?.unitAmount ?? priceObj?.unit_amount_decimal ?? docData?.unit_amount ?? docData?.unitAmount ?? docData?.unit_amount_decimal)
   if (Number.isFinite(unitAmount)) {
-    if ([4500, 44000, 12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
+    if ([1200, 9900, 4500, 44000, 12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
     if ([7900, 78900, 9900, 99000].includes(unitAmount)) return 'Pro'
     if ([4900, 48900, 6900, 69000].includes(unitAmount)) return 'Plus'
-    if ([1900, 19000, 2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
+    if ([500, 4900, 1900, 19000, 2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
   }
   return 'Free'
 }
@@ -1250,6 +1250,13 @@ export default {
     const key = normalizePath(decodeURIComponent(url.pathname.slice(1) || ''))
     const prefixParam = url.searchParams.get('prefix')
     const prefix = prefixParam ? normalizePath(decodeURIComponent(prefixParam)) : null
+
+    // ── GET /geo ── visitor country (from Cloudflare) so the site can pick
+    // language and currency. Returns only a two-letter country code.
+    if (request.method === 'GET' && (url.pathname === '/geo' || url.pathname === '/geo/')) {
+      const country = String(request.cf?.country || '').toUpperCase().slice(0, 2)
+      return json({ country: /^[A-Z]{2}$/.test(country) ? country : '' }, 200, { 'Cache-Control': 'private, max-age=3600' })
+    }
 
     try {
       // ── POST /presign ──
