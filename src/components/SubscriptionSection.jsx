@@ -61,7 +61,7 @@ const DASH_PLANS = PRICING_PLANS.map((plan) => ({
   highlight: plan.featured,
 }))
 
-const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode = 'full', initialBillingCycle = 'monthly' }) => {
+const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode = 'full', initialBillingCycle = 'monthly', initialPlanKey = '' }) => {
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [openingPortal, setOpeningPortal] = useState(false)
   const [activatingAddon, setActivatingAddon] = useState(false)
@@ -72,7 +72,27 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const [billingCycle, setBillingCycle] = useState(initialBillingCycle === 'yearly' ? 'yearly' : 'monthly')
   const [termsAccepted, setTermsAccepted] = useState(false)
   // Step 1: pick a plan. Step 2: accept the terms and continue to payment.
-  const [selectedCheckoutId, setSelectedCheckoutId] = useState(null)
+  const [selectedCheckoutId, setSelectedCheckoutId] = useState(() => {
+    const planKey = String(initialPlanKey || '').trim().toLowerCase()
+    if (!DASH_PLANS.some((plan) => plan.id === planKey && plan.id !== 'free')) return null
+    return `${planKey}_${initialBillingCycle === 'yearly' ? 'yearly' : 'monthly'}`
+  })
+
+  // Switching Lunar/Anual after picking a plan must also switch what gets paid.
+  useEffect(() => {
+    setSelectedCheckoutId((prev) => (prev ? prev.replace(/_(monthly|yearly)$/, `_${billingCycle}`) : prev))
+  }, [billingCycle])
+
+  // Coming from a "choose plan" button elsewhere: bring the confirm step into view.
+  useEffect(() => {
+    if (!selectedCheckoutId) return undefined
+    const timer = setTimeout(() => {
+      document.getElementById('sub-confirm-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 400)
+    return () => clearTimeout(timer)
+    // Only on first render, for the plan passed in the link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const founderOfferActive = isFounderOfferActive()
   const normalizedRawPlan = String(userPlanProp ?? user?.plan ?? 'Free')
   const userPlan = normalizedRawPlan === 'Unlimited' ? 'Studio' : normalizedRawPlan

@@ -20,6 +20,11 @@ const VOLUME_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['pro', 'studio']
 
 function LandingPage({ user }) {
   const navigate = useNavigate()
+  // Logged-in visitors skip registration (it would bounce them to the gallery list
+  // and lose the plan) and land on the plan's confirm step in the dashboard.
+  const planLink = (planKey) => (user
+    ? `/dashboard?tab=abonament&plan=${planKey}&cycle=${billingCycle}`
+    : `/register?plan=${planKey}&cycle=${billingCycle}`)
   const [searchParams] = useSearchParams()
   const galerieSlug = searchParams.get('galerie')
   const [contactForm, setContactForm] = useState({ nume: '', email: '', mesaj: '', websiteConfirm: '' })
@@ -326,7 +331,7 @@ function LandingPage({ user }) {
                     onClick={() => navigate(
                       plan.key === 'free'
                         ? '/register'
-                        : `/register?plan=${plan.key}&cycle=${billingCycle}`
+                        : planLink(plan.key)
                     )}
                   >
                     {plan.cta}
@@ -363,7 +368,7 @@ function LandingPage({ user }) {
                     </div>
                     <button
                       className="fl-btn-volume"
-                      onClick={() => navigate(`/register?plan=${plan.key}&cycle=${billingCycle}`)}
+                      onClick={() => navigate(planLink(plan.key))}
                     >
                       Alege {plan.name}
                     </button>

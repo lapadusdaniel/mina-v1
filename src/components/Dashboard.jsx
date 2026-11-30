@@ -1612,6 +1612,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               checkAccess={checkAccess}
               mode="plansOnly"
               initialBillingCycle={searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly'}
+              initialPlanKey={searchParams.get('plan') || ''}
             />
           </div>
         )}
