@@ -325,7 +325,7 @@ function LandingPage({ user }) {
                       </p>
                       <p className={`fl-plan-price-standard${price.standardDisplay ? '' : ' fl-plan-placeholder'}`}>
                         {price.standardDisplay
-                          ? `Preț standard: ${price.standardDisplay}/${billingCycle === 'yearly' ? 'an' : 'lună'}`
+                          ? `${t('sub.standard_price')}: ${price.standardDisplay}${billingCycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')}`
                           : t('pricing.standardPrice')}
                       </p>
                     </div>
@@ -373,7 +373,7 @@ function LandingPage({ user }) {
                     </div>
                     <div className="fl-volume-price">
                       <strong>{price.display}</strong>
-                      <span>/{billingCycle === 'yearly' ? 'an' : 'lună'}</span>
+                      <span>{billingCycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')}</span>
                       {billingCycle === 'yearly' && price.equiv && <small>{price.equiv}</small>}
                     </div>
                     <button

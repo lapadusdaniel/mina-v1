@@ -9,7 +9,7 @@ import {
   isFounderPriceId,
   localizePlan,
 } from '../modules/billing/pricing.config';
-import { useI18n } from '../i18n';
+import { useI18n, tt } from '../i18n';
 import BillingSettings from './BillingSettings';
 import BillingHistory from './BillingHistory';
 import './SubscriptionSection.css';
@@ -42,11 +42,11 @@ function formatAmount(amountMinor, currency = 'ron') {
 
 function mapStatusLabel(status) {
   const normalized = String(status || '').toLowerCase()
-  if (['paid', 'complete', 'succeeded', 'active', 'trialing'].includes(normalized)) return 'Activ'
-  if (normalized === 'no_payment_required') return 'Cupon 100% (0 lei)'
-  if (['canceled', 'cancelled'].includes(normalized)) return 'Anulat'
-  if (['failed', 'error'].includes(normalized)) return 'Eroare'
-  if (['open', 'pending', 'unpaid'].includes(normalized)) return 'În așteptare'
+  if (['paid', 'complete', 'succeeded', 'active', 'trialing'].includes(normalized)) return tt('sub.activ')
+  if (normalized === 'no_payment_required') return tt('sub.cupon_100_0_lei')
+  if (['canceled', 'cancelled'].includes(normalized)) return tt('sub.anulat')
+  if (['failed', 'error'].includes(normalized)) return tt('sub.eroare')
+  if (['open', 'pending', 'unpaid'].includes(normalized)) return tt('sub.in_asteptare')
   return normalized ? normalized : '—'
 }
 
@@ -111,7 +111,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
       setBillingData(overview)
     } catch (err) {
       console.error('Eroare billing overview:', err)
-      setBillingError('Nu pot încărca istoricul de plăți acum.')
+      setBillingError(tt('sub.nu_pot_incarca_istoricul_de'))
     } finally {
       setBillingLoading(false)
     }
@@ -191,7 +191,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
       window.location.assign(portalUrl)
     } catch (err) {
       console.error('Eroare portal Stripe:', err)
-      alert(`Nu pot deschide portalul Stripe.\nDetalii: ${String(err?.message || 'necunoscut')}`)
+      alert(tt('sub.nu_pot_deschide_portalul_stripe_2', { v0: String(err?.message || 'necunoscut') }))
       setOpeningPortal(false)
     }
   }
@@ -199,7 +199,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const handleCancelAtPeriodEnd = async () => {
     if (!activeSubscription) return
     if (activeSubscription.cancelAtPeriodEnd) {
-      alert('Abonamentul este deja programat pentru anulare la finalul perioadei curente.')
+      alert(tt('sub.abonamentul_este_deja_programat_pentru'))
       return
     }
 
@@ -234,7 +234,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
       window.location.assign(portalUrl)
     } catch (err) {
       console.error('Eroare portal Stripe:', err)
-      alert(`Nu pot deschide portalul Stripe.\nDetalii: ${String(err?.message || 'necunoscut')}`)
+      alert(tt('sub.nu_pot_deschide_portalul_stripe_2', { v0: String(err?.message || 'necunoscut') }))
       setOpeningPortal(false)
     }
   }
@@ -257,7 +257,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
       }
     } catch (err) {
       console.error('Eroare activare add-on:', err)
-      alert('Nu s-a putut iniția checkout-ul pentru add-on.\nDetalii: ' + String(err?.message || 'necunoscut'))
+      alert(tt('sub.nu_s_a_putut_initia') + String(err?.message || 'necunoscut'))
       setActivatingAddon(false)
     }
   }
@@ -297,7 +297,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
       window.location.assign(portalUrl)
     } catch (err) {
       console.error('Eroare dezactivare add-on:', err)
-      alert('Nu pot deschide portalul Stripe pentru add-on.\nDetalii: ' + String(err?.message || 'necunoscut'))
+      alert(tt('sub.nu_pot_deschide_portalul_stripe') + String(err?.message || 'necunoscut'))
       setDeactivatingAddon(false)
     }
   }
@@ -314,13 +314,13 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
 
             {activeSubscriptionHasFounderPrice ? (
               <div className="sub-founder-offer is-active">
-                <strong>Preț Fondator activ</strong>
-                <span>Îl păstrezi cât timp abonamentul tău plătit rămâne activ, fără întrerupere.</span>
+                <strong>{tt('sub.pret_fondator_activ')}</strong>
+                <span>{tt('sub.il_pastrezi_cat_timp_abonamentul')}</span>
               </div>
             ) : founderOfferActive && !hasActiveSubscription ? (
               <div className="sub-founder-offer">
                 <strong>Activează până la {FOUNDER_OFFER.endsAtLabel}</strong>
-                <span>Alege un plan plătit și păstrează prețul Fondator cât timp abonamentul rămâne activ.</span>
+                <span>{tt('sub.alege_un_plan_platit_si')}</span>
               </div>
             ) : null}
 
@@ -375,7 +375,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   <h3 className="sub-plan-name">{plan.name}</h3>
                   <p className="sub-plan-storage-tag">{plan.storageLabel || t('pricing.storageSuffix', { storage: plan.storage })}</p>
 
-                  {price.founderActive && <p className="sub-plan-founder-label">Preț Fondator</p>}
+                  {price.founderActive && <p className="sub-plan-founder-label">{tt('sub.pret_fondator')}</p>}
                   <div className="sub-plan-price">
                     {price.display}
                     {!isFreePlan && billingCycle === 'monthly' && (
@@ -390,7 +390,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   )}
                   {price.standardDisplay && (
                     <p className="sub-plan-standard-price">
-                      Preț standard: {price.standardDisplay}/{billingCycle === 'yearly' ? 'an' : 'lună'}
+                      {tt('sub.standard_price')}: {price.standardDisplay}{billingCycle === 'yearly' ? tt('pricing.perYear') : tt('pricing.perMonth')}
                     </p>
                   )}
 
@@ -402,7 +402,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   </ul>
 
                   {isFreePlan ? (
-                    isCurrent && <p className="sub-free-label">Plan activ</p>
+                    isCurrent && <p className="sub-free-label">{tt('sub.plan_activ')}</p>
                   ) : (
                     <button
                       className={`sub-plan-btn ${plan.highlight ? 'btn-gold-filled' : 'btn-outline'}`}
@@ -434,12 +434,12 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                     <div className={`sub-addon-card ${addonActive ? 'is-active' : ''}`}>
                       <div className="sub-addon-head">
                         <h4>Storage Add-on 500 GB</h4>
-                        <span>{addonActive ? 'Activ' : '49 lei/lună'}</span>
+                        <span>{addonActive ? tt('sub.activ') : tt('sub.addon_price')}</span>
                       </div>
                       {addonActive ? (
-                        <p className="sub-addon-text">Add-on activ — 2.5 TB total stocare.</p>
+                        <p className="sub-addon-text">{tt('sub.add_on_activ_2_5')}</p>
                       ) : (
-                        <p className="sub-addon-text">Extinzi instant planul Studio de la 2 TB la 2.5 TB.</p>
+                        <p className="sub-addon-text">{tt('sub.extinzi_instant_planul_studio_de')}</p>
                       )}
                       {isCurrent ? (
                         addonActive ? (
@@ -449,7 +449,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                             onClick={handleDeactivateAddon}
                             disabled={deactivatingAddon || activatingAddon || openingPortal}
                           >
-                            {deactivatingAddon ? 'Se deschide portalul Stripe...' : 'Dezactivează'}
+                            {deactivatingAddon ? tt('sub.se_deschide_portalul_stripe') : tt('sub.dezactiveaza')}
                           </button>
                         ) : (
                           <button
@@ -458,11 +458,11 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                             onClick={handleActivateAddon}
                             disabled={activatingAddon || deactivatingAddon || Boolean(loadingPlan)}
                           >
-                            {activatingAddon ? 'Se încarcă...' : 'Activează'}
+                            {activatingAddon ? tt('sub.se_incarca') : tt('sub.activeaza')}
                           </button>
                         )
                       ) : (
-                        <p className="sub-muted">Disponibil doar pentru conturile cu plan Studio.</p>
+                        <p className="sub-muted">{tt('sub.disponibil_doar_pentru_conturile_cu')}</p>
                       )}
                     </div>
                   )}
@@ -508,7 +508,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
           })()}
           {founderOfferActive && !hasActiveSubscription && (
             <p className="sub-founder-terms">
-              Oferta se aplică abonamentelor plătite activate până la {FOUNDER_OFFER.endsAtLabel}, inclusiv. Dacă abonamentul este anulat sau expiră, oferta se pierde. <Link to="/termeni">Vezi condițiile complete</Link>.
+              Oferta se aplică abonamentelor plătite activate până la {FOUNDER_OFFER.endsAtLabel}, inclusiv. Dacă abonamentul este anulat sau expiră, oferta se pierde. <Link to="/termeni">{tt('sub.vezi_conditiile_complete')}</Link>.
             </p>
           )}
         </>
@@ -519,14 +519,14 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
           <div className="sub-billing-grid">
         <div className="sub-billing-card">
           <div className="sub-billing-head">
-            <h3>Detalii cont</h3>
+            <h3>{tt('sub.detalii_cont')}</h3>
             <button
               type="button"
               className="sub-refresh-btn"
               onClick={loadBillingOverview}
               disabled={billingLoading}
             >
-              {billingLoading ? 'Se încarcă...' : 'Actualizează'}
+              {billingLoading ? tt('sub.se_incarca') : tt('sub.actualizeaza')}
             </button>
           </div>
 
@@ -534,43 +534,43 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
 
           <div className="sub-kv">
             <div className="sub-kv-row">
-              <span>Plan curent</span>
+              <span>{tt('sub.plan_curent')}</span>
               <strong>{userPlan}</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Limită stocare</span>
+              <span>{tt('sub.limita_stocare')}</span>
               <strong>{effectiveStorageLimit} GB</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Email cont</span>
+              <span>{tt('sub.email_cont')}</span>
               <strong>{user?.email || '—'}</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Status abonament</span>
-              <strong>{activeSubscription ? mapStatusLabel(activeSubscription.status) : 'Fără abonament activ'}</strong>
+              <span>{tt('sub.status_abonament')}</span>
+              <strong>{activeSubscription ? mapStatusLabel(activeSubscription.status) : tt('sub.fara_abonament_activ')}</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Următoarea reînnoire</span>
+              <span>{tt('sub.urmatoarea_reinnoire')}</span>
               <strong>{formatDate(activeSubscription?.currentPeriodEnd)}</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Sursă plan</span>
-              <strong>{hasManualOverride ? `Manual (${overridePlan})` : 'Stripe automat'}</strong>
+              <span>{tt('sub.sursa_plan')}</span>
+              <strong>{hasManualOverride ? `Manual (${overridePlan})` : tt('sub.stripe_automat')}</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Anulare la final perioadă</span>
-              <strong>{activeSubscription?.cancelAtPeriodEnd ? 'Da' : 'Nu'}</strong>
+              <span>{tt('sub.anulare_la_final_perioada')}</span>
+              <strong>{activeSubscription?.cancelAtPeriodEnd ? tt('sub.da') : tt('sub.nu')}</strong>
             </div>
             <div className="sub-kv-row">
               <span>Add-on storage</span>
-              <strong>{addonActive ? 'Activ (+500 GB)' : 'Inactiv'}</strong>
+              <strong>{addonActive ? tt('sub.activ_500_gb') : 'Inactiv'}</strong>
             </div>
           </div>
 
           <div style={{ marginTop: '16px', fontSize: '13px', color: '#6f6a63' }}>
-            <Link to="/termeni" style={{ color: '#6f6a63', textDecoration: 'underline' }}>Termeni</Link>
+            <Link to="/termeni" style={{ color: '#6f6a63', textDecoration: 'underline' }}>{tt('sub.termeni')}</Link>
             {' · '}
-            <Link to="/confidentialitate" style={{ color: '#6f6a63', textDecoration: 'underline' }}>Confidențialitate</Link>
+            <Link to="/confidentialitate" style={{ color: '#6f6a63', textDecoration: 'underline' }}>{tt('sub.confidentialitate')}</Link>
             {' · '}
             <Link to="/refund" style={{ color: '#6f6a63', textDecoration: 'underline' }}>Refund</Link>
           </div>
@@ -584,13 +584,13 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                 disabled={!canCancelAtPeriodEnd || openingPortal}
               >
                 {openingPortal
-                  ? 'Se deschide portalul Stripe...'
+                  ? tt('sub.se_deschide_portalul_stripe')
                   : activeSubscription?.cancelAtPeriodEnd
-                    ? 'Anulare programată'
-                    : 'Anulează la finalul perioadei'}
+                    ? tt('sub.anulare_programata')
+                    : tt('sub.anuleaza_la_finalul_perioadei')}
               </button>
               <p className="sub-muted">
-                Anularea este gestionată prin Stripe și menține accesul până la sfârșitul perioadei plătite.
+                {tt('sub.anularea_este_gestionata_prin_stripe')}
               </p>
             </div>
           )}
@@ -598,21 +598,21 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
 
         <div className="sub-billing-card">
           <div className="sub-billing-head">
-            <h3>Plăți efectuate</h3>
-            <span className="sub-muted">{payments.length} înregistrări</span>
+            <h3>{tt('sub.plati_efectuate')}</h3>
+            <span className="sub-muted">{payments.length} {tt('sub.records')}</span>
           </div>
 
           {billingLoading && payments.length === 0 ? (
-            <p className="sub-muted">Se încarcă istoricul...</p>
+            <p className="sub-muted">{tt('sub.se_incarca_istoricul')}</p>
           ) : payments.length === 0 ? (
-            <p className="sub-muted">Încă nu există plăți confirmate pentru acest cont.</p>
+            <p className="sub-muted">{tt('sub.inca_nu_exista_plati_confirmate')}</p>
           ) : (
             <div className="sub-payments-list">
               {payments.map((item) => (
                 <div key={item.id} className="sub-payment-row">
                   <div className="sub-payment-left">
                     <div className="sub-payment-date">{formatDate(item.createdAt)}</div>
-                    <div className="sub-payment-plan">{item.plan || 'Plan necunoscut'}</div>
+                    <div className="sub-payment-plan">{item.plan || tt('sub.plan_necunoscut')}</div>
                   </div>
                   <div className="sub-payment-right">
                     <div className="sub-payment-amount">{formatAmount(item.amountTotal, item.currency)}</div>

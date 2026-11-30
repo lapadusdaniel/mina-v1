@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tt } from '../i18n'
 import { reload } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { Link } from 'react-router-dom'
@@ -7,20 +8,20 @@ import './VerifyEmail.css'
 
 function friendlyErrorMessage(code) {
   if (code === 'functions/deadline-exceeded') {
-    return 'Linkul a expirat. Intră în cont și cere un email nou de confirmare.'
+    return tt('verify.linkul_a_expirat_intra_in')
   }
   if (code === 'functions/permission-denied' || code === 'functions/invalid-argument') {
-    return 'Linkul nu mai este valid sau a fost deja folosit. Intră în cont și verifică starea adresei.'
+    return tt('verify.linkul_nu_mai_este_valid')
   }
-  return 'Nu am putut confirma adresa. Intră în cont și cere un email nou de confirmare.'
+  return tt('verify.nu_am_putut_confirma_adresa')
 }
 
 export default function VerifyEmail() {
   const [status, setStatus] = useState('checking')
-  const [message, setMessage] = useState('Verificăm adresa ta de email…')
+  const [message, setMessage] = useState(tt('verify.verificam_adresa_ta_de_email'))
 
   useEffect(() => {
-    document.title = 'Confirmare email | Mina'
+    document.title = tt('verify.confirmare_email_mina')
     const robotsMeta = document.createElement('meta')
     robotsMeta.name = 'robots'
     robotsMeta.content = 'noindex, nofollow'
@@ -32,7 +33,7 @@ export default function VerifyEmail() {
       if (!verificationToken) {
         if (!cancelled) {
           setStatus('error')
-          setMessage('Linkul de confirmare este incomplet. Intră în cont și cere unul nou.')
+          setMessage(tt('verify.linkul_de_confirmare_este_incomplet'))
         }
         return
       }
@@ -46,7 +47,7 @@ export default function VerifyEmail() {
         }
         if (!cancelled) {
           setStatus('success')
-          setMessage('Adresa ta de email a fost confirmată. Contul Mina este pregătit.')
+          setMessage(tt('verify.adresa_ta_de_email_a'))
         }
       } catch (error) {
         if (auth.currentUser) {
@@ -56,7 +57,7 @@ export default function VerifyEmail() {
               await auth.currentUser.getIdToken(true)
               if (!cancelled) {
                 setStatus('success')
-                setMessage('Adresa ta de email este deja confirmată. Contul Mina este pregătit.')
+                setMessage(tt('verify.adresa_ta_de_email_este'))
               }
               return
             }
@@ -82,7 +83,7 @@ export default function VerifyEmail() {
   return (
     <main className="verify-email-page">
       <section className="verify-email-shell" aria-live="polite">
-        <Link to="/" className="verify-email-logo" aria-label="Mina — pagina principală">MINA</Link>
+        <Link to="/" className="verify-email-logo" aria-label={tt('verify.mina_pagina_principala')}>MINA</Link>
         <div className={`verify-email-card verify-email-card--${status}`}>
           <div className="verify-email-accent" />
           <div className="verify-email-content">
@@ -90,13 +91,13 @@ export default function VerifyEmail() {
               {status === 'checking' ? <span className="verify-email-spinner" /> : status === 'success' ? '✓' : '!'}
             </div>
             <p className="verify-email-eyebrow">
-              {status === 'checking' ? 'Confirmare în curs' : status === 'success' ? 'Totul este gata' : 'Link invalid'}
+              {status === 'checking' ? tt('verify.confirmare_in_curs') : status === 'success' ? tt('verify.totul_este_gata') : tt('verify.link_invalid')}
             </p>
-            <h1>{status === 'success' ? 'Email confirmat' : status === 'error' ? 'Nu am putut confirma' : 'Un moment'}</h1>
+            <h1>{status === 'success' ? tt('verify.email_confirmat') : status === 'error' ? tt('verify.nu_am_putut_confirma') : tt('verify.un_moment')}</h1>
             <p className="verify-email-message">{message}</p>
             {status !== 'checking' && (
               <a className="verify-email-button" href={auth.currentUser ? '/dashboard' : '/login'}>
-                {auth.currentUser ? 'Mergi în dashboard' : 'Intră în cont'}
+                {auth.currentUser ? tt('verify.mergi_in_dashboard') : tt('verify.intra_in_cont')}
               </a>
             )}
           </div>

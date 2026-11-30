@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { tt } from '../i18n'
 import { HelpCircle, Send, Sparkles, X } from 'lucide-react'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '../firebase'
@@ -7,9 +8,9 @@ import './MinaHelpAssistant.css'
 const askMinaAssistant = httpsCallable(functions, 'askMinaAssistant')
 
 const QUICK_QUESTIONS = [
-  'Cum trimit o galerie clientului?',
-  'Cum văd selecția clientului?',
-  'Cum protejez galeria cu parolă?',
+  tt('help.cum_trimit_o_galerie_clientului'),
+  tt('help.cum_vad_selectia_clientului'),
+  tt('help.cum_protejez_galeria_cu_parola'),
 ]
 
 function cleanCallableError(error) {
@@ -17,7 +18,7 @@ function cleanCallableError(error) {
     .replace(/^Firebase:\s*/i, '')
     .replace(/^functions\/[a-z-]+:\s*/i, '')
     .trim()
-  return message || 'Nu am putut răspunde acum. Încearcă din nou.'
+  return message || tt('help.nu_am_putut_raspunde_acum')
 }
 
 export default function MinaHelpAssistant({ enabled = true, page = 'dashboard', plan = 'Free' }) {
@@ -77,23 +78,23 @@ export default function MinaHelpAssistant({ enabled = true, page = 'dashboard', 
   return (
     <div className={`mina-help ${open ? 'is-open' : ''}`}>
       {!open && (
-        <button type="button" className="mina-help-trigger" onClick={openAssistant} aria-label="Deschide Ajutor Mina">
+        <button type="button" className="mina-help-trigger" onClick={openAssistant} aria-label={tt('help.deschide_ajutor_mina')}>
           <HelpCircle size={18} />
-          <span>Ajutor</span>
+          <span>{tt('help.ajutor')}</span>
         </button>
       )}
 
       {open && (
-        <section className="mina-help-panel" aria-label="Ajutor Mina">
+        <section className="mina-help-panel" aria-label={tt('help.ajutor_mina')}>
           <header className="mina-help-header">
             <div className="mina-help-heading">
               <span className="mina-help-mark"><Sparkles size={15} /></span>
               <div>
-                <strong>Ajutor Mina</strong>
-                <span>Întreabă despre platformă</span>
+                <strong>{tt('help.ajutor_mina')}</strong>
+                <span>{tt('help.intreaba_despre_platforma')}</span>
               </div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Închide Ajutor Mina">
+            <button type="button" onClick={() => setOpen(false)} aria-label={tt('help.inchide_ajutor_mina')}>
               <X size={17} />
             </button>
           </header>
@@ -101,8 +102,8 @@ export default function MinaHelpAssistant({ enabled = true, page = 'dashboard', 
           <div className="mina-help-conversation" aria-live="polite">
             {messages.length === 0 ? (
               <div className="mina-help-welcome">
-                <h3>Cu ce te pot ajuta?</h3>
-                <p>Îți explic rapid cum folosești galeriile, selecțiile, site-ul și planul Mina.</p>
+                <h3>{tt('help.cu_ce_te_pot_ajuta')}</h3>
+                <p>{tt('help.iti_explic_rapid_cum_folosesti')}</p>
                 <div className="mina-help-suggestions">
                   {QUICK_QUESTIONS.map((item) => (
                     <button type="button" key={item} onClick={() => submitQuestion(item)}>
@@ -121,7 +122,7 @@ export default function MinaHelpAssistant({ enabled = true, page = 'dashboard', 
                     {message.content}
                   </div>
                 ))}
-                {sending && <div className="mina-help-message is-assistant is-loading">Mina pregătește răspunsul…</div>}
+                {sending && <div className="mina-help-message is-assistant is-loading">{tt('help.mina_pregateste_raspunsul')}</div>}
                 <span ref={messagesEndRef} aria-hidden="true" />
               </div>
             )}
@@ -141,15 +142,15 @@ export default function MinaHelpAssistant({ enabled = true, page = 'dashboard', 
                 value={question}
                 maxLength={500}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Scrie întrebarea…"
+                placeholder={tt('help.scrie_intrebarea')}
                 disabled={sending}
-                aria-label="Întrebare pentru Ajutor Mina"
+                aria-label={tt('help.intrebare_pentru_ajutor_mina')}
               />
-              <button type="submit" disabled={sending || !question.trim()} aria-label="Trimite întrebarea">
+              <button type="submit" disabled={sending || !question.trim()} aria-label={tt('help.trimite_intrebarea')}>
                 <Send size={16} />
               </button>
             </div>
-            <p>Nu include parole sau date de card. Răspunsurile pot conține erori.</p>
+            <p>{tt('help.nu_include_parole_sau_date')}</p>
           </form>
         </section>
       )}
