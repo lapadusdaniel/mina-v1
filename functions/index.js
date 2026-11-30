@@ -1241,6 +1241,7 @@ async function handleCheckoutSessionCompleted(event) {
         session,
         paymentData,
         userData,
+        language: await getUserLanguage(uid),
       })
 
       logger.info('Payment success email processed', {
@@ -1398,6 +1399,7 @@ async function handleCustomerSubscriptionDeleted(event) {
     const result = await getEmailService().sendSubscriptionCanceledEmail({
       customerEmail,
       planName,
+      language: await getUserLanguage(uid),
     })
 
     logger.info('Subscription canceled email processed', {
@@ -1518,6 +1520,7 @@ async function handleInvoicePaymentFailed(event) {
       customerEmail,
       planName,
       customerPortalUrl,
+      language: await getUserLanguage(uid),
     })
 
     logger.info('Payment failed email processed', {
@@ -1612,6 +1615,7 @@ async function handleChargeDisputeCreated(event) {
   try {
     const result = await getEmailService().sendDisputeEmail({
       customerEmail,
+      language: await getUserLanguage(uid),
     })
 
     logger.info('Dispute email processed', {
@@ -2517,6 +2521,7 @@ exports.sendBrandedVerificationEmail = onCall(
         toEmail: email,
         displayName: displayName || 'Fotograf',
         verificationUrl,
+        language: await getUserLanguage(uid),
       })
     } catch (error) {
       await tokenRef.delete().catch(() => {})
@@ -3065,6 +3070,7 @@ exports.onSelectionSaved = functionsV1
         galleryName: sanitizeDisplayName(galleryData.nume || 'Galerie Mina', 160),
         clientName: sanitizeDisplayName(afterData.clientName || clientId, 120),
         favoritesCount,
+        language: await getUserLanguage(ownerUid),
       })
 
       logger.info('onSelectionSaved finalization email sent', {
@@ -3115,6 +3121,7 @@ exports.sendWelcomeEmail = functionsV1
       const result = await getEmailService().sendWelcomeEmail({
         email: user.email,
         displayName,
+        language: await getUserLanguage(user.uid),
       })
       logger.info('sendWelcomeEmail finished', {
         uid: user.uid,
@@ -3175,6 +3182,7 @@ exports.sendGalleryLink = onCall(
       galleryPassword: isPasswordProtected ? galleryPassword : '',
       photographerName: photographer.photographerName,
       brandingName: photographer.brandingName,
+      language: await getUserLanguage(uid),
     })
 
     logger.info('sendGalleryLink sent', {
@@ -4000,6 +4008,17 @@ exports.onStripeWebhook = onRequest(
   }
 )
 
+async function getUserLanguage(uid) {
+  const id = String(uid || '').trim()
+  if (!id) return 'ro'
+  try {
+    const snap = await db.collection('users').doc(id).get()
+    return String(snap.data()?.language || '').toLowerCase() === 'en' ? 'en' : 'ro'
+  } catch (_) {
+    return 'ro'
+  }
+}
+
 async function resolveUserEmail(uid) {
   const normalizedUid = String(uid || '').trim()
   if (!normalizedUid) return ''
@@ -4079,7 +4098,7 @@ async function runGalleryLifecycle(galleries, nowMs) {
     for (const [uid, digest] of byUser) {
       try {
         const toEmail = await resolveUserEmail(uid)
-        const result = await emailService.sendGalleryExpiryDigestEmail({ toEmail, ...digest })
+        const result = await emailService.sendGalleryExpiryDigestEmail({ toEmail, ...digest, language: await getUserLanguage(uid) })
         if (!result?.skipped) summary.emailsSent += 1
       } catch (error) {
         summary.emailErrors += 1

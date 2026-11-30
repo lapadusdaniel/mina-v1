@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
+import { getLocale } from '../../i18n/locale.js'
 
 function normalizeUser(firebaseUser, profileData) {
   if (!firebaseUser) return null
@@ -39,6 +40,7 @@ function buildDefaultProfile(firebaseUser) {
     role: 'user',
     isAdmin: false,
     status: 'active',
+    language: getLocale().lang,
   }
 }
 
@@ -47,7 +49,13 @@ async function ensureUserProfileDoc(db, firebaseUser) {
   const ref = doc(db, 'users', firebaseUser.uid)
   const snap = await getDoc(ref)
   if (snap.exists()) {
-    return snap.data() || {}
+    const data = snap.data() || {}
+    // Emails are sent in the account's language, so keep it in step with the UI.
+    const lang = getLocale().lang
+    if (data.language !== lang) {
+      setDoc(ref, { language: lang }, { merge: true }).catch(() => {})
+    }
+    return data
   }
 
   const payload = buildDefaultProfile(firebaseUser)
@@ -126,6 +134,7 @@ export function createAuthModule({ auth, db, functions }) {
         role: 'user',
         isAdmin: false,
         status: 'active',
+        language: getLocale().lang,
       })
 
       await setDoc(doc(db, 'setariFotografi', uid), {
