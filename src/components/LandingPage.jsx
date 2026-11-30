@@ -12,7 +12,7 @@ import './LandingPage.css'
 import './LandingPageLight.css'
 
 const LANDING_TITLE = 'Mina — Galerii foto online pentru fotografi'
-const LANDING_DESCRIPTION = 'Livrează galerii foto elegante, protejate și ușor de selectat. Mina oferă stocare, galerii pentru clienți și site de prezentare pentru fotografi.'
+const LANDING_DESCRIPTION = 'Livrează galerii foto elegante, protejate și ușor de selectat. Mina oferă stocare, galerii pentru clienți și selecții favorite pentru fotografi.'
 const sitesService = getAppServices().sites
 
 const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'start', 'nelimitat'].includes(key))
@@ -159,7 +159,7 @@ function LandingPage({ user }) {
           <figure className="fl-product-frame">
             <img
               src="/landing/mina-product-showcase.jpg"
-              alt="Interfața Mina cu dashboardul fotografului, galeria clientului și site-ul de prezentare"
+              alt="Interfața Mina cu dashboardul fotografului și galeria clientului"
               width="1536"
               height="1024"
               loading="eager"
@@ -168,7 +168,7 @@ function LandingPage({ user }) {
             <figcaption>
               <span>Dashboard organizat</span>
               <span>Galerii pentru clienți</span>
-              <span>Site de prezentare</span>
+              <span>Selecții favorite</span>
             </figcaption>
           </figure>
 
@@ -178,7 +178,7 @@ function LandingPage({ user }) {
               Tot fluxul tău, <em>într-un singur loc.</em>
             </h2>
             <p>
-              Organizezi galeriile, primești selecțiile clienților și îți publici site-ul — fără să schimbi platforma.
+              Organizezi galeriile, le trimiți clienților și primești selecțiile direct în Mina.
             </p>
           </div>
         </section>
@@ -283,7 +283,7 @@ function LandingPage({ user }) {
               </button>
             </div>
             <p className="fl-pricing-includes">
-              Toate planurile plătite includ galerii nelimitate, parole, selecții favorite și site de prezentare.
+              Toate planurile plătite includ galerii nelimitate, parole și selecții favorite.
             </p>
           </div>
 
@@ -323,7 +323,7 @@ function LandingPage({ user }) {
                   <p className="fl-plan-summary">
                     {plan.key === 'free'
                       ? '3 galerii active · parole · selecții'
-                      : 'Galerii nelimitate · site inclus'}
+                      : 'Galerii nelimitate · parole · selecții'}
                   </p>
                   <p className="fl-plan-desc">{plan.desc}</p>
                   <button
@@ -350,7 +350,7 @@ function LandingPage({ user }) {
                 <p className="fl-volume-eyebrow">Pentru volum mare</p>
                 <h3>Mai mult spațiu, aceleași funcții.</h3>
               </div>
-              <p>Planurile Pro și Studio includ galerii nelimitate, selecții și site de prezentare.</p>
+              <p>Planurile Pro și Studio includ galerii nelimitate, parole și selecții.</p>
             </div>
             <div className="fl-volume-grid">
               {VOLUME_PRICING_PLANS.map((plan) => {
@@ -409,8 +409,8 @@ function LandingPage({ user }) {
               <p>Nu. Toate planurile plătite includ galerii nelimitate; alegi planul în funcție de spațiul de stocare.</p>
             </details>
             <details>
-              <summary>Pot publica și un site de prezentare?</summary>
-              <p>Da. Site-ul de prezentare este inclus în toate planurile plătite, începând cu Esențial.</p>
+              <summary>Cât timp sunt păstrate galeriile?</summary>
+              <p>Tu alegi perioada pentru fiecare galerie: implicit 3 luni, maximum un an, cu posibilitate de prelungire. Primești un email cu 7 zile înainte de expirare, iar după expirare galeria stă 30 de zile în coș, de unde o poți restaura.</p>
             </details>
           </div>
         </section>

@@ -10,7 +10,7 @@ FUNCȚII PRINCIPALE
 - După finalizare, selecția clientului se blochează. Fotograful o poate redeschide din secțiunea Selecții a galeriei.
 - Pentru Lightroom, fotograful poate copia lista numelor fișierelor din sertarul Selecții.
 - Fotograful poate descărca originalele selectate de client.
-- Mina include un profil public și un editor pentru site-ul fotografului.
+- Mina include un card de brand al fotografului (logo, nume, culoare, contact), afișat în galerii.
 
 GALERII
 - O galerie nouă se creează din Galerii → Adaugă galerie.
@@ -18,8 +18,10 @@ GALERII
 - Setările galeriei includ identitate, aspect, acces, parolă, descărcări, selecții și expirare.
 - Linkul se trimite din butonul Trimite galeria.
 - Preview-ul clientului se deschide din iconița cu ochi din antetul galeriei.
-- Galeriile pot fi fixate, arhivate, mutate în coș și restaurate.
-- Coșul păstrează galeriile înainte de ștergerea definitivă.
+- Galeriile pot fi fixate, arhivate, mutate în coș și restaurate. Active, Arhivate și Coș sunt filtre în Galerii.
+- Fiecare galerie expiră: implicit după 3 luni, maximum după un an, cu posibilitate de prelungire din setările galeriei.
+- Fotograful primește un email cu 7 zile înainte de expirare.
+- O galerie expirată trece în Coș, unde poate fi restaurată 30 de zile; apoi se șterge definitiv.
 
 SELECȚII
 - Butonul Selecții apare în antetul galeriei numai după ce există cel puțin o selecție.
@@ -28,15 +30,13 @@ SELECȚII
 - Fotograful poate vedea fotografiile, copia șirul pentru Lightroom, descărca originalele sau redeschide selecția.
 
 CONT ȘI PLANURI
-- Free: 5 GB și maximum 3 galerii active.
-- Esențial: 100 GB.
-- Plus: 500 GB.
-- Pro: 1 TB.
-- Studio: 2 TB.
-- Planurile plătite includ galerii nelimitate, parole, selecții și site de prezentare.
-- Planul și facturarea se gestionează din Plan și facturare.
-- Datele profilului se gestionează din Setări.
-- Profilul public se configurează din Profil public.
+- Free: 15 GB și maximum 3 galerii active, gratuit.
+- Start: 300 GB, 19 lei/lună sau 190 lei/an.
+- Nelimitat: stocare nelimitată pentru fotografii (utilizare corectă), 45 lei/lună sau 440 lei/an.
+- Abonamentele vechi Esențial, Plus, Pro și Studio rămân valabile; intern, Esential înseamnă Start și Studio înseamnă Nelimitat.
+- Planurile plătite includ galerii nelimitate, parole și selecții.
+- Planul, facturarea, datele contului și securitatea sunt în Cont (sub-tab-urile Plan, Facturare, Detalii cont, Securitate).
+- Logo-ul, numele de brand, culoarea și datele de contact se setează în Brand.
 
 SIGURANȚĂ ȘI LIMITĂRI
 - Nu cere și nu accepta parole, chei API, date de card sau alte secrete.

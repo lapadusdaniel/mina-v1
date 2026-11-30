@@ -2,7 +2,7 @@ import LegalPage from './LegalPage'
 
 export default function Termeni() {
   return (
-    <LegalPage title="Termeni și Condiții" updatedAt="30 noiembrie 2026">
+    <LegalPage title="Termeni și Condiții" updatedAt="1 decembrie 2026">
       <section>
         <h2>1. Definiții</h2>
         <p>
@@ -20,7 +20,7 @@ export default function Termeni() {
       <section>
         <h2>3. Descrierea serviciului</h2>
         <p>
-          Mina este o platformă de livrare a galeriilor fotografice online. Serviciile includ: stocare fotografii în cloud, creare și gestionare galerii pentru clienți, partajare galerii prin link unic cu protecție opțională prin parolă, selecții favorite pentru clienți, site de prezentare personal (planuri plătite).
+          Mina este o platformă de livrare a galeriilor fotografice online. Serviciile includ: stocare fotografii în cloud, creare și gestionare galerii pentru clienți, partajare galerii prin link unic cu protecție opțională prin parolă, selecții favorite pentru clienți.
         </p>
       </section>
 
@@ -30,7 +30,7 @@ export default function Termeni() {
           <strong>4.1. Înregistrare:</strong> Pentru utilizarea serviciilor Mina este necesară crearea unui cont cu adresă de email validă și parolă. Sunteți responsabil pentru securitatea credențialelor contului dumneavoastră.
         </p>
         <p>
-          <strong>4.2. Planuri și prețuri:</strong> Free: 15 GB stocare și maximum 3 galerii active, 0 lei. Start: 300 GB, 19 lei/lună sau 190 lei/an. Nelimitat: stocare nelimitată pentru fotografii, 45 lei/lună sau 440 lei/an. Planurile plătite includ galerii nelimitate și site de prezentare. Abonamentele Esențial, Plus, Pro și Studio încheiate anterior continuă la prețul și cu spațiul contractate, iar Esențial include de acum 300 GB. Funcționalitățile și prețul final aplicabil sunt afișate înainte de confirmarea plății.
+          <strong>4.2. Planuri și prețuri:</strong> Free: 15 GB stocare și maximum 3 galerii active, 0 lei. Start: 300 GB, 19 lei/lună sau 190 lei/an. Nelimitat: stocare nelimitată pentru fotografii, 45 lei/lună sau 440 lei/an. Planurile plătite includ galerii nelimitate. Abonamentele Esențial, Plus, Pro și Studio încheiate anterior continuă la prețul și cu spațiul contractate, iar Esențial include de acum 300 GB. Funcționalitățile și prețul final aplicabil sunt afișate înainte de confirmarea plății.
         </p>
         <p>
           <strong>4.3. Oferta „Preț Fondator” (închisă):</strong> Oferta nu mai este disponibilă pentru abonamente noi. Pentru abonamentele încheiate în cadrul ofertei se aplică în continuare condițiile de mai jos. Oferta este disponibilă pentru abonamentele plătite a căror primă plată este confirmată până la 30 septembrie 2026, ora 23:59, ora României. Prețurile Fondator sunt: Esențial — 29 lei/lună sau 289 lei/an; Plus — 49 lei/lună sau 489 lei/an; Pro — 79 lei/lună sau 789 lei/an; Studio — 129 lei/lună sau 1.289 lei/an. Prețul Fondator se aplică la fiecare reînnoire cât timp abonamentul plătit al aceluiași cont rămâne activ fără întrerupere. Schimbarea planului sau a perioadei de facturare prin portalul oficial Mina nu întrerupe eligibilitatea; se aplică Prețul Fondator corespunzător noii opțiuni. Eligibilitatea încetează când abonamentul este anulat și perioada deja plătită se încheie, când abonamentul expiră în urma unei plăți neachitate sau când contul este șters. O plată reîncercată și confirmată înainte de încetarea abonamentului nu întrerupe eligibilitatea. După pierderea eligibilității, un abonament nou se încheie la prețurile disponibile la acel moment. Oferta nu se aplică opțiunilor suplimentare, dacă acestea nu sunt marcate explicit ca eligibile.

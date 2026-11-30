@@ -38,7 +38,7 @@ const {
 // `target` is the page a section opens on. Old ?tab= links keep working.
 const SIDEBAR_TABS = [
   { key: 'galerii', label: 'Galerii', mobileLabel: 'Galerii', icon: Layout, target: 'galerii' },
-  { key: 'brand', label: 'Brand și site', mobileLabel: 'Brand și site', icon: Palette, target: 'card' },
+  { key: 'brand', label: 'Brand', mobileLabel: 'Brand', icon: Palette, target: 'card' },
   { key: 'cont', label: 'Cont', mobileLabel: 'Cont', icon: SettingsIcon, target: 'abonament', secondaryStart: true },
 ]
 const NAV_KEY_BY_TAB = {
@@ -46,12 +46,9 @@ const NAV_KEY_BY_TAB = {
   card: 'brand', site: 'brand',
   abonament: 'cont', setari: 'cont',
 }
-const TAB_ALIASES = { brand: 'card', cont: 'abonament' }
+// The presentation-site editor is hidden for launch; old links to it open Brand.
+const TAB_ALIASES = { brand: 'card', cont: 'abonament', site: 'card' }
 const SUB_TABS = {
-  brand: [
-    { tab: 'card', label: 'Profil public' },
-    { tab: 'site', label: 'Site-ul meu' },
-  ],
   cont: [
     { tab: 'abonament', label: 'Plan' },
     { tab: 'setari', section: 'billing', label: 'Facturare' },
@@ -1389,7 +1386,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     return (
       <div key={`view-${activeTab}`} className="dashboard-view-animate">
         {SUB_TABS[activeNavKey] && (
-          <div className="dashboard-subtabs" role="tablist" aria-label={activeNavKey === 'brand' ? 'Brand și site' : 'Cont'}>
+          <div className="dashboard-subtabs" role="tablist" aria-label="Cont">
             {SUB_TABS[activeNavKey].map(({ tab, section, label }) => {
               const isActive = tab === activeTab && (!section || section === settingsSection)
               return (
@@ -1636,7 +1633,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           <div className="dashboard-verification-banner" role="status">
             <div>
               <strong>Confirmă adresa de email</strong>
-              <span>Ți-am trimis un link de confirmare. Este necesar înainte să creezi galerii, să publici site-ul sau să încarci fotografii.</span>
+              <span>Ți-am trimis un link de confirmare. Este necesar înainte să creezi galerii sau să încarci fotografii.</span>
             </div>
             <div className="dashboard-verification-actions">
               <button type="button" onClick={resendVerificationEmail} disabled={verificationStatus === 'sending'}>

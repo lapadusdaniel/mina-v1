@@ -897,7 +897,7 @@ function SetariSection() {
             <textarea
               value={settings.globalMessage || ''}
               onChange={e => setSettings(p => ({ ...p, globalMessage: e.target.value }))}
-              placeholder="Ex: Am lansat o funcție nouă! Încearcă-o în tab-ul Site-ul meu."
+              placeholder="Ex: Am lansat o funcție nouă! Încearcă-o din Galerii."
               rows={3}
               className="ap-modal-input"
               style={{ resize: 'vertical' }}

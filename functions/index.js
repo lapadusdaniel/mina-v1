@@ -1740,7 +1740,7 @@ function requireVerifiedCallableUser(request) {
   if (request.auth?.token?.email_verified !== true) {
     throw new HttpsError(
       'failed-precondition',
-      'Confirmă adresa de email înainte să creezi galerii, să publici site-ul sau să încarci fotografii.'
+      'Confirmă adresa de email înainte să creezi galerii sau să încarci fotografii.'
     )
   }
   return uid
