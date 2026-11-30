@@ -71,6 +71,8 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const [billingError, setBillingError] = useState('')
   const [billingCycle, setBillingCycle] = useState(initialBillingCycle === 'yearly' ? 'yearly' : 'monthly')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  // Step 1: pick a plan. Step 2: accept the terms and continue to payment.
+  const [selectedCheckoutId, setSelectedCheckoutId] = useState(null)
   const founderOfferActive = isFounderOfferActive()
   const normalizedRawPlan = String(userPlanProp ?? user?.plan ?? 'Free')
   const userPlan = normalizedRawPlan === 'Unlimited' ? 'Studio' : normalizedRawPlan
@@ -315,18 +317,6 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
           </div>
 
-          {!hasActiveSubscription && (
-            <label className="sub-legal-consent">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(event) => setTermsAccepted(event.target.checked)}
-              />
-              <span>
-                Bifează ca să poți alege un plan: am citit și accept <Link to="/termeni">Termenii</Link> și <Link to="/refund">Politica de rambursare</Link> și solicit activarea serviciului imediat după plată.
-              </span>
-            </label>
-          )}
           <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-3">
             {DASH_PLANS.map((plan) => {
               const isCurrent = userPlan.toLowerCase() === String(plan.internalPlan || plan.id).toLowerCase()
@@ -335,7 +325,8 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
               })
               const isFreePlan = plan.id === 'free'
               const checkoutId = price.planId
-              const isDisabled = isCurrent || Boolean(loadingPlan) || isFreePlan || openingPortal || (!hasActiveSubscription && !termsAccepted)
+              const isDisabled = isCurrent || Boolean(loadingPlan) || isFreePlan || openingPortal
+              const isSelected = selectedCheckoutId === checkoutId
 
               return (
                 <div
@@ -345,6 +336,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                     `sub-plan-card--${plan.id}`,
                     plan.highlight ? 'pro-featured' : '',
                     isCurrent ? 'is-current-plan' : '',
+                    isSelected ? 'is-selected-plan' : '',
                   ].filter(Boolean).join(' ')}
                 >
                   {plan.highlight && !isCurrent && (
@@ -388,7 +380,14 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   ) : (
                     <button
                       className={`sub-plan-btn ${plan.highlight ? 'btn-gold-filled' : 'btn-outline'}`}
-                      onClick={() => checkoutId && (hasActiveSubscription ? handleOpenPortal() : handleCheckout(checkoutId))}
+                      onClick={() => {
+                        if (!checkoutId) return
+                        if (hasActiveSubscription) { handleOpenPortal(); return }
+                        setSelectedCheckoutId(checkoutId)
+                        requestAnimationFrame(() => {
+                          document.getElementById('sub-confirm-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                        })
+                      }}
                       disabled={isDisabled}
                     >
                       {loadingPlan === checkoutId
@@ -399,7 +398,9 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                             ? 'Planul tău'
                             : hasActiveSubscription
                               ? 'Gestionează planul'
-                              : plan.cta}
+                              : isSelected
+                                ? 'Plan ales ✓'
+                                : plan.cta}
                     </button>
                   )}
 
@@ -443,6 +444,41 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
               )
             })}
           </div>
+          {!hasActiveSubscription && selectedCheckoutId && (() => {
+            const selectedPlan = DASH_PLANS.find((plan) => selectedCheckoutId.startsWith(`${plan.id}_`))
+            const selectedPrice = selectedPlan ? getPlanPrice(selectedPlan, billingCycle) : null
+            return (
+              <div className="sub-confirm-step" id="sub-confirm-step">
+                <p className="sub-confirm-title">
+                  Ai ales <strong>{selectedPlan?.name || 'planul'}</strong>
+                  {selectedPrice ? ` · ${selectedPrice.display}/${billingCycle === 'yearly' ? 'an' : 'lună'}` : ''}
+                </p>
+                <label className="sub-legal-consent">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(event) => setTermsAccepted(event.target.checked)}
+                  />
+                  <span>
+                    Am citit și accept <Link to="/termeni">Termenii</Link> și <Link to="/refund">Politica de rambursare</Link> și solicit activarea serviciului imediat după plată.
+                  </span>
+                </label>
+                <div className="sub-confirm-actions">
+                  <button type="button" className="sub-confirm-cancel" onClick={() => setSelectedCheckoutId(null)}>
+                    Alege alt plan
+                  </button>
+                  <button
+                    type="button"
+                    className="sub-confirm-pay"
+                    disabled={!termsAccepted || Boolean(loadingPlan)}
+                    onClick={() => handleCheckout(selectedCheckoutId)}
+                  >
+                    {loadingPlan === selectedCheckoutId ? 'Se deschide plata...' : 'Continuă la plată'}
+                  </button>
+                </div>
+              </div>
+            )
+          })()}
           {founderOfferActive && !hasActiveSubscription && (
             <p className="sub-founder-terms">
               Oferta se aplică abonamentelor plătite activate până la {FOUNDER_OFFER.endsAtLabel}, inclusiv. Dacă abonamentul este anulat sau expiră, oferta se pierde. <Link to="/termeni">Vezi condițiile complete</Link>.

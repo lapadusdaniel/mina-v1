@@ -855,10 +855,79 @@
   accent-color: #2b2a28;
 }
 
-/* Make the required consent obvious before the plan buttons unlock. */
-.sub-legal-consent:not(:has(input:checked)) {
-  border-color: #c2a67a;
+/* Step 2 after choosing a plan: terms + continue to payment. */
+.sub-confirm-step {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  margin: 26px auto 6px;
+  padding: 22px 24px;
+  border: 1px solid #c2a67a;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 14px 40px rgba(168, 137, 90, 0.12);
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.sub-confirm-title {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.45rem;
+  color: #2b2a28;
+}
+
+.sub-confirm-step .sub-legal-consent {
+  width: 100%;
+  margin: 0;
   background: #fbf7ef;
+  border-color: #ece8e1;
+}
+
+.sub-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sub-confirm-cancel,
+.sub-confirm-pay {
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.sub-confirm-cancel {
+  background: transparent;
+  border: 1px solid #ddd7cd;
+  color: #4a4641;
+}
+
+.sub-confirm-pay {
+  background: #2b2a28;
+  border: 1px solid #2b2a28;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.sub-confirm-pay:disabled {
+  background: #ddd7cd;
+  border-color: #ddd7cd;
+  color: #857f77;
+  cursor: not-allowed;
+}
+
+.sub-plan-card.is-selected-plan {
+  border-color: #a8895a;
+  box-shadow: 0 0 0 2px rgba(168, 137, 90, 0.35), 0 14px 40px rgba(168, 137, 90, 0.14);
+}
+
+@media (max-width: 600px) {
+  .sub-confirm-actions { justify-content: stretch; }
+  .sub-confirm-cancel, .sub-confirm-pay { flex: 1 1 100%; }
 }
 
 .sub-legal-consent a {
