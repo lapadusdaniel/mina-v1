@@ -94,9 +94,9 @@ function Login({ onLogin, onSwitchToRegister }) {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#f5f5f7',
+      backgroundColor: '#f7f5f1',
       padding: '40px 24px',
-      fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontFamily: "'Jost', -apple-system, BlinkMacSystemFont, sans-serif",
       WebkitFontSmoothing: 'antialiased',
     }}>
       <div style={{ width: '100%', maxWidth: '380px' }}>
@@ -116,7 +116,7 @@ function Login({ onLogin, onSwitchToRegister }) {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span>
@@ -124,7 +124,7 @@ function Login({ onLogin, onSwitchToRegister }) {
           <p style={{
             fontSize: '15px',
             fontWeight: 300,
-            color: '#86868b',
+            color: '#857f77',
             margin: 0,
           }}>
             {showReset ? 'Resetare parolă' : 'Intră în contul tău'}
@@ -177,13 +177,13 @@ function Login({ onLogin, onSwitchToRegister }) {
                   textAlign: 'center',
                   fontSize: '14px',
                   fontWeight: 300,
-                  color: '#86868b',
+                  color: '#857f77',
                   marginBottom: 0,
                 }}>
                   <span
                     onClick={backToLogin}
                     style={{
-                      color: '#b8965a',
+                      color: '#a8895a',
                       cursor: 'pointer',
                       fontWeight: 500,
                     }}
@@ -231,12 +231,12 @@ function Login({ onLogin, onSwitchToRegister }) {
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      border: '1px solid #e5e5e7',
+                      border: '1px solid #ece8e1',
                       borderRadius: '10px',
                       fontSize: '15px',
                       fontWeight: 300,
-                      color: '#1d1d1f',
-                      backgroundColor: '#fafafa',
+                      color: '#2b2a28',
+                      backgroundColor: '#fbfaf7',
                       outline: 'none',
                       boxSizing: 'border-box',
                       fontFamily: 'inherit',
@@ -244,14 +244,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                       margin: 0,
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#b8965a'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+                      e.target.style.borderColor = '#a8895a'
+                      e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
                       e.target.style.backgroundColor = '#fff'
                     }}
                     onBlur={(e) => {
-                      e.target.style.borderColor = '#e5e5e7'
+                      e.target.style.borderColor = '#ece8e1'
                       e.target.style.boxShadow = 'none'
-                      e.target.style.backgroundColor = '#fafafa'
+                      e.target.style.backgroundColor = '#fbfaf7'
                     }}
                   />
                 </div>
@@ -262,7 +262,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                   style={{
                     width: '100%',
                     padding: '14px',
-                    backgroundColor: resetLoading ? '#3a3a3c' : '#1d1d1f',
+                    backgroundColor: resetLoading ? '#4a4641' : '#2b2a28',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '100px',
@@ -282,13 +282,13 @@ function Login({ onLogin, onSwitchToRegister }) {
                   textAlign: 'center',
                   fontSize: '14px',
                   fontWeight: 300,
-                  color: '#86868b',
+                  color: '#857f77',
                   marginBottom: 0,
                 }}>
                   <span
                     onClick={resetLoading ? undefined : backToLogin}
                     style={{
-                      color: '#b8965a',
+                      color: '#a8895a',
                       cursor: resetLoading ? 'not-allowed' : 'pointer',
                       fontWeight: 500,
                       opacity: resetLoading ? 0.5 : 1,
@@ -323,12 +323,12 @@ function Login({ onLogin, onSwitchToRegister }) {
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      border: '1px solid #e5e5e7',
+                      border: '1px solid #ece8e1',
                       borderRadius: '10px',
                       fontSize: '15px',
                       fontWeight: 300,
-                      color: '#1d1d1f',
-                      backgroundColor: '#fafafa',
+                      color: '#2b2a28',
+                      backgroundColor: '#fbfaf7',
                       outline: 'none',
                       boxSizing: 'border-box',
                       fontFamily: 'inherit',
@@ -336,14 +336,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                       margin: 0,
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#b8965a'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+                      e.target.style.borderColor = '#a8895a'
+                      e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
                       e.target.style.backgroundColor = '#fff'
                     }}
                     onBlur={(e) => {
-                      e.target.style.borderColor = '#e5e5e7'
+                      e.target.style.borderColor = '#ece8e1'
                       e.target.style.boxShadow = 'none'
-                      e.target.style.backgroundColor = '#fafafa'
+                      e.target.style.backgroundColor = '#fbfaf7'
                     }}
                   />
                 </div>
@@ -369,12 +369,12 @@ function Login({ onLogin, onSwitchToRegister }) {
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      border: '1px solid #e5e5e7',
+                      border: '1px solid #ece8e1',
                       borderRadius: '10px',
                       fontSize: '15px',
                       fontWeight: 300,
-                      color: '#1d1d1f',
-                      backgroundColor: '#fafafa',
+                      color: '#2b2a28',
+                      backgroundColor: '#fbfaf7',
                       outline: 'none',
                       boxSizing: 'border-box',
                       fontFamily: 'inherit',
@@ -382,14 +382,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                       margin: 0,
                     }}
                     onFocus={(e) => {
-                      e.target.style.borderColor = '#b8965a'
-                      e.target.style.boxShadow = '0 0 0 3px rgba(184, 150, 90, 0.1)'
+                      e.target.style.borderColor = '#a8895a'
+                      e.target.style.boxShadow = '0 0 0 3px rgba(168, 137, 90, 0.1)'
                       e.target.style.backgroundColor = '#fff'
                     }}
                     onBlur={(e) => {
-                      e.target.style.borderColor = '#e5e5e7'
+                      e.target.style.borderColor = '#ece8e1'
                       e.target.style.boxShadow = 'none'
-                      e.target.style.backgroundColor = '#fafafa'
+                      e.target.style.backgroundColor = '#fbfaf7'
                     }}
                   />
                 </div>
@@ -400,7 +400,7 @@ function Login({ onLogin, onSwitchToRegister }) {
                   style={{
                     width: '100%',
                     padding: '14px',
-                    backgroundColor: loading ? '#3a3a3c' : '#1d1d1f',
+                    backgroundColor: loading ? '#4a4641' : '#2b2a28',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '100px',
@@ -421,13 +421,13 @@ function Login({ onLogin, onSwitchToRegister }) {
                 textAlign: 'center',
                 fontSize: '13px',
                 fontWeight: 400,
-                color: '#86868b',
+                color: '#857f77',
                 marginBottom: 0,
               }}>
                 <span
                   onClick={loading ? undefined : openResetFlow}
                   style={{
-                    color: '#b8965a',
+                    color: '#a8895a',
                     cursor: loading ? 'not-allowed' : 'pointer',
                     fontWeight: 500,
                     opacity: loading ? 0.5 : 1,
@@ -442,14 +442,14 @@ function Login({ onLogin, onSwitchToRegister }) {
                 textAlign: 'center',
                 fontSize: '14px',
                 fontWeight: 300,
-                color: '#86868b',
+                color: '#857f77',
                 marginBottom: 0,
               }}>
                 Nu ai cont?{' '}
                 <span
                   onClick={loading ? undefined : onSwitchToRegister}
                   style={{
-                    color: '#b8965a',
+                    color: '#a8895a',
                     cursor: loading ? 'not-allowed' : 'pointer',
                     fontWeight: 500,
                     opacity: loading ? 0.5 : 1,

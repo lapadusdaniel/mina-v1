@@ -16,7 +16,7 @@
   background: rgba(24, 24, 27, 0.97);
   color: #fff;
   box-shadow: 0 22px 70px rgba(0, 0, 0, 0.28);
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Jost', -apple-system, BlinkMacSystemFont, sans-serif;
   backdrop-filter: blur(18px);
 }
 
@@ -43,7 +43,7 @@
   cursor: pointer;
 }
 .analytics-consent__secondary { border: 1px solid rgba(255, 255, 255, 0.18); background: transparent; color: #fff; }
-.analytics-consent__primary { border: 1px solid #fff; background: #fff; color: #1a1a1f; }
+.analytics-consent__primary { border: 1px solid #fff; background: #fff; color: #2b2a28; }
 
 @media (max-width: 700px) {
   .analytics-consent { left: 12px; right: 12px; bottom: 12px; padding: 18px; flex-direction: column; align-items: stretch; gap: 16px; }

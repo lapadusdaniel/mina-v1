@@ -3537,10 +3537,11 @@ exports.createCheckoutSession = onCall(
           ? getFounderPriceIdsByPlanKey()
           : getRegularPriceIdsByPlanKey()
       ).find(([, configuredPriceId]) => configuredPriceId === priceId)?.[0] || ''
+      // Stripe rejects empty strings in metadata, so catalog checkouts (no price ID) omit it.
       const subscriptionMetadata = {
         uid,
         firebase_uid: uid,
-        priceId,
+        ...(priceId ? { priceId } : {}),
         planId: planKey,
         planName,
         // Read by the Worker, the webhook and the dashboard to resolve the plan.
@@ -3600,8 +3601,16 @@ exports.createCheckoutSession = onCall(
         pricingVersion,
       }
     } catch (error) {
-      console.error('createCheckoutSession error:', JSON.stringify(error, Object.getOwnPropertyNames(error)))
-      throw error
+      // Stripe errors hold circular references; log plain fields so the log line itself cannot throw.
+      logger.error('createCheckoutSession error', {
+        message: error?.message || String(error),
+        type: error?.type || null,
+        code: error?.code || null,
+        param: error?.param || null,
+        statusCode: error?.statusCode || null,
+      })
+      if (error instanceof HttpsError) throw error
+      throw new HttpsError('internal', 'Nu am putut crea sesiunea de plată. Încearcă din nou.')
     }
   }
 )

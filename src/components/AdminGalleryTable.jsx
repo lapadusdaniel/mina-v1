@@ -236,7 +236,7 @@ function GalleryRow({
         position: 'relative',
         zIndex: isMenuOpen ? 200 : 1,
         background: isSelected ? 'rgba(0,0,0,0.03)' : undefined,
-        boxShadow: isSelected ? 'inset 0 0 0 1.5px #1d1d1f' : undefined,
+        boxShadow: isSelected ? 'inset 0 0 0 1.5px #2b2a28' : undefined,
       }}
     >
       <div
@@ -295,7 +295,7 @@ function GalleryRow({
               {statusLabel}
             </span>
             {dataExpirareFormatted && (
-              <span className="gallery-stat-label" style={{ display: 'block', fontSize: '11px', color: '#86868b', marginTop: 2 }}>
+              <span className="gallery-stat-label" style={{ display: 'block', fontSize: '11px', color: '#857f77', marginTop: 2 }}>
                 {isExpired ? `Expirat: ${dataExpirareFormatted}` : `Expiră: ${dataExpirareFormatted}`}
               </span>
             )}
@@ -836,7 +836,7 @@ export default function AdminGalleryTable({
             type="button"
             className="gallery-bulk-btn gallery-bulk-btn-pin"
             onClick={handleBulkPin}
-            style={{ color: '#1d1d1f', background: 'transparent', border: '1px solid #d1d1d6' }}
+            style={{ color: '#2b2a28', background: 'transparent', border: '1px solid #ddd7cd' }}
           >
             <Pin size={18} /> Pin
           </button>

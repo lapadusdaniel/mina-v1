@@ -12,3 +12,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Form controls don't inherit the page font by default; keep them on the theme font. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}

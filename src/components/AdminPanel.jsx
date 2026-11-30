@@ -114,8 +114,8 @@ function ChangePlanModal({ user, onClose, onSave }) {
           <button className="ap-modal-close" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="ap-modal-body">
-          <div style={{ fontSize: '13.5px', color: '#86868b', fontWeight: 300 }}>
-            Utilizator: <strong style={{ color: '#1d1d1f', fontWeight: 500 }}>{user.email}</strong>
+          <div style={{ fontSize: '13.5px', color: '#857f77', fontWeight: 300 }}>
+            Utilizator: <strong style={{ color: '#2b2a28', fontWeight: 500 }}>{user.email}</strong>
           </div>
           <div className="ap-modal-field">
             <label>Plan nou</label>
@@ -127,7 +127,7 @@ function ChangePlanModal({ user, onClose, onSave }) {
               <option value="Studio">Nelimitat / Studio (2 TB fair use)</option>
             </select>
           </div>
-          <div style={{ padding: '12px 14px', background: '#f5f5f7', borderRadius: '10px', fontSize: '12.5px', fontWeight: 300, color: '#6e6e73' }}>
+          <div style={{ padding: '12px 14px', background: '#f7f5f1', borderRadius: '10px', fontSize: '12.5px', fontWeight: 300, color: '#6f6a63' }}>
             ⚠️ Această schimbare e manuală și nu modifică abonamentul Stripe al utilizatorului.
           </div>
         </div>
@@ -157,8 +157,8 @@ function UserDetailModal({ user, onClose }) {
               {(user.email || 'U').charAt(0).toUpperCase()}
             </div>
             <div>
-              <div style={{ fontWeight: 500, fontSize: '15px', color: '#1d1d1f', marginBottom: 3 }}>{user.brandName || user.name || '—'}</div>
-              <div style={{ fontSize: '13px', fontWeight: 300, color: '#86868b' }}>{user.email}</div>
+              <div style={{ fontWeight: 500, fontSize: '15px', color: '#2b2a28', marginBottom: 3 }}>{user.brandName || user.name || '—'}</div>
+              <div style={{ fontSize: '13px', fontWeight: 300, color: '#857f77' }}>{user.email}</div>
             </div>
             <div style={{ marginLeft: 'auto' }}><PlanBadge plan={user.plan} /></div>
           </div>
@@ -174,8 +174,8 @@ function UserDetailModal({ user, onClose }) {
             ['Plan manual', user.planOverride || 'Nu'],
           ].map(([label, val]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px', paddingBottom: 10, borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
-              <span style={{ fontWeight: 300, color: '#86868b' }}>{label}</span>
-              <span style={{ fontWeight: 400, color: '#1d1d1f' }}>{String(val)}</span>
+              <span style={{ fontWeight: 300, color: '#857f77' }}>{label}</span>
+              <span style={{ fontWeight: 400, color: '#2b2a28' }}>{String(val)}</span>
             </div>
           ))}
         </div>
@@ -262,18 +262,18 @@ function OverviewSection({ stats, users = [] }) {
         </div>
         <div style={{ padding: '20px 24px', display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           {[
-            { label: 'Free',    count: stats.freeUsers,     color: '#e5e5e7', pct: stats.totalUsers ? Math.round((stats.freeUsers    / stats.totalUsers) * 100) : 0 },
-            { label: 'Esențial', count: stats.esentialUsers, color: '#6e6e73', pct: stats.totalUsers ? Math.round((stats.esentialUsers / stats.totalUsers) * 100) : 0 },
+            { label: 'Free',    count: stats.freeUsers,     color: '#ece8e1', pct: stats.totalUsers ? Math.round((stats.freeUsers    / stats.totalUsers) * 100) : 0 },
+            { label: 'Esențial', count: stats.esentialUsers, color: '#6f6a63', pct: stats.totalUsers ? Math.round((stats.esentialUsers / stats.totalUsers) * 100) : 0 },
             { label: 'Plus',   count: stats.plusUsers,     color: '#5a7eb8', pct: stats.totalUsers ? Math.round((stats.plusUsers    / stats.totalUsers) * 100) : 0 },
-            { label: 'Pro',    count: stats.proUsers,      color: '#b8965a', pct: stats.totalUsers ? Math.round((stats.proUsers     / stats.totalUsers) * 100) : 0 },
+            { label: 'Pro',    count: stats.proUsers,      color: '#a8895a', pct: stats.totalUsers ? Math.round((stats.proUsers     / stats.totalUsers) * 100) : 0 },
             { label: 'Studio', count: stats.studioUsers,   color: '#2e7d32', pct: stats.totalUsers ? Math.round((stats.studioUsers  / stats.totalUsers) * 100) : 0 },
           ].map(({ label, count, color, pct }) => (
             <div key={label} style={{ flex: 1, minWidth: 140 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: '13px', fontWeight: 400, color: '#1d1d1f' }}>{label}</span>
-                <span style={{ fontSize: '13px', fontWeight: 500, color: '#1d1d1f' }}>{count} <span style={{ color: '#a1a1a6', fontWeight: 300 }}>({pct}%)</span></span>
+                <span style={{ fontSize: '13px', fontWeight: 400, color: '#2b2a28' }}>{label}</span>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: '#2b2a28' }}>{count} <span style={{ color: '#a8a299', fontWeight: 300 }}>({pct}%)</span></span>
               </div>
-              <div style={{ height: 4, background: '#f0f0f5', borderRadius: 2, overflow: 'hidden' }}>
+              <div style={{ height: 4, background: '#f4f1ec', borderRadius: 2, overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 2, transition: 'width 0.6s' }} />
               </div>
             </div>
@@ -331,7 +331,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
           <span className="ap-card-title">Toți fotografii</span>
           <div className="ap-card-actions">
             <div className="ap-search">
-              <Search size={13} color="#a1a1a6" />
+              <Search size={13} color="#a8a299" />
               <input placeholder="Caută email, brand sau nume..." value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <select className="ap-filter-select" value={filterPlan} onChange={e => setFilterPlan(e.target.value)}>
@@ -378,7 +378,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                             const usagePct = limitGb > 0 ? Math.min(100, Math.round((usedGb / limitGb) * 100)) : 0
                             return (
                               <div style={{ marginTop: 6 }}>
-                                <div style={{ fontSize: '11.5px', color: '#6e6e73', fontWeight: 400, marginBottom: 4 }}>
+                                <div style={{ fontSize: '11.5px', color: '#6f6a63', fontWeight: 400, marginBottom: 4 }}>
                                   {`${formatGb(usedGb)} GB / ${limitGb} GB (${usagePct}%)`}
                                 </div>
                                 <div style={{ height: 4, width: 180, maxWidth: '100%', background: '#ececf0', borderRadius: 999, overflow: 'hidden' }}>
@@ -403,9 +403,9 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                       </span>
                     </td>
                     <td><PlanBadge plan={u.plan} /></td>
-                    <td style={{ fontSize: '13.5px', color: '#3a3a3c' }}>{u.galeriiCount ?? '—'}</td>
+                    <td style={{ fontSize: '13.5px', color: '#4a4641' }}>{u.galeriiCount ?? '—'}</td>
                     <td><StatusBadge status={u.status || 'active'} /></td>
-                    <td style={{ fontSize: '12.5px', color: '#86868b', fontWeight: 300 }}>{formatDate(u.createdAt)}</td>
+                    <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(u.createdAt)}</td>
                     <td>
                       <div className="ap-row-actions">
                         <button className="ap-row-btn" title="Detalii" onClick={() => setSelectedUser(u)}>
@@ -477,7 +477,7 @@ function GaleriiSection({ galerii, loading }) {
           <span className="ap-card-title">Toate galeriile</span>
           <div className="ap-card-actions">
             <div className="ap-search">
-              <Search size={13} color="#a1a1a6" />
+              <Search size={13} color="#a8a299" />
               <input placeholder="Caută galerie..." value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <select className="ap-filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
@@ -510,18 +510,18 @@ function GaleriiSection({ galerii, loading }) {
                 {filtered.map(g => (
                   <tr key={g.id}>
                     <td>
-                      <div style={{ fontWeight: 500, fontSize: '13.5px', color: '#1d1d1f', marginBottom: 2 }}>{g.nume || '—'}</div>
-                      {g.slug && <div style={{ fontSize: '11.5px', fontWeight: 300, color: '#a1a1a6' }}>{g.slug}</div>}
+                      <div style={{ fontWeight: 500, fontSize: '13.5px', color: '#2b2a28', marginBottom: 2 }}>{g.nume || '—'}</div>
+                      {g.slug && <div style={{ fontSize: '11.5px', fontWeight: 300, color: '#a8a299' }}>{g.slug}</div>}
                     </td>
-                    <td style={{ fontSize: '12.5px', color: '#86868b', fontWeight: 300 }}>{g.userId?.slice(0, 8)}...</td>
-                    <td style={{ fontSize: '13.5px', color: '#3a3a3c' }}>{g.poze ?? '—'}</td>
+                    <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{g.userId?.slice(0, 8)}...</td>
+                    <td style={{ fontSize: '13.5px', color: '#4a4641' }}>{g.poze ?? '—'}</td>
                     <td>
                       <span className={`ap-badge-status ${g.status === 'trash' ? 'ap-badge-status--suspended' : 'ap-badge-status--active'}`}>
                         {g.status === 'trash' ? 'Coș' : 'Activă'}
                       </span>
                     </td>
-                    <td style={{ fontSize: '12.5px', color: '#86868b', fontWeight: 300 }}>{formatDate(g.createdAt)}</td>
-                    <td style={{ fontSize: '12.5px', color: g.dataExpirare ? '#c0392b' : '#86868b', fontWeight: 300 }}>{g.dataExpirare || '—'}</td>
+                    <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(g.createdAt)}</td>
+                    <td style={{ fontSize: '12.5px', color: g.dataExpirare ? '#c0392b' : '#857f77', fontWeight: 300 }}>{g.dataExpirare || '—'}</td>
                     <td>
                       <div className="ap-row-actions">
                         {g.id && (
@@ -603,15 +603,15 @@ function AbonamenteSection({ subscriptions, loading }) {
               <tbody>
                 {filtered.map((s, i) => (
                   <tr key={i}>
-                    <td style={{ fontSize: '12.5px', fontWeight: 300, color: '#86868b' }}>{s.uid?.slice(0, 12)}...</td>
+                    <td style={{ fontSize: '12.5px', fontWeight: 300, color: '#857f77' }}>{s.uid?.slice(0, 12)}...</td>
                     <td><PlanBadge plan={s.plan} /></td>
                     <td>
                       <span className={`ap-badge-status ${s.status === 'active' || s.status === 'trialing' ? 'ap-badge-status--active' : s.status === 'canceled' ? 'ap-badge-status--suspended' : 'ap-badge-status--inactive'}`}>
                         {s.status}
                       </span>
                     </td>
-                    <td style={{ fontSize: '12.5px', color: '#86868b', fontWeight: 300 }}>{formatDate(s.created)}</td>
-                    <td style={{ fontSize: '12.5px', color: '#86868b', fontWeight: 300 }}>{formatDate(s.current_period_end)}</td>
+                    <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(s.created)}</td>
+                    <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(s.current_period_end)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -725,21 +725,21 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
         </div>
         <div style={{ padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(220px, 1fr))', gap: 14 }}>
           <div style={{ padding: 14, borderRadius: 12, border: '1px solid rgba(0,0,0,0.06)', background: '#fff' }}>
-            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#a1a1a6', marginBottom: 7 }}>Storage total ocupat</div>
-            <div style={{ fontSize: '1.45rem', color: '#1d1d1f', fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#a8a299', marginBottom: 7 }}>Storage total ocupat</div>
+            <div style={{ fontSize: '1.45rem', color: '#2b2a28', fontFamily: 'DM Serif Display, Georgia, serif' }}>
               {isLoading ? '...' : `${fmtDecimal(totalStorageGb, 1)} GB`}
             </div>
-            <div style={{ fontSize: '12px', color: '#86868b', marginTop: 6 }}>{isLoading ? '' : `${fmtInt(totalStorageBytes)} bytes`}</div>
-            <div style={{ fontSize: '11.5px', color: '#86868b', marginTop: 4 }}>{isLoading ? '' : `Free tier B2: ${fmtDecimal(freeTierUsedGb, 2)} GB`}</div>
-            <div style={{ fontSize: '11.5px', color: '#86868b', marginTop: 2 }}>{isLoading ? '' : `Billable B2: ${fmtDecimal(billableGb, 2)} GB`}</div>
+            <div style={{ fontSize: '12px', color: '#857f77', marginTop: 6 }}>{isLoading ? '' : `${fmtInt(totalStorageBytes)} bytes`}</div>
+            <div style={{ fontSize: '11.5px', color: '#857f77', marginTop: 4 }}>{isLoading ? '' : `Free tier B2: ${fmtDecimal(freeTierUsedGb, 2)} GB`}</div>
+            <div style={{ fontSize: '11.5px', color: '#857f77', marginTop: 2 }}>{isLoading ? '' : `Billable B2: ${fmtDecimal(billableGb, 2)} GB`}</div>
           </div>
 
           <div style={{ padding: 14, borderRadius: 12, border: '1px solid rgba(0,0,0,0.06)', background: '#fff' }}>
-            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#a1a1a6', marginBottom: 7 }}>Cost B2 estimat (6,95 USD/TB, după 10 GB gratis)</div>
-            <div style={{ fontSize: '1.45rem', color: '#1d1d1f', fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#a8a299', marginBottom: 7 }}>Cost B2 estimat (6,95 USD/TB, după 10 GB gratis)</div>
+            <div style={{ fontSize: '1.45rem', color: '#2b2a28', fontFamily: 'DM Serif Display, Georgia, serif' }}>
               {isLoading ? '...' : `${fmtDecimal(b2CostUsd)} USD`}
             </div>
-            <div style={{ fontSize: '12px', color: '#86868b', marginTop: 6 }}>{isLoading ? '' : `${fmtDecimal(b2CostLei)} lei (curs estimat 4,7)`}</div>
+            <div style={{ fontSize: '12px', color: '#857f77', marginTop: 6 }}>{isLoading ? '' : `${fmtDecimal(b2CostLei)} lei (curs estimat 4,7)`}</div>
           </div>
         </div>
       </div>
@@ -750,8 +750,8 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
         </div>
         <div style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            <div style={{ fontSize: '12.5px', color: '#86868b' }}>Formula: MRR total - cost B2 estimat</div>
-            <div style={{ fontSize: '11.5px', color: '#a1a1a6', marginTop: 6 }}>
+            <div style={{ fontSize: '12.5px', color: '#857f77' }}>Formula: MRR total - cost B2 estimat</div>
+            <div style={{ fontSize: '11.5px', color: '#a8a299', marginTop: 6 }}>
               {isLoading ? '' : `${fmtInt(totalMRR)} lei - ${fmtDecimal(b2CostLei)} lei · înainte de Stripe, taxe și celelalte costuri`}
             </div>
           </div>
@@ -796,8 +796,8 @@ function MesajeSection({ messages, loading, onMarkRead }) {
                   <div className="ap-message-name">{m.name || 'Anonim'}</div>
                   <div className="ap-message-preview">{m.message || m.email}</div>
                 </div>
-                <div style={{ fontSize: '12px', color: '#a1a1a6', fontWeight: 300 }}>{m.email}</div>
-                <div style={{ fontSize: '12px', color: '#a1a1a6', fontWeight: 300 }}>{formatDate(m.createdAt)}</div>
+                <div style={{ fontSize: '12px', color: '#a8a299', fontWeight: 300 }}>{m.email}</div>
+                <div style={{ fontSize: '12px', color: '#a8a299', fontWeight: 300 }}>{formatDate(m.createdAt)}</div>
                 <div>
                   {!m.read && <span className="ap-badge-status ap-badge-status--active">Nou</span>}
                 </div>
@@ -816,9 +816,9 @@ function MesajeSection({ messages, loading, onMarkRead }) {
             </div>
             <div className="ap-modal-body">
               {[['Email', selected.email], ['Telefon', selected.phone], ['Data', formatDate(selected.createdAt)]].map(([l, v]) =>
-                v ? <div key={l} style={{ fontSize: '13px', fontWeight: 300, color: '#86868b' }}><strong style={{ color: '#1d1d1f', fontWeight: 500 }}>{l}:</strong> {v}</div> : null
+                v ? <div key={l} style={{ fontSize: '13px', fontWeight: 300, color: '#857f77' }}><strong style={{ color: '#2b2a28', fontWeight: 500 }}>{l}:</strong> {v}</div> : null
               )}
-              <div style={{ padding: '14px 16px', background: '#f5f5f7', borderRadius: '12px', fontSize: '14px', fontWeight: 300, color: '#1d1d1f', lineHeight: 1.65, marginTop: 4 }}>
+              <div style={{ padding: '14px 16px', background: '#f7f5f1', borderRadius: '12px', fontSize: '14px', fontWeight: 300, color: '#2b2a28', lineHeight: 1.65, marginTop: 4 }}>
                 {selected.message || '—'}
               </div>
             </div>
@@ -875,14 +875,14 @@ function SetariSection() {
           <span className="ap-card-title">Configurare globală</span>
         </div>
         <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px', background: settings.maintenanceMode ? 'rgba(192,57,43,0.05)' : '#f9f9fb', borderRadius: '12px', border: `1px solid ${settings.maintenanceMode ? 'rgba(192,57,43,0.2)' : 'rgba(0,0,0,0.06)'}` }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px', background: settings.maintenanceMode ? 'rgba(192,57,43,0.05)' : '#fbfaf7', borderRadius: '12px', border: `1px solid ${settings.maintenanceMode ? 'rgba(192,57,43,0.2)' : 'rgba(0,0,0,0.06)'}` }}>
             <div>
-              <div style={{ fontWeight: 500, fontSize: '14px', color: '#1d1d1f' }}>Maintenance mode</div>
-              <div style={{ fontSize: '12.5px', fontWeight: 300, color: '#86868b', marginTop: 2 }}>Afișează un banner de mentenanță tuturor utilizatorilor</div>
+              <div style={{ fontWeight: 500, fontSize: '14px', color: '#2b2a28' }}>Maintenance mode</div>
+              <div style={{ fontSize: '12.5px', fontWeight: 300, color: '#857f77', marginTop: 2 }}>Afișează un banner de mentenanță tuturor utilizatorilor</div>
             </div>
             <label style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, flexShrink: 0 }}>
               <input type="checkbox" checked={settings.maintenanceMode} onChange={e => setSettings(p => ({ ...p, maintenanceMode: e.target.checked }))} style={{ opacity: 0, width: 0, height: 0 }} />
-              <span style={{ position: 'absolute', cursor: 'pointer', inset: 0, background: settings.maintenanceMode ? '#c0392b' : '#e5e5e7', borderRadius: 12, transition: '0.2s' }}>
+              <span style={{ position: 'absolute', cursor: 'pointer', inset: 0, background: settings.maintenanceMode ? '#c0392b' : '#ece8e1', borderRadius: 12, transition: '0.2s' }}>
                 <span style={{ position: 'absolute', left: settings.maintenanceMode ? 22 : 2, top: 2, width: 20, height: 20, background: '#fff', borderRadius: '50%', transition: '0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' }} />
               </span>
             </label>
@@ -900,7 +900,7 @@ function SetariSection() {
               className="ap-modal-input"
               style={{ resize: 'vertical' }}
             />
-            <div style={{ fontSize: '11.5px', fontWeight: 300, color: '#a1a1a6', marginTop: 6 }}>Lasă gol pentru a nu afișa niciun mesaj.</div>
+            <div style={{ fontSize: '11.5px', fontWeight: 300, color: '#a8a299', marginTop: 6 }}>Lasă gol pentru a nu afișa niciun mesaj.</div>
           </div>
 
           <button className="ap-btn ap-btn--primary" onClick={handleSave} disabled={saving} style={{ alignSelf: 'flex-start' }}>
@@ -1209,7 +1209,7 @@ export default function AdminPanel({ user }) {
   fontWeight: 300,
   fontSize: '2.2rem',
   letterSpacing: '0.15em',
-  color: '#1d1d1f',
+  color: '#2b2a28',
   fontStyle: 'normal',
   textDecoration: 'none'
 }}>MINA</span></a>
