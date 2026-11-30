@@ -7,13 +7,11 @@ import { useUserSubscription } from '../hooks/useUserSubscription'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { 
   Check,
-  Contact, 
   Instagram, 
   Mail, 
   MessageCircle, 
-  CreditCard, 
-  Trash2, 
   Layout, 
+  Palette,
   BarChart3, 
   FileText, 
   Settings as SettingsIcon 
@@ -36,14 +34,31 @@ const {
   sites: sitesService,
 } = getAppServices()
 
+// Three sections; each groups pages that used to be separate menu items.
+// `target` is the page a section opens on. Old ?tab= links keep working.
 const SIDEBAR_TABS = [
-  { key: 'galerii', label: 'Galerii', mobileLabel: 'Galerii', icon: Layout },
-  { key: 'site', label: 'Site-ul meu', mobileLabel: 'Site-ul meu', icon: Layout },
-  { key: 'card', label: 'Profil public', mobileLabel: 'Profil public', icon: Contact },
-  { key: 'abonament', label: 'Plan și facturare', mobileLabel: 'Plan și facturare', icon: CreditCard, secondaryStart: true },
-  { key: 'setari', label: 'Setări', mobileLabel: 'Setări', icon: SettingsIcon },
-  { key: 'trash', label: 'Coș de gunoi', mobileLabel: 'Coș de gunoi', icon: Trash2 }
+  { key: 'galerii', label: 'Galerii', mobileLabel: 'Galerii', icon: Layout, target: 'galerii' },
+  { key: 'brand', label: 'Brand și site', mobileLabel: 'Brand și site', icon: Palette, target: 'card' },
+  { key: 'cont', label: 'Cont', mobileLabel: 'Cont', icon: SettingsIcon, target: 'abonament', secondaryStart: true },
 ]
+const NAV_KEY_BY_TAB = {
+  galerii: 'galerii', trash: 'galerii',
+  card: 'brand', site: 'brand',
+  abonament: 'cont', setari: 'cont',
+}
+const TAB_ALIASES = { brand: 'card', cont: 'abonament' }
+const SUB_TABS = {
+  brand: [
+    { tab: 'card', label: 'Profil public' },
+    { tab: 'site', label: 'Site-ul meu' },
+  ],
+  cont: [
+    { tab: 'abonament', label: 'Plan' },
+    { tab: 'setari', section: 'billing', label: 'Facturare' },
+    { tab: 'setari', section: 'account', label: 'Detalii cont' },
+    { tab: 'setari', section: 'security', label: 'Securitate' },
+  ],
+}
 const TRASH_RETENTION_DAYS = 30
 const ACTIVE_GALLERY_STORAGE_KEY = 'mina_active_gallery_id'
 const MEDIUM_MAX_DIMENSION = 2048
@@ -58,7 +73,12 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = location.pathname === '/settings' ? 'setari' : (searchParams.get('tab') || initialTab || 'galerii')
+  const rawTab = location.pathname === '/settings' ? 'setari' : (searchParams.get('tab') || initialTab || 'galerii')
+  const activeTab = TAB_ALIASES[rawTab] || rawTab
+  const activeNavKey = NAV_KEY_BY_TAB[activeTab] || 'galerii'
+  const settingsSection = ['account', 'billing', 'security'].includes(searchParams.get('section'))
+    ? searchParams.get('section')
+    : 'account'
   const [galerii, setGalerii] = useState([])
   const [loading, setLoading] = useState(true)
   const [galerieActiva, setGalerieActiva] = useState(null)
@@ -1163,11 +1183,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     else setSearchParams({ tab: 'galerii' })
   }, [closeActiveGallery, location.pathname, navigate, setSearchParams])
 
-  const handleSelectTab = useCallback((key) => {
+  const handleSelectTab = useCallback((key, section) => {
     setMobileNavOpen(false)
     closeActiveGallery()
     if (key === 'setari') {
-      navigate('/settings')
+      navigate(section ? `/settings?section=${section}` : '/settings')
       return
     }
     if (location.pathname === '/settings') navigate(`/dashboard?tab=${key}`)
@@ -1218,12 +1238,12 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         </h1>
       </div>
       <nav className="sidebar-nav">
-        {SIDEBAR_TABS.map(({ key, label, icon: Icon, secondaryStart }) => (
+        {SIDEBAR_TABS.map(({ key, label, icon: Icon, secondaryStart, target }) => (
           <button
             key={key}
             type="button"
-            className={`dashboard-sidebar-btn ${secondaryStart ? 'dashboard-sidebar-btn--secondary-start' : ''} ${activeTab === key ? 'active' : ''}`}
-            onClick={() => runUiTransition(() => handleSelectTab(key))}
+            className={`dashboard-sidebar-btn ${secondaryStart ? 'dashboard-sidebar-btn--secondary-start' : ''} ${activeNavKey === key ? 'active' : ''}`}
+            onClick={() => runUiTransition(() => handleSelectTab(target))}
           >
             <span className="dashboard-sidebar-btn-indicator" />
             {Icon && <Icon size={18} className="dashboard-sidebar-btn-icon" />}
@@ -1301,12 +1321,12 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         id="dashboard-mobile-menu"
         className={`dashboard-mobile-menu ${mobileNavOpen ? 'is-open' : ''}`}
       >
-        {SIDEBAR_TABS.map(({ key, mobileLabel, label, secondaryStart }) => (
+        {SIDEBAR_TABS.map(({ key, mobileLabel, label, secondaryStart, target }) => (
           <button
             key={key}
             type="button"
-            className={`dashboard-mobile-menu-item ${secondaryStart ? 'dashboard-mobile-menu-item--secondary-start' : ''} ${activeTab === key ? 'active' : ''}`}
-            onClick={() => runUiTransition(() => handleSelectTab(key))}
+            className={`dashboard-mobile-menu-item ${secondaryStart ? 'dashboard-mobile-menu-item--secondary-start' : ''} ${activeNavKey === key ? 'active' : ''}`}
+            onClick={() => runUiTransition(() => handleSelectTab(target))}
           >
             {mobileLabel || label}
           </button>
@@ -1368,6 +1388,25 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
     return (
       <div key={`view-${activeTab}`} className="dashboard-view-animate">
+        {SUB_TABS[activeNavKey] && (
+          <div className="dashboard-subtabs" role="tablist" aria-label={activeNavKey === 'brand' ? 'Brand și site' : 'Cont'}>
+            {SUB_TABS[activeNavKey].map(({ tab, section, label }) => {
+              const isActive = tab === activeTab && (!section || section === settingsSection)
+              return (
+                <button
+                  key={`${tab}-${section || ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`dashboard-subtab ${isActive ? 'is-active' : ''}`}
+                  onClick={() => runUiTransition(() => handleSelectTab(tab, section))}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        )}
         {activeTab === 'galerii' && (
           <div className="dashboard-stats-line">
             <span className="dashboard-stats-line-text">{dashboardStatsLine.text}</span>
@@ -1395,6 +1434,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             onDeletePermanently={handleDeletePermanently}
             onRestore={handleRestoreGalerie}
             onPreview={handlePreview}
+            onSelectTrash={() => runUiTransition(() => handleSelectTab('trash'))}
+            onSelectGalleries={() => runUiTransition(() => handleSelectTab('galerii'))}
           />
         )}
 
@@ -1556,6 +1597,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               userPlan={userPlan}
               storageLimit={storageLimit}
               checkAccess={checkAccess}
+              section={settingsSection}
             />
           </div>
         )}

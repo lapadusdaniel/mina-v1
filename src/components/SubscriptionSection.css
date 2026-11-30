@@ -934,3 +934,13 @@
   color: #2f2c31;
   text-underline-offset: 2px;
 }
+
+/* The current plan's button is a quiet label, not a dead grey button. */
+.sub-plan-card.is-current-plan .sub-plan-btn:disabled {
+  background: transparent;
+  border: 1px solid #ddd7cd;
+  color: #6f6a63;
+  box-shadow: none;
+  cursor: default;
+  opacity: 1;
+}

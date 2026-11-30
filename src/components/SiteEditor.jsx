@@ -685,7 +685,7 @@ export default function SiteEditor({ user, userPlan = 'Free', planLoading = fals
             </a>
           ) : (
             <span style={{ fontSize: '12px', color: '#c0c0c8' }}>
-              Setează un nume de brand în Setări
+              Setează numele de brand în Brand și site → Profil public
             </span>
           )}
         </div>

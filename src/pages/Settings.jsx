@@ -12,10 +12,15 @@ const SETTINGS_TABS = [
   { id: 'security', label: 'Securitate' },
 ]
 
-export default function Settings({ user, userPlan, storageLimit, checkAccess }) {
+// `section` lets the dashboard's "Cont" area pick the panel from its own sub-tabs;
+// without it the page keeps its own tab bar (old /settings behaviour).
+export default function Settings({ user, userPlan, storageLimit, checkAccess, section }) {
   const navigate = useNavigate()
   const [deletingAccount, setDeletingAccount] = useState(false)
-  const [activeTab, setActiveTab] = useState('account')
+  const [ownTab, setOwnTab] = useState('account')
+  const isControlled = SETTINGS_TABS.some((tab) => tab.id === section)
+  const activeTab = isControlled ? section : ownTab
+  const setActiveTab = setOwnTab
 
   const handleDeleteAccount = async () => {
     const confirmed = window.confirm('Ești sigur? Toate galeriile și pozele tale vor fi șterse permanent. Această acțiune nu poate fi anulată.')
@@ -42,12 +47,15 @@ export default function Settings({ user, userPlan, storageLimit, checkAccess }) 
   }
 
   return (
-    <div className="settings-page">
+    <div className={`settings-page ${isControlled ? 'settings-page--embedded' : ''}`}>
+      {!isControlled && (
       <div className="settings-header">
         <h2>Setări</h2>
         <p>Gestionează contul, facturarea și setările sensibile într-un singur loc.</p>
       </div>
+      )}
 
+      {!isControlled && (
       <div className="settings-tabs" role="tablist" aria-label="Tab-uri setări">
         {SETTINGS_TABS.map((tab) => (
           <button
@@ -62,11 +70,12 @@ export default function Settings({ user, userPlan, storageLimit, checkAccess }) 
           </button>
         ))}
       </div>
+      )}
 
       {activeTab === 'account' && (
         <section className="settings-tab-panel" aria-label="Cont">
           <div className="settings-panel-head">
-            <h3 className="settings-panel-title">Cont</h3>
+            <h3 className="settings-panel-title">Detalii cont</h3>
             <p className="settings-subtitle">Planul activ, limitele și administrarea abonamentului tău.</p>
           </div>
           <div className="settings-account-subscription">

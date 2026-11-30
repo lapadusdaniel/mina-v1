@@ -415,7 +415,9 @@ export default function AdminGalleryTable({
   onRestore,
   onPreview,
   onGalleryArchived,
-  onGalleryUnarchived
+  onGalleryUnarchived,
+  onSelectTrash,
+  onSelectGalleries,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('Toate categoriile')
@@ -606,7 +608,13 @@ export default function AdminGalleryTable({
   const trashGalerii = galerii.filter((g) => g?.status === 'trash')
 
   const isArchivedView = activeTab === 'galerii' && statusFilter === 'archived'
-  const showStatusToggle = activeTab === 'galerii'
+  // Active, Archived and Trash are one set of filters under "Galerii".
+  const showStatusToggle = activeTab === 'galerii' || activeTab === 'trash'
+  const archivedCount = galerii.filter((g) => g?.status === 'archived').length
+  const selectStatus = (status) => {
+    setStatusFilter(status)
+    if (activeTab === 'trash' && onSelectGalleries) onSelectGalleries()
+  }
   const showAddButton = activeTab === 'galerii' && statusFilter === 'active'
 
   return (
@@ -617,18 +625,27 @@ export default function AdminGalleryTable({
             <div className="gallery-status-toggle">
               <button
                 type="button"
-                className={`gallery-status-btn ${statusFilter === 'active' ? 'active' : ''}`}
-                onClick={() => setStatusFilter('active')}
+                className={`gallery-status-btn ${activeTab !== 'trash' && statusFilter === 'active' ? 'active' : ''}`}
+                onClick={() => selectStatus('active')}
               >
                 Active
               </button>
               <button
                 type="button"
-                className={`gallery-status-btn ${statusFilter === 'archived' ? 'active' : ''}`}
-                onClick={() => setStatusFilter('archived')}
+                className={`gallery-status-btn ${activeTab !== 'trash' && statusFilter === 'archived' ? 'active' : ''}`}
+                onClick={() => selectStatus('archived')}
               >
-                Arhivate
+                Arhivate{archivedCount > 0 ? ` (${archivedCount})` : ''}
               </button>
+              {onSelectTrash && (
+                <button
+                  type="button"
+                  className={`gallery-status-btn ${activeTab === 'trash' ? 'active' : ''}`}
+                  onClick={() => onSelectTrash()}
+                >
+                  Coș{trashGalerii.length > 0 ? ` (${trashGalerii.length})` : ''}
+                </button>
+              )}
             </div>
           )}
           <div className="dashboard-search-wrap">
@@ -701,7 +718,18 @@ export default function AdminGalleryTable({
             activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' ? (
               <div className="gallery-empty-state">
                 <ImagePlus size={48} className="gallery-empty-icon" />
-                <p className="gallery-empty-text">Începe prin a crea prima ta galerie</p>
+                <p className="gallery-empty-text">
+                  {archivedCount > 0 ? 'Nicio galerie activă acum' : 'Începe prin a crea prima ta galerie'}
+                </p>
+                {archivedCount > 0 && (
+                  <button
+                    type="button"
+                    className="gallery-empty-link"
+                    onClick={() => selectStatus('archived')}
+                  >
+                    Ai {archivedCount === 1 ? 'o galerie arhivată' : `${archivedCount} galerii arhivate`} — vezi-le
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn-primary gallery-empty-btn"
