@@ -12,7 +12,7 @@
     text-align: center;
     box-sizing: border-box;
     animation: subFadeIn 0.5s ease-out;
-    background: linear-gradient(180deg, #fbf8f3 0%, #fcfbf9 45%);
+    background: transparent;
     border-radius: 28px;
     overflow: hidden;
   }
@@ -23,7 +23,7 @@
     inset: 0 0 auto;
     height: 260px;
     background:
-      radial-gradient(circle at 50% 0%, rgba(194, 166, 122, 0.14), transparent 55%);
+      none;
     pointer-events: none;
     z-index: 0;
   }
