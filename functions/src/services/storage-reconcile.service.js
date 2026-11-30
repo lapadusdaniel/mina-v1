@@ -11,7 +11,7 @@ function galleryIdFromKey(fileName) {
 }
 
 function emptyGalleryStats() {
-  return { liveBytes: 0, liveObjects: 0, staleBytes: 0, staleVersions: 0 }
+  return { liveBytes: 0, liveObjects: 0, livePhotos: 0, staleBytes: 0, staleVersions: 0 }
 }
 
 /**
@@ -44,6 +44,8 @@ function createVersionAccumulator() {
     if (isNewestOfName && action === 'upload') {
       stats.liveBytes += bytes
       stats.liveObjects += 1
+      // Each photo has one original plus medium/thumbnail copies; count originals.
+      if (fileName.includes('/originals/')) stats.livePhotos += 1
       return
     }
 

@@ -4202,6 +4202,13 @@ exports.reconcileStorageUsage = onSchedule(
       trashPurged: purged,
       galleriesScanned: galleries.length,
       lifecycle,
+      // Real photos and bytes in storage per gallery, for the admin Galleries tab.
+      galleryStorage: Object.fromEntries(
+        liveGalleries.slice(0, 2000).map((gallery) => {
+          const stats = accumulator.galleries.get(gallery.id)
+          return [gallery.id, { photos: stats?.livePhotos || 0, bytes: stats?.liveBytes || 0 }]
+        })
+      ),
     }
     await db.collection('adminStorageReports').doc('latest').set(report)
     logger.info('reconcileStorageUsage done', {

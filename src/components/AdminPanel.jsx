@@ -69,9 +69,28 @@ const formatDate = (val) => {
   return d.toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+// Internal plan names → names sold today. Plus/Pro only exist on old subscriptions.
+function displayPlanName(plan) {
+  const raw = String(plan || '').trim().toLowerCase()
+  if (['studio', 'unlimited', 'nelimitat'].includes(raw)) return 'Nelimitat'
+  if (['esential', 'esențial', 'starter', 'start'].includes(raw)) return 'Start'
+  if (raw === 'plus') return 'Plus (vechi)'
+  if (raw === 'pro') return 'Pro (vechi)'
+  return 'Free'
+}
+
+function expiryTone(val) {
+  const d = val?.toDate?.() || (val ? new Date(val) : null)
+  if (!(d instanceof Date) || isNaN(d)) return '#857f77'
+  const days = (d.getTime() - Date.now()) / 86400000
+  if (days < 0) return '#c0392b'
+  if (days <= 7) return '#a8895a'
+  return '#857f77'
+}
+
 function PlanBadge({ plan }) {
   const normalizedPlan = (plan === 'Unlimited' || plan === 'Studio') ? 'Studio'
-    : (plan === 'Starter' || plan === 'Esențial') ? 'Esențial'
+    : (plan === 'Starter' || plan === 'Esențial' || plan === 'Esential') ? 'Esențial'
     : plan || 'Free'
   const cls = normalizedPlan === 'Studio'
     ? 'ap-badge-plan--studio'
@@ -82,7 +101,7 @@ function PlanBadge({ plan }) {
         : normalizedPlan === 'Esențial'
           ? 'ap-badge-plan--starter'
           : 'ap-badge-plan--free'
-  return <span className={`ap-badge-plan ${cls}`}>{normalizedPlan}</span>
+  return <span className={`ap-badge-plan ${cls}`}>{displayPlanName(normalizedPlan)}</span>
 }
 
 function StatusBadge({ status }) {
@@ -286,7 +305,7 @@ function OverviewSection({ stats, users = [] }) {
 }
 
 // ── Secțiunea Utilizatori ─────────────────────
-function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleAdmin, onDelete, currentAdminUid }) {
+function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleAdmin, onDelete, currentAdminUid, photosByUid = {} }) {
   const [search, setSearch] = useState('')
   const [filterPlan, setFilterPlan] = useState('all')
   const [selectedUser, setSelectedUser] = useState(null)
@@ -359,6 +378,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                   <th>Rol</th>
                   <th>Plan</th>
                   <th>Galerii</th>
+                  <th>Poze</th>
                   <th>Status</th>
                   <th>Înregistrat</th>
                   <th></th>
@@ -380,7 +400,9 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                             return (
                               <div style={{ marginTop: 6 }}>
                                 <div style={{ fontSize: '11.5px', color: '#6f6a63', fontWeight: 400, marginBottom: 4 }}>
-                                  {`${formatGb(usedGb)} GB / ${limitGb} GB (${usagePct}%)`}
+                                  {displayPlanName(u.plan) === 'Nelimitat'
+                                    ? `${formatGb(usedGb)} GB · nelimitat`
+                                    : `${formatGb(usedGb)} GB / ${limitGb} GB (${usagePct}%)`}
                                 </div>
                                 <div style={{ height: 4, width: 180, maxWidth: '100%', background: '#ececf0', borderRadius: 999, overflow: 'hidden' }}>
                                   <div
@@ -405,6 +427,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                     </td>
                     <td><PlanBadge plan={u.plan} /></td>
                     <td style={{ fontSize: '13.5px', color: '#4a4641' }}>{u.galeriiCount ?? '—'}</td>
+                    <td style={{ fontSize: '13.5px', color: '#4a4641' }}>{photosByUid[u.uid] ?? 0}</td>
                     <td><StatusBadge status={u.status || 'active'} /></td>
                     <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(u.createdAt)}</td>
                     <td>
@@ -456,7 +479,10 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
 }
 
 // ── Secțiunea Galerii ─────────────────────────
-function GaleriiSection({ galerii, loading }) {
+function GaleriiSection({ galerii, loading, users = [], storageReport = null }) {
+  const usersByUid = Object.fromEntries(users.map((u) => [u.uid, u]))
+  const storageByGallery = storageReport?.galleryStorage || null
+  const checkedAt = formatDate(storageReport?.generatedAt)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('active')
 
@@ -470,7 +496,10 @@ function GaleriiSection({ galerii, loading }) {
     <div>
       <div className="ap-page-header">
         <h1 className="ap-page-title">Galerii</h1>
-        <p className="ap-page-sub">{galerii.length} galerii pe platformă</p>
+        <p className="ap-page-sub">
+          {galerii.length} galerii pe platformă
+          {storageByGallery ? ` · poze în stocare verificate la ${checkedAt}` : ' · pozele din stocare apar după prima verificare de noapte'}
+        </p>
       </div>
 
       <div className="ap-card">
@@ -484,6 +513,7 @@ function GaleriiSection({ galerii, loading }) {
             <select className="ap-filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
               <option value="all">Toate</option>
               <option value="active">Active</option>
+              <option value="archived">Arhivate</option>
               <option value="trash">Coș de gunoi</option>
             </select>
           </div>
@@ -501,6 +531,7 @@ function GaleriiSection({ galerii, loading }) {
                   <th>Galerie</th>
                   <th>Fotograf</th>
                   <th>Poze</th>
+                  <th>În stocare</th>
                   <th>Status</th>
                   <th>Creată</th>
                   <th>Expiră</th>
@@ -514,15 +545,30 @@ function GaleriiSection({ galerii, loading }) {
                       <div style={{ fontWeight: 500, fontSize: '13.5px', color: '#2b2a28', marginBottom: 2 }}>{g.nume || '—'}</div>
                       {g.slug && <div style={{ fontSize: '11.5px', fontWeight: 300, color: '#a8a299' }}>{g.slug}</div>}
                     </td>
-                    <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{g.userId?.slice(0, 8)}...</td>
+                    <td style={{ fontSize: '12.5px', color: '#4a4641', fontWeight: 400 }}>
+                      {usersByUid[g.userId]?.brandName || usersByUid[g.userId]?.name || '—'}
+                      <div style={{ fontSize: '11.5px', color: '#a8a299', fontWeight: 300 }}>{usersByUid[g.userId]?.email || `${String(g.userId || '').slice(0, 8)}…`}</div>
+                    </td>
                     <td style={{ fontSize: '13.5px', color: '#4a4641' }}>{g.poze ?? '—'}</td>
+                    <td style={{ fontSize: '12.5px' }}>
+                      {(() => {
+                        const real = storageByGallery?.[g.id]
+                        if (!real) return <span style={{ color: '#a8a299' }}>—</span>
+                        const missing = Number(g.poze || 0) > 0 && real.photos === 0
+                        return (
+                          <span style={{ color: missing ? '#c0392b' : '#4a4641', fontWeight: missing ? 500 : 400 }}>
+                            {missing ? 'Fișierele lipsesc' : `${real.photos} poze · ${(real.bytes / (1024 ** 3)).toFixed(2)} GB`}
+                          </span>
+                        )
+                      })()}
+                    </td>
                     <td>
-                      <span className={`ap-badge-status ${g.status === 'trash' ? 'ap-badge-status--suspended' : 'ap-badge-status--active'}`}>
-                        {g.status === 'trash' ? 'Coș' : 'Activă'}
+                      <span className={`ap-badge-status ${g.status === 'trash' ? 'ap-badge-status--suspended' : g.status === 'archived' ? 'ap-badge-status--inactive' : 'ap-badge-status--active'}`}>
+                        {g.status === 'trash' ? 'Coș' : g.status === 'archived' ? 'Arhivată' : 'Activă'}
                       </span>
                     </td>
                     <td style={{ fontSize: '12.5px', color: '#857f77', fontWeight: 300 }}>{formatDate(g.createdAt)}</td>
-                    <td style={{ fontSize: '12.5px', color: g.dataExpirare ? '#c0392b' : '#857f77', fontWeight: 300 }}>{g.dataExpirare || '—'}</td>
+                    <td style={{ fontSize: '12.5px', color: expiryTone(g.dataExpirareTs || g.dataExpirare), fontWeight: 300 }}>{formatDate(g.dataExpirareTs || g.dataExpirare)}</td>
                     <td>
                       <div className="ap-row-actions">
                         {g.id && (
@@ -544,7 +590,8 @@ function GaleriiSection({ galerii, loading }) {
 }
 
 // ── Secțiunea Abonamente ──────────────────────
-function AbonamenteSection({ subscriptions, loading }) {
+function AbonamenteSection({ subscriptions, loading, users = [] }) {
+  const usersByUid = Object.fromEntries(users.map((u) => [u.uid, u]))
   const [filterStatus, setFilterStatus] = useState('all')
 
   const filtered = subscriptions.filter(s =>
@@ -604,7 +651,7 @@ function AbonamenteSection({ subscriptions, loading }) {
               <tbody>
                 {filtered.map((s, i) => (
                   <tr key={i}>
-                    <td style={{ fontSize: '12.5px', fontWeight: 300, color: '#857f77' }}>{s.uid?.slice(0, 12)}...</td>
+                    <td style={{ fontSize: '12.5px', fontWeight: 300, color: '#4a4641' }}>{usersByUid[s.uid]?.email || `${String(s.uid || '').slice(0, 12)}…`}</td>
                     <td><PlanBadge plan={s.plan} /></td>
                     <td>
                       <span className={`ap-badge-status ${s.status === 'active' || s.status === 'trialing' ? 'ap-badge-status--active' : s.status === 'canceled' ? 'ap-badge-status--suspended' : 'ap-badge-status--inactive'}`}>
@@ -629,7 +676,7 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
   const activeStatuses = new Set(['active', 'trialing'])
   const activeSubscriptions = subscriptions.filter((sub) => activeStatuses.has(String(sub.status || '').toLowerCase()))
 
-  const esentialActive = activeSubscriptions.filter((sub) => sub.plan === 'Esențial' || sub.plan === 'Starter').length
+  const esentialActive = activeSubscriptions.filter((sub) => ['Esențial', 'Esential', 'Starter'].includes(sub.plan)).length
   const plusActive    = activeSubscriptions.filter((sub) => sub.plan === 'Plus').length
   const proActive     = activeSubscriptions.filter((sub) => sub.plan === 'Pro').length
   const studioActive  = activeSubscriptions.filter((sub) => sub.plan === 'Studio').length
@@ -645,7 +692,7 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
     .reduce((sum, sub) => sum + monthlyRevenue(sub, fallbackMonthly), 0)
 
   // Fallbacks only apply when Stripe gives no amount: current Start / Nelimitat prices.
-  const esentialMRR = sumPlanMRR(['Esențial', 'Starter'], 19)
+  const esentialMRR = sumPlanMRR(['Esențial', 'Esential', 'Starter'], 19)
   const plusMRR    = sumPlanMRR(['Plus'], 69)
   const proMRR     = sumPlanMRR(['Pro'], 99)
   const studioMRR  = sumPlanMRR(['Studio'], 45)
@@ -673,7 +720,7 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
   const freeTierUsedGb = Math.min(totalStorageGb, freeTierGb)
   const billableGb = Math.max(0, totalStorageGb - freeTierGb)
 
-  const usdToLei = 4.7
+  const usdToLei = 4.4
   const b2CostUsd = billableGb * (6.95 / 1000)
   const b2CostLei = b2CostUsd * usdToLei
   const estimatedGrossMarginLei = totalMRR - b2CostLei
@@ -693,29 +740,26 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
         <p className="ap-page-sub">MRR lunarizat și costul real al stocării Backblaze B2</p>
       </div>
 
-      <div className="ap-stats-grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+      <div className="ap-stats-grid" style={{ gridTemplateColumns: `repeat(${(plusActive + proActive) > 0 ? 4 : 3}, 1fr)` }}>
         <div className="ap-stat-card">
-          <div className="ap-stat-label">MRR Esențial</div>
+          <div className="ap-stat-label">Venit lunar Start</div>
           <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(esentialMRR)} lei`}</div>
-          <div className="ap-stat-trend">{esentialActive} abonamente active · lunarizat din Stripe</div>
+          <div className="ap-stat-trend">{esentialActive} abonamente active</div>
         </div>
         <div className="ap-stat-card">
-          <div className="ap-stat-label">MRR Plus</div>
-          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(plusMRR)} lei`}</div>
-          <div className="ap-stat-trend">{plusActive} abonamente active · lunarizat din Stripe</div>
-        </div>
-        <div className="ap-stat-card">
-          <div className="ap-stat-label">MRR Pro</div>
-          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(proMRR)} lei`}</div>
-          <div className="ap-stat-trend">{proActive} abonamente active · lunarizat din Stripe</div>
-        </div>
-        <div className="ap-stat-card">
-          <div className="ap-stat-label">MRR Studio</div>
+          <div className="ap-stat-label">Venit lunar Nelimitat</div>
           <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(studioMRR)} lei`}</div>
-          <div className="ap-stat-trend">{studioActive} abonamente active · lunarizat din Stripe</div>
+          <div className="ap-stat-trend">{studioActive} abonamente active</div>
         </div>
+        {(plusActive + proActive) > 0 && (
+          <div className="ap-stat-card">
+            <div className="ap-stat-label">Venit lunar planuri vechi</div>
+            <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(plusMRR + proMRR)} lei`}</div>
+            <div className="ap-stat-trend">Plus și Pro · {plusActive + proActive} abonamente active</div>
+          </div>
+        )}
         <div className="ap-stat-card">
-          <div className="ap-stat-label">Total MRR</div>
+          <div className="ap-stat-label">Venit lunar total</div>
           <div className="ap-stat-value ap-stat-value--green">{isLoading ? '...' : `${fmtInt(totalMRR)} lei`}</div>
           <div className="ap-stat-trend">Venit recurent lunar estimat</div>
         </div>
@@ -921,6 +965,7 @@ export default function AdminPanel({ user }) {
 
   const [users, setUsers] = useState([])
   const [galerii, setGalerii] = useState([])
+  const [storageReport, setStorageReport] = useState(null)
   const [subscriptions, setSubscriptions] = useState([])
   const [messages, setMessages] = useState([])
   const [loadingUsers, setLoadingUsers] = useState(true)
@@ -1029,7 +1074,8 @@ export default function AdminPanel({ user }) {
           return {
             uid: d.uid,
             status: d.status,
-            plan: d.plan === 'Unlimited' ? 'Studio' : (PLAN_PRICES[priceId] || d.plan || 'Free'),
+            // Catalog plans (inline prices) carry the plan in metadata.
+            plan: d.plan === 'Unlimited' ? 'Studio' : (PLAN_PRICES[priceId] || d.metadata?.plan || d.plan || 'Free'),
             priceId,
             unitAmount: Number(price?.unit_amount ?? price?.unitAmount ?? price?.unit_amount_decimal),
             interval: String(price?.recurring?.interval || ''),
@@ -1050,6 +1096,12 @@ export default function AdminPanel({ user }) {
     }
     load()
   }, [canAccessAdmin, user?.brandName, user?.email, user?.isAdmin, user?.name, user?.role, user?.uid])
+
+  // ── Load storage report (real photos/bytes per gallery) ──
+  useEffect(() => {
+    if (!canAccessAdmin) return
+    adminService.getStorageReport().then(setStorageReport).catch(() => setStorageReport(null))
+  }, [canAccessAdmin])
 
   // ── Load galerii ──
   useEffect(() => {
@@ -1254,6 +1306,7 @@ export default function AdminPanel({ user }) {
                 </div>
               )}
               <UsersSection
+                photosByUid={galerii.reduce((acc, g) => { if (g.status !== 'trash') acc[g.userId] = (acc[g.userId] || 0) + Number(g.poze || 0); return acc }, {})}
                 users={users}
                 loading={loadingUsers}
                 onChangePlan={handleChangePlan}
@@ -1264,8 +1317,8 @@ export default function AdminPanel({ user }) {
               />
             </>
           )}
-          {activeSection === 'galerii' && <GaleriiSection galerii={galerii} loading={loadingGalerii} />}
-          {activeSection === 'abonamente' && <AbonamenteSection subscriptions={subscriptions} loading={loadingSubscriptions} />}
+          {activeSection === 'galerii' && <GaleriiSection galerii={galerii} loading={loadingGalerii} users={users} storageReport={storageReport} />}
+          {activeSection === 'abonamente' && <AbonamenteSection subscriptions={subscriptions} loading={loadingSubscriptions} users={users} />}
           {activeSection === 'financiar' && (
             <FinanciarSection
               users={users}

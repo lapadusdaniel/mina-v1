@@ -66,3 +66,14 @@ test('isTrashExpired only matches trash older than the retention period', () => 
   assert.equal(isTrashExpired({ status: 'active', deletedAt: '2026-01-01T00:00:00Z' }, now, 30), false)
   assert.equal(isTrashExpired({ status: 'trash', deletedAt: { toMillis: () => now - 31 * 86400000 } }, now, 30), true)
 })
+
+test('counts real photos from live originals only', () => {
+  const acc = createVersionAccumulator()
+  for (const v of [
+    { fileName: 'galerii/g9/medium/a.webp', fileId: 'm1', contentLength: 10 },
+    { fileName: 'galerii/g9/originals/a.jpg', fileId: 'o1', contentLength: 100 },
+    { fileName: 'galerii/g9/originals/b.jpg', fileId: 'o2', contentLength: 100, action: 'hide' },
+    { fileName: 'galerii/g9/originals/c.jpg', fileId: 'o3', contentLength: 100 },
+  ]) acc.add(v)
+  assert.equal(acc.galleries.get('g9').livePhotos, 2)
+})
