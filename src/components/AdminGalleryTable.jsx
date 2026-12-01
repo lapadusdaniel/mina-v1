@@ -22,7 +22,6 @@ import './Dashboard.css'
 const { auth: authService, galleries: galleriesService, media: mediaService } = getAppServices()
 
 const PINNED_STORAGE_KEY = 'mina-pinned-galleries'
-const LEGACY_PINNED_STORAGE_KEY = 'fotolio-pinned-galleries'
 const TRASH_AUTO_DELETE_DAYS = 30
 
 function readPinnedIdsFromStorage() {
@@ -31,15 +30,6 @@ function readPinnedIdsFromStorage() {
     if (rawCurrent) {
       const parsedCurrent = JSON.parse(rawCurrent)
       if (Array.isArray(parsedCurrent)) return parsedCurrent
-    }
-  } catch (_) {
-  }
-
-  try {
-    const rawLegacy = localStorage.getItem(LEGACY_PINNED_STORAGE_KEY)
-    if (rawLegacy) {
-      const parsedLegacy = JSON.parse(rawLegacy)
-      if (Array.isArray(parsedLegacy)) return parsedLegacy
     }
   } catch (_) {
   }
@@ -432,12 +422,6 @@ export default function AdminGalleryTable({
   const [pinnedGaleriiIds, setPinnedGaleriiIds] = useState(() => readPinnedIdsFromStorage())
   const [settingsGalerie, setSettingsGalerie] = useState(null)
   const [openMenuId, setOpenMenuId] = useState(null)
-
-  useEffect(() => {
-    // One-time migration from old key name to the Mina key name.
-    const migrated = readPinnedIdsFromStorage()
-    localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(migrated))
-  }, [])
 
   const handleTogglePin = (galerieId) => {
     setPinnedGaleriiIds((prev) => {
