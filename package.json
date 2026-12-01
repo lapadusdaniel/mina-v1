@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "browser-image-compression": "^2.0.2",
+    "fflate": "^0.8.2",
     "firebase": "^12.17.1",
     "lucide-react": "^0.574.0",
     "react": "^19.2.0",

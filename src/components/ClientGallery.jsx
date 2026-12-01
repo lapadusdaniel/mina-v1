@@ -32,6 +32,11 @@ import {
   formatDownloadBytes,
   processDownloadQueue,
 } from '../modules/galleries/download-queue';
+import {
+  createZipSession,
+  ZIP_PART_LIMIT_DESKTOP,
+  ZIP_PART_LIMIT_MOBILE,
+} from '../modules/galleries/zip-download';
 
 const VALID_THEMES = ['minimal'];
 const BATCH_SIZE = 24;
@@ -1295,7 +1300,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   useEffect(() => {
     const ownedMediumUrls = lightboxOwnedMediumUrlsRef.current;
     return () => {
-      if (downloadQueueRef.current) downloadQueueRef.current.stopRequested = true;
+      if (downloadQueueRef.current) {
+        downloadQueueRef.current.stopRequested = true;
+        // Leaving the gallery: do not save a half-built ZIP afterwards.
+        downloadQueueRef.current.discardZip = true;
+      }
       downloadAbortRef.current?.abort();
       if (lightboxControlsTimerRef.current) window.clearTimeout(lightboxControlsTimerRef.current);
       for (const url of ownedMediumUrls.values()) {
@@ -1686,13 +1695,32 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         downloadItem: async (item) => {
           const controller = new AbortController();
           downloadAbortRef.current = controller;
+          if (queue.zip) {
+            const blob = await mediaService.getPhotoBlob(item.key, 'original', { signal: controller.signal });
+            if (queue.stopRequested) throw new Error('stopped');
+            return queue.zip.addFile(item.key.split('/').pop(), blob);
+          }
           return downloadOriginalImage(item.key, item.key.split('/').pop(), { signal: controller.signal });
         },
         onProgress: (snapshot) => {
           setDownloadManager((prev) => ({ ...prev, ...snapshot, visible: true }));
         },
-        waitBetweenItems: () => new Promise((resolve) => window.setTimeout(resolve, 350)),
+        // Files go into the ZIP in memory, so no pause is needed between them.
+        waitBetweenItems: queue.zip
+          ? () => Promise.resolve()
+          : () => new Promise((resolve) => window.setTimeout(resolve, 350)),
       });
+
+      // Save what was collected: the whole selection, or what was ready when stopped.
+      if (queue.zip && !queue.discardZip) {
+        try {
+          queue.zip.finish();
+        } catch (zipError) {
+          console.error('ZIP finish failed:', zipError);
+          result.status = 'warning';
+          result.failures = [...(result.failures || []), { item: null, message: String(zipError?.message || 'ZIP') }];
+        }
+      }
 
       setDownloadManager((prev) => ({ ...prev, ...result, visible: true }));
       if (result.status === 'complete' && allowReviews && askReviewAfterDownload) {
@@ -1716,6 +1744,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (!accepted) return;
 
     const queue = createDownloadQueue(targets);
+    const onPhone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px)').matches;
+    const partLimitBytes = onPhone ? ZIP_PART_LIMIT_MOBILE : ZIP_PART_LIMIT_DESKTOP;
+    queue.zip = createZipSession({
+      baseName: `${galerie?.nume || 'galerie'}${doarFavorite ? ` - ${selectionTitle}` : ''}`,
+      partLimitBytes,
+      multiPart: queue.totalBytes > partLimitBytes,
+    });
     downloadQueueRef.current = queue;
     await runDownloadSession(queue);
   };
@@ -1745,6 +1780,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       totalCount: previousQueue.totalCount,
       totalBytes: previousQueue.totalBytes,
     });
+    // Retried photos go into a new, numbered archive of the same download.
+    retryQueue.zip = previousQueue.zip;
     downloadQueueRef.current = retryQueue;
     void runDownloadSession(retryQueue);
   }, [runDownloadSession]);
