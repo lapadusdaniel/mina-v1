@@ -1331,6 +1331,16 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             {tt(`dashnav.${key}`) || mobileLabel || label}
           </button>
         ))}
+        {user?.email && (
+          <div className="dashboard-mobile-menu-user" title={user.email}>{user.email}</div>
+        )}
+        <button
+          type="button"
+          className="dashboard-mobile-menu-item dashboard-mobile-menu-item--logout"
+          onClick={() => { setMobileNavOpen(false); handleLogout() }}
+        >
+          {tt('dash.iesire')}
+        </button>
       </div>
     </div>
   )
