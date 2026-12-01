@@ -631,3 +631,9 @@
 
 - `308dc8f` — meniul mobil din dashboard are adresa contului și butonul „Ieșire” (înainte exista doar în bara laterală, ascunsă pe telefon). Hosting publicat.
 - `4b592ff` — galeria clientului descarcă selecția (favorite sau toată galeria) într-o arhivă ZIP prin `src/modules/galleries/zip-download.js` (`fflate`, fără recomprimare). Peste 1,5 GB (512 MB pe telefon) se împarte în arhive numerotate; oprirea salvează ce e gata. 96/96 teste, build OK. Hosting publicat; nu a fost testat pe o galerie reală (nu există galerie demo).
+
+### 2026-12-01 — Ghidul butonului „Ajutor”
+
+- Ghidul asistentului (`MINA_KNOWLEDGE`) include acum descărcarea ZIP, butonul „Ieșire” pe telefon și faptul că Mina e în română și engleză (lei / euro).
+- CLAUDE.md: regula 11 — ghidul se actualizează la orice schimbare vizibilă pentru utilizatori.
+- Publicată doar funcția `askMinaAssistant`; teste 96/96 (4/4 pentru asistent); funcția răspunde live (`UNAUTHENTICATED` fără cont). Răspunsul cu cont nu a fost testat.

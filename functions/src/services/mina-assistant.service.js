@@ -1,7 +1,7 @@
 const MINA_ASSISTANT_MODEL = 'gpt-5.6-terra'
 
 const MINA_KNOWLEDGE = `
-Mina este o platformă pentru fotografi din România, disponibilă la cloudbymina.com.
+Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în română și engleză. Vizitatorii din România și Moldova văd site-ul în română, cu prețuri în lei; ceilalți îl văd în engleză, cu prețuri în euro. Limba se poate schimba din butonul RO/EN.
 
 FUNCȚII PRINCIPALE
 - Fotograful creează galerii, încarcă fotografii și le poate organiza în foldere.
@@ -10,6 +10,8 @@ FUNCȚII PRINCIPALE
 - După finalizare, selecția clientului se blochează. Fotograful o poate redeschide din secțiunea Selecții a galeriei.
 - Pentru Lightroom, fotograful poate copia lista numelor fișierelor din sertarul Selecții.
 - Fotograful poate descărca originalele selectate de client.
+- Clientul poate descărca fotografiile una câte una (din grilă sau din vizualizarea mare) sau toate odată cu butonul Descarcă din galerie. Descărcarea în bloc vine ca arhivă ZIP: toată galeria sau, dacă e activ filtrul de favorite, doar favoritele. Selecțiile foarte mari se împart automat în mai multe arhive ZIP numerotate (partea 1, partea 2...). Descărcarea poate fi oprită și reluată; la oprire, clientul primește arhiva cu ce s-a descărcat până atunci.
+- Fotograful poate opri descărcările din setările galeriei (Permite descărcarea fișierelor originale).
 - Mina include un card de brand al fotografului (logo, nume, culoare, contact), afișat în galerii.
 
 GALERII
@@ -37,6 +39,7 @@ CONT ȘI PLANURI
 - Planurile plătite includ galerii nelimitate, parole și selecții.
 - Planul, facturarea, datele contului și securitatea sunt în Cont (sub-tab-urile Plan, Facturare, Detalii cont, Securitate).
 - Logo-ul, numele de brand, culoarea și datele de contact se setează în Brand.
+- Deconectarea: pe calculator, din meniul de sub numele contului (jos în bara laterală) → Ieșire; pe telefon, din meniul ☰ din dreapta sus → Ieșire (ultima opțiune, sub adresa de email).
 
 SIGURANȚĂ ȘI LIMITĂRI
 - Nu cere și nu accepta parole, chei API, date de card sau alte secrete.

@@ -31,6 +31,7 @@
 8. **`main` = ce rulează live.** Orice schimbare de cod intră în `main` (prin PR) doar odată cu publicarea ei
 9. **Fiecare deploy cere „publică/deploy” explicit de la Daniel** în chat
 10. **Notează în `WORKLOG.md`** ce s-a publicat (commit + verificare)
+11. **Ține la zi ghidul butonului „Ajutor”.** Când se schimbă ceva vizibil pentru fotografi sau clienți (meniuri, prețuri, funcții noi, pași), actualizează `MINA_KNOWLEDGE` din `functions/src/services/mina-assistant.service.js` și publică funcția: `npx firebase-tools deploy --only functions:askMinaAssistant --project mina-v1-aea51`. Asistentul (OpenAI) știe doar ce scrie în ghid; nu vede codul.
 
 ---
 
