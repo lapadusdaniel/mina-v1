@@ -1,6 +1,6 @@
 # CLAUDE.md — Mina v1
 
-> Ultima actualizare: 28 Februarie 2026
+> Ultima actualizare: 1 decembrie 2026
 > Proiect activ: `/Users/daniellapadus/Desktop/mina-v1`
 > Legacy/backup istoric (neatins): `fotolio`
 
@@ -9,74 +9,84 @@
 ## ⛔ REGULI CRITICE — NU ÎNCĂLCA NICIODATĂ
 
 ### Fișiere protejate — nu modifica fără aprobare explicită:
-- `src/components/ClientGallery.jsx` — FUNCȚIONAL, TESTAT
+- `src/components/ClientGallery.jsx` — galeria clientului, FUNCȚIONAL, TESTAT
 - `src/hooks/useUserSubscription.js` — FUNCȚIONAL, TESTAT
 - `src/firebase.js` — FUNCȚIONAL, TESTAT
 - `src/r2.js` — FUNCȚIONAL, TESTAT
-- `src/components/LandingPage.jsx` + `.css` — FUNCȚIONAL, TESTAT
-- `src/components/PhotographerSite.jsx` + `.css` — FUNCȚIONAL, TESTAT
+- `src/components/LandingPage.jsx` + `.css` (+ `LandingPageLight.css`) — FUNCȚIONAL, TESTAT
+- `src/components/PhotographerSite.jsx` + `.css` — FUNCȚIONAL, ascuns la lansare
 - `src/components/Register.jsx` — FUNCȚIONAL, TESTAT
-- `src/components/SiteEditor.jsx` — FUNCȚIONAL, TESTAT
+- `src/components/SiteEditor.jsx` — FUNCȚIONAL, ascuns la lansare
 - `src/App.jsx` — NU atinge routing-ul sau rutele existente
 - `src/main.jsx` — NU atinge
 
 ### Reguli de workflow:
-1. **Creează branch nou** înainte de orice modificare: `git checkout -b feature/nume-feature`
+1. **Creează branch nou din `origin/main`** înainte de orice modificare: `git checkout -b feature/nume-feature origin/main`
 2. **Creează fișiere NOI** ori de câte ori e posibil, în loc să editezi existente
 3. **Nu șterge și nu redenumi** funcții, componente, props sau variabile de state existente
 4. **Nu schimba** import path-uri în fișiere pe care nu le-ai creat tu
-5. **Rulează `npm run build`** după fiecare modificare pentru a verifica că nimic nu e stricat
-6. **Dacă build-ul pică**, repară eroarea înainte de orice altă modificare
+5. **Rulează `npm run build` și `npm test`** după fiecare modificare
+6. **Dacă build-ul sau testele pică**, repară înainte de orice altă modificare
 7. **Întreabă userul** înainte să modifici orice fișier care nu e specificat explicit în task
+8. **`main` = ce rulează live.** Orice schimbare de cod intră în `main` (prin PR) doar odată cu publicarea ei
+9. **Fiecare deploy cere „publică/deploy” explicit de la Daniel** în chat
+10. **Notează în `WORKLOG.md`** ce s-a publicat (commit + verificare)
 
 ---
 
 ## 🧠 CE ESTE MINA
 
-Mina este o platformă SaaS dedicată fotografilor de eveniment din România. Combină un sistem de management al galeriilor cu livrare digitală profesională către clienți.
+Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentru clienți, livrare profesională a fotografiilor și abonamente.
 
-**Problema rezolvată:** Fotografii livrau poze prin WeTransfer sau Google Drive — fără branding, fără control, fără estetică. Mina oferă galerii personalizate, control complet și monetizare prin abonamente.
+**Problema rezolvată:** Fotografii livrau poze prin WeTransfer sau Google Drive — fără branding, fără control, fără estetică. Mina oferă galerii elegante, cu parolă, selecții de favorite și descărcare.
 
-**Target:** Fotografi de eveniment din România, 500–2000 lei/eveniment, activi intensiv aprilie–octombrie. Expansiune europeană planificată post-lansare RO.
+**Target:** fotografi de eveniment din România, apoi global. Din 1 decembrie 2026 Mina e disponibilă și în engleză, cu prețuri în EUR. Ținta: 1000 de abonați plătitori.
 
-**Domeniu:** `cloudbymina.com` — cumpărat,conectat
+**Firma:** LAPADUS S.R.L. (CUI 41893743), datele apar în Termeni, Confidențialitate și footer.
 
-**Live:** `https://mina-v1-aea51.web.app`
+**Live:** `https://cloudbymina.com` (și `https://mina-v1-aea51.web.app`)
 
 ---
 
 ## 🛠 STACK TEHNIC
 
 ### Frontend
-- React `^19.2.0` + Vite `^7.3.1`
-- React Router DOM `^7.13.0`
-- Firebase Web SDK `^12.9.0`
-- `lucide-react ^0.574.0`
-- `react-masonry-css ^1.0.16`
-- `yet-another-react-lightbox ^3.29.1`
-- `browser-image-compression ^2.0.2`
+- React `^19.2` + Vite `^7.3`
+- React Router DOM `^7.18`
+- Firebase Web SDK `^12.17` (Auth, Firestore, Functions, Analytics)
+- `lucide-react`, `react-masonry-css`, `yet-another-react-lightbox`
+- `browser-image-compression` (medium 2048px / q0.90, thumbnail 800px / q0.92 — aceleași setări în Dashboard, GallerySettingsModal și AdminGalleryForm)
+- `fflate` — arhive ZIP la descărcare în galeria clientului
 
 ### Backend / Serverless
-- Firebase Functions v2 (Node 22)
-- `firebase-admin ^12.7.0`
-- `firebase-functions ^6.6.0`
-- `stripe ^18.5.0`
+- Firebase Functions (Node 22), `firebase-admin ^13`, `firebase-functions ^7`
+- `stripe ^18.5` (API version fixată `2024-06-20`)
+- `resend` — emailuri tranzacționale
+- `@aws-sdk/client-s3` — acces direct la Backblaze B2 (ștergere, reconciliere)
 
 ### Storage / Media
-- Cloudflare Worker + Backblaze B2 (`r2-worker.js`, `wrangler.toml`)
+- Cloudflare Worker (`worker/r2-worker.js`, `wrangler.toml`) + Backblaze B2
+- Worker live: `mina-v1-r2-worker.lapadusdaniel.workers.dev`
 - Firestore pentru date business
 
 ### Billing
-- Stripe + Firebase Extension `invertase/firestore-stripe-payments@0.3.12`
-- SmartBill API — emitere factură + download PDF
+- Stripe Checkout (prețuri trimise inline, catalog în `src/modules/billing/pricing.config.js` și `functions/src/services/plan-catalog.service.js`, ținute sincron de un test)
+- SmartBill — factură emisă la plată (RON în română, EUR în engleză)
+
+### Analiză și marketing
+- Google Analytics 4: proprietatea `mina-v1-aea51` (`G-08G8W36T7M`), pornește doar după consimțământ (banner cookies)
+- Google Search Console: `https://cloudbymina.com/` confirmat prin `public/google2f23b49a9a18126a.html` (NU șterge fișierul); `sitemap.xml` trimis
+- Google Ads: cont separat „Mina” (962-027-3984), legat de GA4; campania pregătită în `docs/google-ads-mina/`. Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
-- ESLint 9, Playwright, teste node native (`node --test`)
-- Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `smoke`, `preflight`
+- ESLint 9, teste node native (`npm test`, 96 teste la 1 dec 2026)
+- Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `qa:guards`, `qa:contact`, `smoke`, `preflight`, `check:env`
 
-### Deploy
-- Firebase Hosting (auto-deploy din GitHub)
-- Worker live: `mina-v1-r2-worker.lapadusdaniel.workers.dev`
+### Deploy (manual, NU există deploy automat din GitHub)
+- Hosting: `npm run build` apoi `npx firebase-tools deploy --only hosting --project mina-v1-aea51`
+- Functions / rules: `--only functions` / `--only firestore:rules`
+- Worker: `npm run deploy:worker`
+- După deploy: verifică live, apoi unește PR-ul în `main`
 
 ---
 
@@ -84,32 +94,27 @@ Mina este o platformă SaaS dedicată fotografilor de eveniment din România. Co
 
 ```
 mina-v1/
-├── src/                         # Aplicația React principală
-│   ├── core/bootstrap/          # Inițializare runtime + service container
+├── src/                         # Aplicația React (ce rulează live)
+│   ├── core/bootstrap/          # Inițializare runtime + service container + validare env
+│   ├── i18n/                    # Română/engleză: dictionaries/ro.js, en.js, locale.js
 │   ├── modules/                 # Logică pe domenii
-│   │   ├── auth/
-│   │   ├── galleries/
-│   │   ├── media/
-│   │   ├── billing/
-│   │   ├── sites/
-│   │   └── admin/
-│   ├── components/              # UI principal
-│   │   ├── Dashboard.jsx        # Dashboard fotograf (componenta principală)
-│   │   ├── ClientGallery.jsx    # ⛔ View client — NU ATINGE
-│   │   ├── PhotographerSite.jsx # Site public fotograf
-│   │   ├── Subscription.jsx     # UI abonament + facturi
-│   │   ├── Admin.jsx            # Panel admin
-│   │   └── Settings.jsx         # Setări branding + temă
-│   ├── hooks/
-│   │   └── useTheme.js          # Persistare + aplicare temă
-│   ├── styles/
-│   │   └── themes.css           # Sistem variabile CSS pe teme
+│   │   ├── auth/ galleries/ media/ billing/ sites/ admin/
+│   │   └── galleries/zip-download.js, download-queue.js
+│   ├── components/
+│   │   ├── Dashboard.jsx        # Dashboard fotograf: Galerii / Brand / Cont
+│   │   ├── ClientGallery.jsx    # ⛔ Galeria clientului
+│   │   ├── LandingPage.jsx      # ⛔ Landing (temă light)
+│   │   ├── SubscriptionSection.jsx, AdminGalleryTable.jsx, GalleryDetailView.jsx …
+│   │   └── AnalyticsConsent.jsx # Banner cookies + GA4
+│   ├── pages/                   # Termeni, Confidențialitate, Refund (+ legal-en.jsx)
+│   ├── services/analytics.js
 │   └── r2.js                    # Client frontend → Worker
-├── functions/                   # Webhook Stripe + SmartBill service
-├── worker/                      # Gateway media securizat pentru R2
-├── apps/                        # [INCERT] scaffold pentru extindere
-├── packages/                    # [INCERT] scaffold pentru extindere
-├── infra/                       # [INCERT] scaffold pentru extindere
+├── functions/                   # Firebase Functions (index.js + src/services/)
+├── worker/                      # Gateway media securizat
+├── tests/                       # *.test.mjs (node --test)
+├── public/                      # robots.txt, sitemap.xml, og-image.jpg, verificare Google
+├── docs/                        # WORKLOG.md, google-ads-mina/, rapoarte
+├── apps/ packages/ infra/       # [INCERT] scaffold din feb 2026, nefolosit de app-ul live
 ├── firestore.rules
 └── firebase.json
 ```
@@ -118,79 +123,62 @@ mina-v1/
 
 ## 🎨 DESIGN LANGUAGE
 
-- **Stil:** Apple-inspired, clean, minimal
-- **Font body:** `DM Sans`
-- **Font heading:** `DM Serif Display`
+- **Stil:** temă light, caldă, minimală („lumina de dimineață”)
+- **Fonturi:** `Cormorant Garamond` (titluri, logo MINA) + `Jost` (text, butoane)
 - **Culori:**
-  - Dark: `#1d1d1f`
-  - Muted: `#86868b`
-  - Accent gold: `#bf9b30`
-- **Border radius:** 10–16px pentru carduri
-- **Teme disponibile:** Luxos, Minimal, Îndrăzneț, Cald
-- **Sistem teme:** `data-theme` pe `<html>` cu CSS custom properties, persistat în `profiles/{uid}`
+  - Fundal alb cald: `#fcfbf9` (secundar `#f7f5f1`)
+  - Text / închis: `#2b2a28`
+  - Muted: `#7d776f`
+  - Accent auriu: `#a8895a`
+- **Butoane:** outline, colțuri mici
+- **Teme:** o singură temă activă, `minimal` (`data-theme` pe `<html>`, `src/hooks/useTheme.js`, `src/styles/themes.css`). Temele vechi Luxos/Îndrăzneț/Cald nu mai sunt folosite.
 
 ---
 
-## ✅ CE E FUNCȚIONAL COMPLET
+## 🌍 LIMBĂ ȘI MONEDĂ
 
-**Autentificare:**
-- Register / login / logout email-parolă
-- Bootstrap automat `users/{uid}` + `setariFotografi/{uid}` la înregistrare
-- Route guard pe dashboard/settings
+- Vizitatori din România / Moldova sau cu browser în română → **română + RON**; restul → **engleză + EUR**
+- Detectare pe fiecare pagină (`src/i18n/locale.js`, țara vine din Worker `GET /geo`), alegerea RO/EN e ținută minte
+- Emailurile pleacă în limba contului (`users/{uid}.language`)
+- Rămân doar în română, intenționat: panoul admin, checklist-ul de lansare, editorul de site ascuns
+- Textele noi se adaugă în ambele dicționare (`tt('cheie')`)
 
-**Galerii:**
-- CRUD complet — creare, editare, soft-delete, recovery
-- Expirare galerie
-- Galerii cu parolă
-- Selecții client + agregate selecții
-- Recenzii
+---
 
-**Media:**
-- Upload cu progress bar
-- Derivative paths: `originals/`, `medium/`, `thumbnails/`
-- Delete individual și bulk
-- Share token per galerie
-- Thumbnails pentru grid, medium pentru lightbox, original pentru descărcare
+## 💰 PLANURI (din decembrie 2026)
 
-**Worker securizat:**
-- Verificare token Firebase la write
-- Ownership check pe gallery/branding
-- Cotă storage enforced backend (`403 Quota Exceeded`)
-- Rate limiting (`READ: 600 req/60s`, `WRITE: 180 req/60s`) cu răspuns `429 + Retry-After: 60`
-- Cache headers diferențiate public vs token route
+| Plan | Stocare | Lunar | Anual |
+|------|---------|-------|-------|
+| Free | 15 GB, 3 galerii active | 0 | 0 |
+| Start | 300 GB, galerii nelimitate | 19 lei / €5 | 190 lei / €49 |
+| Nelimitat (intern: `Studio`) | nelimitată* | 45 lei / €12 | 440 lei / €99 |
 
-**Billing:**
-- Stripe Checkout via Firestore extension
-- Watch plan din `subscriptions` + admin override
-- Billing details B2C/B2B cu validare
-- Istoric plăți + istoric facturi în UI
-- Anulare abonament la finalul perioadei
-- Fallback download PDF factură prin callable function
+- Oferta Fondator s-a închis pe 30.09.2026; abonații existenți își păstrează condițiile
+- Galeriile se păstrează implicit 3 luni (max 12), coșul 30 de zile
 
-**Stripe + SmartBill:**
-- Webhook `checkout.session.completed` cu verificare semnătură
-- Rezolvare UID robustă (client_reference_id / metadata / customer / subscription)
-- Idempotency lock via `stripeWebhookEvents/{eventId}`
-- Emitere factură SmartBill + salvare în `users/{uid}/invoices/{invoiceId}`
+---
 
-**Sistem teme:**
-- 4 teme end-to-end
-- Selector în Settings
-- Persistență în Firestore
+## ✅ CE E FUNCȚIONAL
 
-**Dashboard:**
-- Lazy-load cover-uri
-- Sidebar navigație
-- Overview abonament
-- Galerii cu stats, toggle status, gestionare
+**Cont:** înregistrare, login, logout (inclusiv din meniul de pe telefon), verificare email cu branding, ștergere cont, route guard.
 
-**ClientGallery (view public):**
-- Accesare prin slug
-- Lightbox cu navigare keyboard
-- Favorite + filtrare
-- Download individual
-- Share link
-- Verificare expirare + status activ
+**Galerii:** creare, editare, foldere (redenumire, reordonare), coș + recuperare, expirare și ciclu de viață, galerii cu parolă (token HMAC 24h, rate limit pe IP și global), share token, cover cu punct focal.
+
+**Media:** upload cu progres și anulare, derivate `originals/`, `medium/`, `thumbnails/`, ștergere individuală și în masă, cotă de stocare impusă în Worker, reconciliere zilnică a stocării cu B2.
+
+**Galeria clientului:** acces prin slug, lightbox, liste multiple de favorite, selecție finalizată / redeschisă, recenzii, descărcare individuală și **ZIP** (favorite sau toată galeria; peste 1,5 GB, sau 512 MB pe telefon, se împarte în părți), share.
+
+**Securitate:** scrierile publice (selecții, recenzii, contact) trec prin Functions cu validare, honeypot și rate limiting; rate limiting în Worker (`429 + Retry-After`).
+
+**Emailuri (Resend):** bun venit, verificare email, link galerie către client, notificări selecții, mesaj formular de contact.
+
+**Billing:** Stripe Checkout, webhook cu idempotency, SmartBill, istoric facturi + PDF, anulare la final de perioadă, detalii facturare B2C/B2B.
+
+**Legal:** Termeni, Confidențialitate (inclusiv persoană împuternicită, art. 28 GDPR), Refund, link ANPC SAL, în română și engleză.
+
+**Landing:** temă light, prețuri, formular de contact funcțional (`submitContactMessage`), preview social (`og-image.jpg`).
+
+**Dashboard:** trei secțiuni — Galerii, Brand, Cont (Plan, Facturare, Detalii cont, Securitate).
 
 ---
 
@@ -198,116 +186,78 @@ mina-v1/
 
 | Item | Status | Note |
 |------|--------|------|
-| `billing.getCurrentPlan()` | ❌ Neimplementat | Aruncă eroare explicită |
-| Formular contact Landing Page | ❌ Nefuncțional | Doar `preventDefault()` |
-| Prețuri în UI | ✅ Aliniate | Fondator 29/49/79/129; Standard 39/69/99/149 lei |
-| Domeniu `cloudbymina.com` | ⚠️ Neconectat | Cumpărat, nepublicat |
-| Email tranzacțional | ❌ Lipsă | Niciun fotograf nu primește confirmare sau link galerie |
-| GDPR / T&C | ❌ Lipsă | Obligatoriu pentru lansare |
+| Recenzii în dashboard + invitație la final de galerie | 🔄 În lucru | branch `feature/gallery-reviews-share`, worktree `mina-v1-reviews` (nu se șterge) |
+| Cheia veche `fotolio-pinned-galleries` | ⏸ Pregătit | branch `chore/remove-fotolio-key`, se publică odată cu următorul deploy, după OK |
+| Google Ads Mina | ⏸ Blocat | contul așteaptă metoda de plată (blocare temporară 50 RON) |
+| Search Console, proprietate Domeniu | ⏸ În așteptare | TXT adăugat la Hostinger pe 1 dec; de confirmat după propagarea DNS |
+| Screenshot produs în engleză pe landing | ❌ Lipsă | imaginea actuală arată dashboard-ul în română |
+| Texte legale în engleză | ⚠️ De verificat | de citit de cineva calificat |
+| TVA / OSS | ⚠️ La contabil | sub pragul de 10.000 € B2C UE vânzarea în EUR e OK |
+| `billing.getCurrentPlan()` | ❌ Neimplementat | aruncă eroare, dar nu e apelat nicăieri |
 | Onboarding fotograf nou | ❌ Lipsă | |
-| Domeniu custom per fotograf | ❌ Lipsă | Feature PRO planificat |
-| Tab-uri dashboard (Previews, Reviews, Analytics, Settings) | ⚠️ Placeholder | Doar Drive e funcțional |
-| Download ZIP | ⚠️ Parțial | Descarcă fișiere individual, nu ZIP |
-| Settings.jsx theming | ⚠️ Parțial | Încă mult inline style, theming neuniform |
-| Legacy `fotolio-*` / `setariFotografi` | ⚠️ Activ | Fallback-uri active, risc complexitate |
+| Site de prezentare fotograf | ⏸ Ascuns | `SiteEditor` / `PhotographerSite` ascunse la lansare; linkurile vechi duc la Brand |
+| Domeniu custom per fotograf | ❌ Lipsă | feature PRO planificat |
+| Legacy `setariFotografi` | ⚠️ Activ | încă în `auth.service.js`, `site.service.js`, `firestore.rules` |
+| `fotolio_nume_client` | ℹ️ Intenționat | cheia sub care browserul clientului ține numele lui (`ClientGallery.jsx`); redenumirea ar cere clienților să-l reintroducă |
 
 ---
 
-## 🔴 PROBLEME ȘI RISCURI TEHNICE
+## 🔴 RISCURI TEHNICE
 
-### Critice:
-1. **Inconsistență compresie imagini** — `AdminGalleryForm` are setări diferite față de `Dashboard/GallerySettingsModal`. Impact direct pe calitate și performanță.
-2. **`billing.getCurrentPlan()` neimplementat** — blochează funcționalități de billing.
-3. **Prețuri greșite în UI** — risc de confuzie la lansare.
-
-### Medii:
-4. **Legacy activ** — `setariFotografi`, `selectii` legacy, `localStorage fotolio-*` rulează paralel cu logica nouă. Risc de comportament neuniform.
-5. **`syncSelectionAggregates`** — scan complet pe toți clienții la fiecare salvare. Poate deveni costisitor la galerii mari. `[INCERT]`
-6. **Stripe API version fixată** la `2024-06-20` în Functions — posibil drift față de contul Stripe în viitor. `[INCERT]`
-7. **apps/packages/infra** — directoare în paralel cu app-ul live. Risc confuzie de mentenanță dacă nu există plan clar de convergență. `[INCERT]`
-
-### Minore:
-8. **Settings.jsx** — inline styles hardcodate, theming incomplet uniform.
-9. **Formular contact** — nefuncțional (`preventDefault` fără logică).
+1. **Stripe API version fixată** la `2024-06-20` — monitorizează drift-ul față de cont.
+2. **`syncSelectionAggregates`** — scan pe toți clienții galeriei la fiecare salvare; poate deveni costisitor la galerii mari. `[INCERT]`
+3. **GA4 numără doar vizitatorii care acceptă cookies** — cifrele sunt mai mici decât traficul real.
+4. **Fișierul de verificare Google** din `public/` trebuie păstrat, altfel Search Console pierde confirmarea.
+5. **Crearea de utilizatori de test în Firebase-ul de producție** e blocată de sistemul de permisiuni fără OK explicit; verificările UI care cer login trebuie făcute de Daniel sau cu acordul lui.
 
 ---
 
 ## 🔄 FLOW-URI PRINCIPALE
 
-### Auth:
-```
-App pornește watchSession
-→ dacă user există → normalizează + asigură profil
-→ route guard pe /dashboard, /settings
-→ redirect la login dacă neautentificat
-```
-
 ### Galerie (fotograf → client):
 ```
 Fotograf creează galerie
-→ uploadează poze → Worker → R2 (originals + medium + thumbnails)
-→ copiază link
-→ clientul deschide /galerie/{slug}
-→ navighează, marchează favorite, trimite review
+→ uploadează poze → Worker → B2 (originals + medium + thumbnails)
+→ trimite linkul (copy / WhatsApp / Messenger / email prin Resend)
+→ clientul deschide /g/{slug} (parolă opțională)
+→ navighează, alege favorite, finalizează selecția, lasă recenzie
+→ descarcă poze individual sau ZIP
 → fotograful vede selecțiile în dashboard
 ```
 
 ### Billing:
 ```
-User pornește checkout
-→ document în customers/{uid}/checkout_sessions
-→ Stripe completează checkout
-→ webhook Firebase Function
-→ validare semnătură + rezolvare UID + idempotency lock
-→ citire billingDetails + email client
-→ emitere SmartBill + salvare invoice în Firestore
-→ UI Abonament citește overview + invoices
-→ download PDF direct din URL sau fallback callable
+User alege planul → acceptă termenii → createCheckoutSession
+→ Stripe Checkout (RON sau EUR)
+→ webhook onStripeWebhook: semnătură + UID + idempotency lock
+→ SmartBill emite factura → users/{uid}/invoices/{invoiceId}
+→ UI Cont → Plan / Facturare citește abonamentul și facturile
 ```
 
 ### Routing:
-- `/` → landing / redirect
-- `/dashboard` → protected
-- `/settings` → protected
+- `/` → landing
+- `/login`, `/register`, `/verify-email`
+- `/dashboard`, `/settings` → protected
 - `/admin` → protected, role check
-- `/gallery/:id` → public
+- `/termeni`, `/confidentialitate`, `/refund`
+- `/g/:slug`, `/gallery/:id` → galeria clientului
+- `/card/:uid` → card fotograf
 - `/:slug` → SlugRouter → site sau galerie
 
 ---
 
-## 🗺 FIRESTORE SCHEMA
+## 🗺 FIRESTORE SCHEMA (principal)
 
 ```
-users/{uid}
-  - storageUsedBytes: number
-  - role: string
-  - billingDetails: object
-
-users/{uid}/invoices/{invoiceId}
-  - SmartBill invoice data
-
-customers/{uid}/checkout_sessions/{id}
-  - Stripe checkout session
-
-subscriptions/{uid}
-  - plan curent
-
-galerii/{galerieId}
-  - nume, slug, userId, userName
-  - dataEveniment, dataExpirare
-  - statusActiv: boolean
-  - coverUrl, poze: number
-  - createdAt: timestamp
-  - passwordHash: string (opțional)
-
-  gallerySelections/{galleryId}/clients/{clientId}
-    - selecții client (structură nouă, scalabilă)
-
-stripeWebhookEvents/{eventId}
-  - idempotency lock
-
-profiles/{uid}
-  - tema curentă
+users/{uid}                     storageUsedBytes, role, billingDetails, language
+users/{uid}/invoices/{id}       facturi SmartBill
+subscriptions/{uid}             plan curent (+ override admin)
+galerii/{galerieId}             nume, slug, userId, dataEveniment, dataExpirare,
+                                statusActiv, coverUrl, poze, passwordProtected …
+gallerySelections/{galleryId}/clients/{clientId}   selecții client
+stripeWebhookEvents/{eventId}   idempotency lock
+publicWriteRateLimits/{id}      rate limiting intern (fără acces din client)
+profiles/{uid}                  temă
 ```
 
 ### Storage Backblaze B2:
@@ -319,45 +269,20 @@ galerii/{galleryId}/thumbnails/{file}
 
 ---
 
-## 📋 PAȘI URMĂTORI (în ordinea priorității)
-
-### Blocker pentru lansare:
-1. Implementează `billing.getCurrentPlan()`
-2. Menține sincronizate prețurile Fondator și Standard între UI, Stripe, Functions și Worker
-3. Adaugă email tranzacțional (confirmare înregistrare + link galerie)
-4. GDPR — Termeni și Condiții
-5. Conectează domeniul `cloudbymina.com`
-
-### High priority:
-6. Repară inconsistența de compresie imagini între `AdminGalleryForm` și `Dashboard`
-7. Implementează formularul de contact din Landing Page
-8. Download ZIP favorite (folosește JSZip)
-9. Elimină legacy `fotolio-*` și `setariFotografi` treptat
-
-### Medium priority:
-10. Refactor Settings.jsx — elimină inline styles, unifică theming
-11. Implementează tab-urile placeholder din dashboard (Analytics minim)
-12. Onboarding fotograf nou
-
----
-
 ## ⚙️ VARIABILE DE ENVIRONMENT
 
-Proiectul folosește validare strictă env la startup — dacă lipsesc variabile, apare ecran de eroare. Verifică `.env` înainte de orice deploy.
-
-Variabile necesare (verifică `appBootstrap.js` pentru lista completă):
-- Firebase config (apiKey, projectId, etc.)
+Validare strictă la pornire (`npm run check:env`) — dacă lipsesc variabile apare ecran de eroare. Lista completă în `appBootstrap.js` / `.env.example`:
+- Firebase config, inclusiv `VITE_FIREBASE_MEASUREMENT_ID` (GA4)
 - `VITE_R2_WORKER_URL`
-- Stripe price IDs
-- SmartBill credentials
-- `FIREBASE_PROJECT_ID` pentru deploy
+- Stripe price IDs (Fondator / Standard, pentru abonații existenți)
+- Secrete Functions: Stripe, SmartBill, `RESEND_API_KEY`, B2, `GALLERY_VERIFY_SECRET`, `STORAGE_SYNC_SECRET`
 
 ---
 
 ## 📝 NOTE IMPORTANTE
 
-- **Proiect activ: Mina** — `fotolio` este doar backup istoric/legacy și nu se atinge
-- **Worklog** — modificările sunt urmărite în `WORKLOG.md` cu commit hash + rezultat QA
-- **Teste:** `npm run test` → 20/20 PASS, `npm run qa:worker` → PASS
-- **Stripe API version:** `2024-06-20` — monitorizează drift-ul față de cont
-- Orice referință la "Fotolio" în cod sau UI trebuie înlocuită cu "Mina"
+- **Proiect activ: Mina** — `fotolio` este doar backup istoric și nu se atinge
+- **MadaFit / MFT** (madafit.team) este alt proiect al lui Daniel — nu îl amesteca cu Mina
+- **Worklog** — `WORKLOG.md` cu commit + rezultat verificare pentru fiecare publicare
+- **Branch-uri:** curățate pe 1 dec 2026; munca veche nefinalizată e în tag-urile `archive/*` pe GitHub; copii locale în `~/Desktop/mina-v1-curatenie-backup-2026-12-01/`
+- Orice referință vizibilă la „Fotolio” în cod sau UI se înlocuiește cu „Mina”
