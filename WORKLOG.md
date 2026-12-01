@@ -620,3 +620,9 @@
 - Deploy: toate Functions + Hosting. Verificat live: `og-image.jpg` 200, `QA Public PASSED`, apel parolă pe galerie inexistentă → `PERMISSION_DENIED` (tranzacția cu două documente funcționează).
 - Rămase pentru lansare: date firmă + ANPC/SOL în Termeni, clauză GDPR persoană împuternicită (art. 28), decizie redeschidere Preț Fondator (expirat 30.09.2026), traducere `Favorites`/`Share` în `ClientGallery.jsx` (fișier protejat).
 - `0681944`, `865ab4d` — Termeni/Confidențialitate actualizate cu LAPADUS S.R.L. (CUI 41893743, J2019001739017, date din ANAF), secțiunea 7 „persoană împuternicită” (art. 28 GDPR), oferta Fondator marcată închisă cu condițiile păstrate pentru abonații existenți, link ANPC SAL (platforma SOL închisă din iulie 2025); footer landing și pagini legale cu datele firmei; eticheta „Preț standard” ascunsă; `Favorites`/`Share` → `Favorite`/`Distribuie`. Hosting publicat și verificat live.
+
+### 2026-12-01 — Google Search Console
+
+- `ed4fcd5` — fișier de verificare `public/google2f23b49a9a18126a.html` (nu se șterge: Search Console își pierde confirmarea).
+- Hosting publicat; proprietatea `https://cloudbymina.com/` confirmată prin fișier HTML; `sitemap.xml` trimis și citit cu succes (4 pagini).
+- Proprietatea de tip Domeniu `cloudbymina.com` rămâne neconfirmată: necesită record TXT la Hostinger (`google-site-verification=AISN-p5tzjr9-XDr6FppReeNVRgAA7Dd3I38WO4Q_N4`).
