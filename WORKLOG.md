@@ -626,3 +626,8 @@
 - `ed4fcd5` — fișier de verificare `public/google2f23b49a9a18126a.html` (nu se șterge: Search Console își pierde confirmarea).
 - Hosting publicat; proprietatea `https://cloudbymina.com/` confirmată prin fișier HTML; `sitemap.xml` trimis și citit cu succes (4 pagini).
 - Proprietatea de tip Domeniu `cloudbymina.com` rămâne neconfirmată: necesită record TXT la Hostinger (`google-site-verification=AISN-p5tzjr9-XDr6FppReeNVRgAA7Dd3I38WO4Q_N4`).
+
+### 2026-12-01 — Logout pe telefon și descărcare ZIP
+
+- `308dc8f` — meniul mobil din dashboard are adresa contului și butonul „Ieșire” (înainte exista doar în bara laterală, ascunsă pe telefon). Hosting publicat.
+- `4b592ff` — galeria clientului descarcă selecția (favorite sau toată galeria) într-o arhivă ZIP prin `src/modules/galleries/zip-download.js` (`fflate`, fără recomprimare). Peste 1,5 GB (512 MB pe telefon) se împarte în arhive numerotate; oprirea salvează ce e gata. 96/96 teste, build OK. Hosting publicat; nu a fost testat pe o galerie reală (nu există galerie demo).
