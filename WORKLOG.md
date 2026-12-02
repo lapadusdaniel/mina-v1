@@ -1,3 +1,11 @@
+### 2026-12-02 — Fix modal galerie pe mobil iOS (branch `fix/mobile-gallery-modal-z-index`, commit `ee46a41`)
+
+- **Bug:** pe iPhone (Safari), dialogul „Galerie nouă" era ascuns parțial sub header-ul sticky al dashboard-ului — câmpurile de sus nu se vedeau și nu se putea face scroll la ele
+- **Cauza:** `GallerySettingsModal` randa overlay-ul `position: fixed` în arborele DOM normal; iOS Safari nu scoate `fixed` din contextele de stivuire create de elemente `sticky`, deci header-ul (z-index: 140) apărea vizual deasupra overlay-ului (z-index: 11000)
+- **Fix:** ambele path-uri de render învelite în `createPortal(…, document.body)` — modalul e acum copil direct al `<body>`, fără interferențe cu niciun stacking context
+- **Text:** `"Ai o galerie arhivată — vezi-o"` → `"Ai 1 galerie arhivată. Vezi arhiva →"` (română și engleză) — mai natural, conform feedback utilizator
+- Build PASS, publicat pe hosting
+
 ### 2026-11-30 — Prețuri în stil wfolio + ciclu de viață galerii (branch `feature/wfolio-parity`, nepublicat)
 
 - Catalog public nou: Free 15 GB, Start 300 GB (19 lei/lună, 190 lei/an), Nelimitat (45 lei/lună, 440 lei/an, utilizare corectă ~1,5 TB/an)
