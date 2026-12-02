@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { tt } from '../i18n'
 import imageCompression from 'browser-image-compression'
 import { UploadCloud, X, Trash2 } from 'lucide-react'
@@ -547,7 +548,7 @@ export default function GallerySettingsModal({
   }
 
   if (isCreate) {
-    return (
+    return createPortal(
       <div className="gallery-config-overlay" onClick={requestClose}>
         <div className="gallery-config-modal gallery-config-modal--create" onClick={(event) => event.stopPropagation()}>
           <div className="gallery-config-header gallery-config-header--create">
@@ -609,11 +610,12 @@ export default function GallerySettingsModal({
             </div>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     )
   }
 
-  return (
+  return createPortal(
     <div className="gallery-config-overlay" onClick={requestClose}>
       <div className="gallery-config-modal" onClick={(event) => event.stopPropagation()}>
         <div className="gallery-config-header">
@@ -1016,6 +1018,7 @@ export default function GallerySettingsModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
