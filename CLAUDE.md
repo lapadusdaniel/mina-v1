@@ -77,7 +77,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 ### Analiză și marketing
 - Google Analytics 4: proprietatea `mina-v1-aea51` (`G-08G8W36T7M`), pornește doar după consimțământ (banner cookies)
 - Google Search Console: `https://cloudbymina.com/` confirmat prin `public/google2f23b49a9a18126a.html` (NU șterge fișierul); `sitemap.xml` trimis
-- Google Ads: cont separat „Mina” (962-027-3984), legat de GA4; campania pregătită în `docs/google-ads-mina/`. Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
+- Google Ads: cont separat „Mina” (962-027-3984), activ, legat de GA4; campania e în `docs/google-ads-mina/` (încărcare în masă: `mina-cautare-ro-fara-negative.csv`; negativele se adaugă din interfață, `mina-cuvinte-negative.txt`). Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
 - ESLint 9, teste node native (`npm test`, 96 teste la 1 dec 2026)
@@ -189,7 +189,7 @@ mina-v1/
 |------|--------|------|
 | Recenzii în dashboard + invitație la final de galerie | 🔄 În lucru | branch `feature/gallery-reviews-share`, worktree `mina-v1-reviews` (nu se șterge) |
 | Cheia veche `fotolio-pinned-galleries` | ⏸ Pregătit | branch `chore/remove-fotolio-key`, se publică odată cu următorul deploy, după OK |
-| Google Ads Mina | ⏸ Blocat | contul așteaptă metoda de plată (blocare temporară 50 RON) |
+| Google Ads Mina | ⏸ Pe pauză | campania „Mina - Cautare RO” creată pe 2 dec 2026 (79 cuvinte, 42 negative, 4 sitelinkuri, 6 înștiințări, RO+MD, 20 lei/zi, max 3 lei/clic); pornește doar cu OK-ul lui Daniel; conversia `sign_up` încă de importat din GA4 |
 | Search Console, proprietate Domeniu | ⏸ În așteptare | TXT adăugat la Hostinger pe 1 dec; de confirmat după propagarea DNS |
 | Screenshot produs în engleză pe landing | ❌ Lipsă | imaginea actuală arată dashboard-ul în română |
 | Texte legale în engleză | ⚠️ De verificat | de citit de cineva calificat |
