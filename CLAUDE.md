@@ -190,6 +190,7 @@ mina-v1/
 | Recenzii în dashboard + invitație la final de galerie | 🔄 În lucru | branch `feature/gallery-reviews-share`, worktree `mina-v1-reviews` (nu se șterge) |
 | Cheia veche `fotolio-pinned-galleries` | ⏸ Pregătit | branch `chore/remove-fotolio-key`, se publică odată cu următorul deploy, după OK |
 | Google Ads Mina | 🟢 Pornită | campania „Mina - Cautare RO” pornită pe 2 dec 2026 (20 lei/zi, max 3 lei/clic, RO+MD, 79 cuvinte, 42 negative); de urmărit termenii de căutare; conversia „Înscriere” = evenimentul cheie GA4 `sign_up` (importat 2 dec 2026; se numără doar vizitatorii care acceptă cookies) |
+| Google Ads Mina EN | ⏸ Pe pauză | campania „Mina - Search EN” creată 4 dec 2026 (SUA, UK, CA, AU, IE, NZ; 33 cuvinte, 32 negative; 20 lei/zi, max 12 lei/clic); pornește doar cu OK-ul lui Daniel; detalii în `docs/google-ads-mina/README.md` |
 | Search Console, proprietate Domeniu | ⏸ În așteptare | TXT adăugat la Hostinger pe 1 dec; de confirmat după propagarea DNS |
 | Screenshot produs în engleză pe landing | ❌ Lipsă | imaginea actuală arată dashboard-ul în română |
 | Texte legale în engleză | ⚠️ De verificat | de citit de cineva calificat |
