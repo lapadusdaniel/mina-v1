@@ -11,6 +11,7 @@ const {
   isTrashExpired,
 } = require('./src/services/storage-reconcile.service')
 const { SmartBillService } = require('./src/services/smartbill.service')
+const { buildRenewalPaymentData, renewalSkipReason } = require('./src/services/renewal-invoice.service')
 const {
   CATALOG_PRICING_VERSION,
   resolveCatalogCheckout,
@@ -111,6 +112,7 @@ const LEGACY_STRIPE_PRICE_IDS = Object.freeze({
 const SUPPORTED_STRIPE_EVENTS = new Set([
   'checkout.session.completed',
   'customer.subscription.deleted',
+  'invoice.paid',
   'invoice.payment_failed',
   'charge.dispute.created',
 ])
@@ -1289,6 +1291,114 @@ async function handleCheckoutSessionCompleted(event) {
 }
 
 
+
+// Subscription renewals (and paid plan changes): issue the SmartBill invoice for
+// the amount Stripe collected. The first payment is invoiced by checkout.
+async function handleInvoicePaid(event) {
+  const invoice = event.data?.object || {}
+  const skipReason = renewalSkipReason(invoice)
+  if (skipReason) {
+    return { ok: true, skipped: true, reason: skipReason }
+  }
+
+  const stripeCustomerId = String(invoice.customer || '').trim()
+  const resolved = await resolveUidFromStripeCustomerId(stripeCustomerId)
+  const uid = resolved.uid
+  if (!uid) {
+    throw new Error('invoice.paid unresolved uid for customer: ' + stripeCustomerId)
+  }
+
+  const lockState = await acquireEventLock(event, uid, String(invoice.id || '').trim() || null)
+  if (lockState === 'processed' || lockState === 'processing') {
+    return { ok: true, skipped: true, reason: `already_${lockState}`, uid }
+  }
+
+  const userRef = db.collection('users').doc(uid)
+  const userSnap = await userRef.get()
+  if (!userSnap.exists) {
+    throw new Error(`User not found for uid: ${uid}`)
+  }
+  const userData = userSnap.data() || {}
+
+  const billingDetails = userData.billingDetails
+  if (!billingDetails) {
+    throw new Error(`Missing billingDetails for uid: ${uid}`)
+  }
+
+  const customerEmail = await resolveCustomerEmail({
+    session: { customer: stripeCustomerId, customer_email: invoice.customer_email || '' },
+    userData,
+    uid,
+  })
+  if (!customerEmail) {
+    throw new Error('Missing customer email for SmartBill renewal invoice')
+  }
+
+  const paymentData = buildRenewalPaymentData(invoice, event)
+  paymentData.customerEmail = customerEmail
+
+  const smartBillService = new SmartBillService({
+    username: SMARTBILL_USERNAME.value(),
+    token: SMARTBILL_TOKEN.value(),
+    cif: SMARTBILL_CIF.value(),
+    seriesName: SMARTBILL_SERIES_NAME.value(),
+  })
+
+  const smartBillInvoice = await smartBillService.issueInvoice(billingDetails, paymentData)
+  const invoiceDocId = sanitizeIdPart(smartBillInvoice.number, 'invoice')
+
+  await userRef
+    .collection('invoices')
+    .doc(invoiceDocId)
+    .set(
+      {
+        invoiceId: invoiceDocId,
+        series: smartBillInvoice.series,
+        number: smartBillInvoice.number,
+        url: smartBillInvoice.url || null,
+        amount: paymentData.amount,
+        currency: paymentData.currency,
+        customerEmail,
+        stripeEventId: event.id,
+        stripeInvoiceId: paymentData.stripeInvoiceId,
+        stripePaymentIntentId: paymentData.stripePaymentIntentId,
+        stripeSubscriptionId: paymentData.stripeSubscriptionId,
+        stripeCustomerId: paymentData.stripeCustomerId,
+        billingReason: String(invoice.billing_reason || ''),
+        billingSnapshot: billingDetails,
+        lineItems: paymentData.lineItems,
+        status: 'issued',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    )
+
+  await markEvent(event.id, {
+    status: 'processed',
+    uid,
+    uidSource: resolved.source,
+    invoiceId: invoiceDocId,
+    invoiceSeries: smartBillInvoice.series,
+    invoiceNumber: smartBillInvoice.number,
+    invoiceUrl: smartBillInvoice.url || null,
+    stripeInvoiceId: paymentData.stripeInvoiceId,
+  })
+
+  logger.info('Renewal invoice issued', {
+    uid,
+    eventId: event.id,
+    stripeInvoiceId: paymentData.stripeInvoiceId,
+    invoiceNumber: smartBillInvoice.number,
+  })
+
+  return {
+    ok: true,
+    skipped: false,
+    uid,
+    invoice: { id: invoiceDocId, series: smartBillInvoice.series, number: smartBillInvoice.number },
+  }
+}
 
 async function handleCustomerSubscriptionDeleted(event) {
   const subscription = event.data?.object || {}
@@ -3970,6 +4080,8 @@ exports.onStripeWebhook = onRequest(
         result = await handleCheckoutSessionCompleted(event)
       } else if (event.type === 'customer.subscription.deleted') {
         result = await handleCustomerSubscriptionDeleted(event)
+      } else if (event.type === 'invoice.paid') {
+        result = await handleInvoicePaid(event)
       } else if (event.type === 'invoice.payment_failed') {
         result = await handleInvoicePaymentFailed(event)
       } else if (event.type === 'charge.dispute.created') {
