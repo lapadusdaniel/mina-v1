@@ -637,3 +637,10 @@
 - Ghidul asistentului (`MINA_KNOWLEDGE`) include acum descărcarea ZIP, butonul „Ieșire” pe telefon și faptul că Mina e în română și engleză (lei / euro).
 - CLAUDE.md: regula 11 — ghidul se actualizează la orice schimbare vizibilă pentru utilizatori.
 - Publicată doar funcția `askMinaAssistant`; teste 96/96 (4/4 pentru asistent); funcția răspunde live (`UNAUTHENTICATED` fără cont). Răspunsul cu cont nu a fost testat.
+
+### 2026-12-04 — Factură SmartBill la fiecare reînnoire de abonament
+
+- `06e9d3d` — `onStripeWebhook` tratează `invoice.paid` (motiv `subscription_cycle` sau `subscription_update`, sumă > 0) și emite factură SmartBill în seria MINA, trimisă clientului pe email și salvată în `users/{uid}/invoices`. Prima plată rămâne facturată din `checkout.session.completed`. Logica în `functions/src/services/renewal-invoice.service.js`. 101/101 teste, build OK.
+- Funcția `onStripeWebhook` publicată; evenimentul `invoice.paid` adăugat la webhook-ul Stripe live `we_1T56Rv1ax2jGrLZH1vxPHx7t`.
+- Verificare: POST nesemnat → 400 (funcția activă, semnătura e cerută). Credențialele SmartBill verificate (seria MINA, următorul număr 1). În Stripe nu există încă reînnoiri plătite, deci nicio factură ratată; prima reînnoire reală va fi primul test live.
+- De verificat în SmartBill: trimiterea automată în e-Factura (SPV). Facturile nu sunt marcate „încasate” automat.

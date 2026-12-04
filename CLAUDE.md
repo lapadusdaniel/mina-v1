@@ -72,7 +72,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 
 ### Billing
 - Stripe Checkout (prețuri trimise inline, catalog în `src/modules/billing/pricing.config.js` și `functions/src/services/plan-catalog.service.js`, ținute sincron de un test)
-- SmartBill — factură emisă la plată (RON în română, EUR în engleză)
+- SmartBill — factură emisă la prima plată și la fiecare reînnoire (`invoice.paid`), seria MINA (RON în română, EUR în engleză); LAPADUS nu e plătitoare de TVA
 
 ### Analiză și marketing
 - Google Analytics 4: proprietatea `mina-v1-aea51` (`G-08G8W36T7M`), pornește doar după consimțământ (banner cookies)
@@ -80,7 +80,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 - Google Ads: cont separat „Mina” (962-027-3984), activ, legat de GA4; campania e în `docs/google-ads-mina/` (încărcare în masă: `mina-cautare-ro-fara-negative.csv`; negativele se adaugă din interfață, `mina-cuvinte-negative.txt`). Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
-- ESLint 9, teste node native (`npm test`, 96 teste la 1 dec 2026)
+- ESLint 9, teste node native (`npm test`, 101 teste la 4 dec 2026)
 - Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `qa:guards`, `qa:contact`, `smoke`, `preflight`, `check:env`
 
 ### Deploy (manual, NU există deploy automat din GitHub)
@@ -173,7 +173,7 @@ mina-v1/
 
 **Emailuri (Resend):** bun venit, verificare email, link galerie către client, notificări selecții, mesaj formular de contact.
 
-**Billing:** Stripe Checkout, webhook cu idempotency, SmartBill, istoric facturi + PDF, anulare la final de perioadă, detalii facturare B2C/B2B.
+**Billing:** Stripe Checkout, webhook cu idempotency, SmartBill (și la reînnoiri), istoric facturi + PDF, anulare la final de perioadă, detalii facturare B2C/B2B.
 
 **Legal:** Termeni, Confidențialitate (inclusiv persoană împuternicită, art. 28 GDPR), Refund, link ANPC SAL, în română și engleză.
 
@@ -233,6 +233,7 @@ User alege planul → acceptă termenii → createCheckoutSession
 → Stripe Checkout (RON sau EUR)
 → webhook onStripeWebhook: semnătură + UID + idempotency lock
 → SmartBill emite factura → users/{uid}/invoices/{invoiceId}
+→ la fiecare reînnoire: invoice.paid → aceeași factură SmartBill
 → UI Cont → Plan / Facturare citește abonamentul și facturile
 ```
 
