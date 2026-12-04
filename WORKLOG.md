@@ -644,3 +644,9 @@
 - Funcția `onStripeWebhook` publicată; evenimentul `invoice.paid` adăugat la webhook-ul Stripe live `we_1T56Rv1ax2jGrLZH1vxPHx7t`.
 - Verificare: POST nesemnat → 400 (funcția activă, semnătura e cerută). Credențialele SmartBill verificate (seria MINA, următorul număr 1). În Stripe nu există încă reînnoiri plătite, deci nicio factură ratată; prima reînnoire reală va fi primul test live.
 - De verificat în SmartBill: trimiterea automată în e-Factura (SPV). Facturile nu sunt marcate „încasate” automat.
+
+### 2026-12-04 — Facturi SmartBill emise ca încasate cu cardul
+
+- `3dd0b33` — fiecare factură (prima plată și reînnoiri) se emite cu `payment: { type: 'Card online', isCash: false }` pentru totalul facturii și `paymentDate` = data plății din Stripe; `markAsPaid: false` o lasă neîncasată. 104/104 teste, build OK.
+- Funcția `onStripeWebhook` publicată; POST nesemnat → 400 (funcția activă). Formatul vine din specificația oficială SmartBill (`api.smartbill.ro/smartbill-api-spec.yaml`, `InvoicePayment`). Prima plată reală e primul test live (la EUR încasarea se trimite în euro).
+- e-Factura: trimiterea automată în SPV e pornită pe firmă în SmartBill (pleacă la 24 h de la emitere).
