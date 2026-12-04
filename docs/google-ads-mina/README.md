@@ -69,3 +69,13 @@ Cale afișată: `cloudbymina.com/galerii/fotografi`
 - **Termenii de căutare** (Statistici → Termeni de căutare): adaugă la negative tot ce nu are legătură cu Mina.
 - Dacă unele cuvinte cheie ajung pe „Volum scăzut al căutărilor”, e normal pentru o nișă mică. Grupurile Galerii clienți, Livrare poze și Alternative duc volumul.
 - Dacă cheltuie bugetul fără înregistrări, scade CPC-ul maxim la 2 lei sau oprește grupul Alternative.
+
+## Campania în engleză — „Mina - Search EN” (creată 4 dec 2026, pe pauză)
+
+De ce: în România campania RO a avut 1 afișare în 2 zile (57 din 79 de cuvinte cu „volum scăzut”). În engleză, Keyword Planner (SUA, UK, CA, AU, IE, NZ) arată 100–1.000 căutări/lună pentru „client gallery”, „pixieset alternative”, „photo gallery for photographers”, „photo proofing”, „photo sharing for photographers”, dar CPC de 7–18 lei (minim) până la 50–180 lei (maxim).
+
+- Fișiere: `mina-search-en.csv` (încărcare în masă, cu `EU political ads = No`), `mina-negative-keywords-en.txt`, `mina-assets-en.md`
+- Setări: SUA, UK, Canada, Australia, Irlanda, Noua Zeelandă (doar prezență), 20 lei/zi, Maximizează clicurile cu max 12 lei/clic, fără anunțuri politice UE
+- 4 grupuri, 33 cuvinte (expresie), 4 anunțuri adaptabile, 32 negative, 4 sitelinkuri + 6 înștiințări în engleză la nivel de campanie
+- Site-ul arată automat engleză + EUR vizitatorilor din afara RO/MD, deci URL-ul final e https://cloudbymina.com/
+- Atenție: sitelinkurile/înștiințările în română sunt și la nivel de cont (au fost adăugate și la campania RO). Google le poate amesteca cu cele în engleză; ștergerea lor din cont cere atenție, pentru că dialogul Google avertizează că poate elimina și asocierile de campanie.
