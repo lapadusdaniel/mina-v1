@@ -72,7 +72,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 
 ### Billing
 - Stripe Checkout (prețuri trimise inline, catalog în `src/modules/billing/pricing.config.js` și `functions/src/services/plan-catalog.service.js`, ținute sincron de un test)
-- SmartBill — factură emisă la prima plată și la fiecare reînnoire (`invoice.paid`), seria MINA (RON în română, EUR în engleză); LAPADUS nu e plătitoare de TVA
+- SmartBill — factură emisă la prima plată și la fiecare reînnoire (`invoice.paid`), seria MINA, marcată încasată „Card online”, trimisă automat în SPV după 24 h (RON în română, EUR în engleză); LAPADUS nu e plătitoare de TVA
 
 ### Analiză și marketing
 - Google Analytics 4: proprietatea `mina-v1-aea51` (`G-08G8W36T7M`), pornește doar după consimțământ (banner cookies)
@@ -80,7 +80,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 - Google Ads: cont separat „Mina” (962-027-3984), activ, legat de GA4; campania e în `docs/google-ads-mina/` (încărcare în masă: `mina-cautare-ro-fara-negative.csv`; negativele se adaugă din interfață, `mina-cuvinte-negative.txt`). Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
-- ESLint 9, teste node native (`npm test`, 101 teste la 4 dec 2026)
+- ESLint 9, teste node native (`npm test`, 104 teste la 4 dec 2026)
 - Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `qa:guards`, `qa:contact`, `smoke`, `preflight`, `check:env`
 
 ### Deploy (manual, NU există deploy automat din GitHub)

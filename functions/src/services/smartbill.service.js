@@ -180,6 +180,16 @@ class SmartBillService {
       products,
     }
 
+    // Every Mina invoice follows a payment Stripe already collected by card, so it
+    // is issued as paid (collected). `markAsPaid: false` leaves it unpaid.
+    if (paymentData.markAsPaid !== false) {
+      const total = Number(products.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2))
+      if (total > 0) {
+        payload.payment = { value: total, type: 'Card online', isCash: false }
+        payload.paymentDate = formatDate(paymentData.paidAt || issueDate)
+      }
+    }
+
     const observation = sanitizeString(paymentData.description, 500)
     if (observation) {
       payload.observations = observation
