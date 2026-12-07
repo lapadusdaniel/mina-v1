@@ -27,6 +27,7 @@ import { trackEvent } from '../services/analytics'
 import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
+import './DashboardFineArt.css'
 import { useFileDrop } from '../hooks/useFileDrop'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
 import {

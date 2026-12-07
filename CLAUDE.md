@@ -132,6 +132,7 @@ mina-v1/
   - Muted: `#7d776f`
   - Accent auriu: `#a8895a`
 - **Butoane:** outline, colțuri mici
+- **Aspect fine art (din 8 dec 2026):** poze cu colțuri drepte și spații mari, auriul doar ca accent (buton principal, element activ, favorite), etichete cu majuscule mici și litere rare. Stilurile sunt în `ClientGalleryFineArt.css` și `DashboardFineArt.css`, peste cele vechi
 - **Teme:** o singură temă activă, `minimal` (`data-theme` pe `<html>`, `src/hooks/useTheme.js`, `src/styles/themes.css`). Temele vechi Luxos/Îndrăzneț/Cald nu mai sunt folosite.
 
 ---

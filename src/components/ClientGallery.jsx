@@ -14,6 +14,8 @@ import { trackEvent } from '../services/analytics';
 import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
+import { useIsOnScreen } from '../hooks/useIsOnScreen';
+import './ClientGalleryFineArt.css';
 import {
   buildVisibleFolderSections,
   orderPhotosByFolders,
@@ -579,6 +581,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const loadMoreRef = useRef(null);
 
   const [coverVisible, setCoverVisible] = useState(true);
+  // The gallery name shows big at the top; the sticky bar shows it only once
+  // that title has scrolled away, so it never appears twice.
+  const [introTitleEl, setIntroTitleEl] = useState(null);
+  const introTitleOnScreen = useIsOnScreen(introTitleEl, { topOffset: 64 });
   const [showNameModal, setShowNameModal] = useState(false);
   const [nameInputValue, setNameInputValue] = useState('');
   const [emailInputValue, setEmailInputValue] = useState('');
@@ -2001,6 +2007,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
   const coverImageUrl = galerie.coverUrl || coverMediumUrl || coverThumbUrl;
   const coverIsBlurred = !galerie.coverUrl && coverThumbUrl && !coverMediumUrl;
+  const eventDateLabel = (() => {
+    const raw = galerie?.dataEveniment || galerie?.data;
+    if (!raw) return '';
+    const d = raw?.toDate ? raw.toDate() : new Date(raw);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
+  })();
   const coverPhotoCount = photosLoading && poze.length === 0 ? Math.max(0, Number(galerie?.poze || 0)) : poze.length;
   const coverFocalPoint = galerie?.coverFocalPoint;
   const rawGridLayout = galerie?.gridLayout || '4col';
@@ -2099,84 +2112,97 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         <>
         {/* Sticky Toolbar */}
-        <div className="cg-toolbar">
-          <div className="cg-toolbar-left">
-            <div className="cg-toolbar-tabs" role="tablist" aria-label={tt('cg.foldere_galerie')}>
-              {clientFolders.map((folder) => (
+        <div className={`cg-toolbar cg-toolbar--fine${introTitleOnScreen ? '' : ' is-title-shown'}`}>
+          <div className="cg-toolbar-row">
+            <div className="cg-toolbar-studio">{profile.brandName || ''}</div>
+            <div className="cg-toolbar-title" aria-hidden={introTitleOnScreen}>{galerie.nume}</div>
+            <div className="cg-toolbar-right">
+              {visibleClientName && (
+                <div className="cg-client-name-indicator">
+                  <span>{tt('cg.buna_visibleclientname', { v0: visibleClientName })}</span>
+                  <button
+                    type="button"
+                    className="cg-client-name-clear"
+                    onClick={handleClearClientName}
+                    aria-label={tt('cg.sterge_numele_clientului')}
+                    title={tt('cg.sterge_numele')}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+              {allowPhotoSelection && (
                 <button
-                  key={folder.id}
-                  ref={(node) => {
-                    if (node) clientFolderTabRefs.current.set(folder.id, node);
-                    else clientFolderTabRefs.current.delete(folder.id);
-                  }}
                   type="button"
-                  className={`cg-tab-all ${effectiveActiveClientFolderId === folder.id ? 'is-active' : ''}`}
-                  onClick={() => handleClientFolderTabClick(folder.id)}
-                  aria-pressed={effectiveActiveClientFolderId === folder.id}
+                  onClick={() => setDoarFavorite(!doarFavorite)}
+                  className={`cg-toolbar-btn cg-toolbar-btn--favorites ${doarFavorite ? 'cg-toolbar-btn--active' : ''}`}
+                  aria-pressed={doarFavorite}
                 >
-                  {folder.name}
+                  <Heart
+                    size={16}
+                    strokeWidth={1.6}
+                    fill={doarFavorite ? (profile.accentColor || '#2b2a28') : 'none'}
+                    style={{ color: doarFavorite ? (profile.accentColor || '#2b2a28') : '#6f6a63' }}
+                  />
+                  <span>{tt('cg.favorites')}</span>
+                  {favCount > 0 && (
+                    <span className={`cg-toolbar-fav-badge ${countPop ? "cg-count-pop" : ""}`}>
+                      ({favCount})
+                    </span>
+                  )}
                 </button>
-              ))}
+              )}
+
+              {showShareButton && (
+                <button type="button" onClick={handleShare} className="cg-toolbar-btn">
+                  <Share2 size={16} strokeWidth={1.6} />
+                  <span>{tt('cg.distribuie')}</span>
+                </button>
+              )}
+
+              {allowOriginalDownloads && (
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={downloadingAll}
+                  className="cg-toolbar-btn cg-toolbar-btn--download"
+                >
+                  <Download size={16} strokeWidth={1.6} />
+                  <span>{downloadingAll ? tt('cg.se_descarca') : tt('cg.descarca')}</span>
+                </button>
+              )}
             </div>
           </div>
-
-          <div className="cg-toolbar-right">
-            {visibleClientName && (
-              <div className="cg-client-name-indicator">
-                <span>{tt('cg.buna_visibleclientname', { v0: visibleClientName })}</span>
-                <button
-                  type="button"
-                  className="cg-client-name-clear"
-                  onClick={handleClearClientName}
-                  aria-label={tt('cg.sterge_numele_clientului')}
-                  title={tt('cg.sterge_numele')}
-                >
-                  ✕
-                </button>
+          {clientFolders.length > 1 && (
+              <div className="cg-toolbar-left">
+                <div className="cg-toolbar-tabs" role="tablist" aria-label={tt('cg.foldere_galerie')}>
+                  {clientFolders.map((folder) => (
+                    <button
+                      key={folder.id}
+                      ref={(node) => {
+                        if (node) clientFolderTabRefs.current.set(folder.id, node);
+                        else clientFolderTabRefs.current.delete(folder.id);
+                      }}
+                      type="button"
+                      className={`cg-tab-all ${effectiveActiveClientFolderId === folder.id ? 'is-active' : ''}`}
+                      onClick={() => handleClientFolderTabClick(folder.id)}
+                      aria-pressed={effectiveActiveClientFolderId === folder.id}
+                    >
+                      {folder.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-            {allowPhotoSelection && (
-              <button
-                type="button"
-                onClick={() => setDoarFavorite(!doarFavorite)}
-                className={`cg-toolbar-btn cg-toolbar-btn--favorites ${doarFavorite ? 'cg-toolbar-btn--active' : ''}`}
-                aria-pressed={doarFavorite}
-              >
-                <Heart
-                  size={16}
-                  strokeWidth={1.6}
-                  fill={doarFavorite ? (profile.accentColor || '#2b2a28') : 'none'}
-                  style={{ color: doarFavorite ? (profile.accentColor || '#2b2a28') : '#6f6a63' }}
-                />
-                <span>{tt('cg.favorites')}</span>
-                {favCount > 0 && (
-                  <span className={`cg-toolbar-fav-badge ${countPop ? "cg-count-pop" : ""}`}>
-                    ({favCount})
-                  </span>
-                )}
-              </button>
-            )}
-
-            {showShareButton && (
-              <button type="button" onClick={handleShare} className="cg-toolbar-btn">
-                <Share2 size={16} strokeWidth={1.6} />
-                <span>{tt('cg.distribuie')}</span>
-              </button>
-            )}
-
-            {allowOriginalDownloads && (
-              <button
-                type="button"
-                onClick={handleDownload}
-                disabled={downloadingAll}
-                className="cg-toolbar-btn cg-toolbar-btn--download"
-              >
-                <Download size={16} strokeWidth={1.6} />
-                <span>{downloadingAll ? tt('cg.se_descarca') : tt('cg.descarca')}</span>
-              </button>
-            )}
-          </div>
+          )}
         </div>
+
+        {/* Title of the gallery, once; the bar repeats it only after it scrolls away. */}
+        <header className="cg-intro">
+          {eventDateLabel && <div className="cg-intro-eyebrow">{eventDateLabel}</div>}
+          <h2 className="cg-intro-title" ref={setIntroTitleEl}>{galerie.nume}</h2>
+          <div className="cg-intro-rule" aria-hidden="true" />
+          <p className="cg-intro-count">{coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}</p>
+        </header>
 
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (
           <div className="cg-favorite-lists-bar" role="tablist" aria-label={tt('cg.liste_favorite')}>
@@ -2292,7 +2318,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   className="cg-folder-section"
                   data-folder-id={section.id}
                 >
-                  {section.id !== 'all' && (
+                  {section.id !== 'all' && clientGallerySections.length > 1 && (
                     <div className="cg-folder-section-header">
                       <h2>{section.name}</h2>
                       <span>{section.totalCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: section.totalCount })}</span>
@@ -2302,11 +2328,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   {section.photos.length > 0 ? (
                     <Masonry
                       breakpointCols={
-                        gridLayout === '3col'
-                          ? { default: 3, 900: 2, 640: 1 }
-                          : gridLayout === '4col'
-                            ? { default: 4, 1200: 3, 900: 2, 640: 1 }
-                            : { default: 4, 1320: 3, 900: 2, 640: 2, 340: 1 }
+                        gridLayout === '4col'
+                          ? { default: 4, 1200: 3, 900: 2, 640: 1 }
+                          : { default: 3, 1100: 2, 640: 1 }
                       }
                       className="cg-masonry"
                       columnClassName="cg-masonry-col"
@@ -2473,6 +2497,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             </>
           )}
         </div>
+        {pozeAfisate.length > 0 && !doarFavorite && (
+          <div className="cg-thanks">
+            <span className="cg-thanks-word">{tt('cg.thanks')}</span>
+            {profile.brandName && <span className="cg-thanks-brand">{profile.brandName}</span>}
+          </div>
+        )}
         </>
 
         {allowReviews && (

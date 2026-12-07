@@ -1,0 +1,276 @@
+/* Client gallery, fine-art look (Dec 2026). Overrides the inline styles of
+   ClientGallery.jsx with `.cg-root` in front, so it wins on specificity.
+   Mina palette: background #fcfbf9, text #2b2a28, muted #7d776f,
+   lines #e8e3da, gold #a8895a. */
+
+/* The root used overflow-x: hidden, which turned it into a scroll container
+   and stopped the bar from sticking. clip hides the same overflow without that. */
+div.cg-root {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* ── Sticky bar: studio | gallery name (after the title scrolls away) | actions ── */
+.cg-root .cg-toolbar.cg-toolbar--fine {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: rgba(252, 251, 249, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s ease;
+}
+.cg-root .cg-toolbar--fine.is-title-shown {
+  border-bottom-color: #e8e3da;
+}
+.cg-toolbar--fine .cg-toolbar-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 0 80px;
+}
+.cg-toolbar--fine .cg-toolbar-studio {
+  font-family: 'Jost', sans-serif;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #7d776f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cg-toolbar--fine .cg-toolbar-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 400;
+  color: #2b2a28;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42vw;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.cg-toolbar--fine.is-title-shown .cg-toolbar-title {
+  opacity: 1;
+  transform: none;
+}
+.cg-root .cg-toolbar--fine .cg-toolbar-right {
+  gap: 22px;
+  flex-wrap: nowrap;
+}
+.cg-root .cg-toolbar--fine .cg-toolbar-btn {
+  gap: 8px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2b2a28;
+}
+.cg-root .cg-toolbar--fine .cg-toolbar-btn:hover,
+.cg-root .cg-toolbar--fine .cg-toolbar-btn--active {
+  background: none;
+  border: none;
+  color: #a8895a;
+}
+.cg-root .cg-toolbar--fine .cg-toolbar-fav-badge {
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #a8895a;
+}
+.cg-root .cg-toolbar--fine .cg-client-name-indicator {
+  letter-spacing: 0.02em;
+}
+
+/* Folder tabs: a second, quiet row, only when there is more than one folder. */
+.cg-root .cg-toolbar--fine .cg-toolbar-left {
+  justify-content: center;
+  height: auto;
+  padding: 0 80px;
+  border-top: 1px solid #efebe4;
+}
+.cg-root .cg-toolbar--fine .cg-toolbar-tabs {
+  height: 44px;
+  gap: 28px;
+}
+.cg-root .cg-toolbar--fine .cg-tab-all {
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7d776f;
+  border-bottom-width: 1px;
+}
+.cg-root .cg-toolbar--fine .cg-tab-all:hover {
+  color: #2b2a28;
+}
+.cg-root .cg-toolbar--fine .cg-tab-all.is-active {
+  color: #2b2a28;
+  border-bottom-color: #a8895a;
+}
+
+/* ── Title, once ── */
+.cg-intro {
+  text-align: center;
+  padding: 72px 24px 64px;
+}
+.cg-intro-eyebrow {
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.cg-intro-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: #2b2a28;
+  max-width: 900px;
+  margin: 18px auto;
+}
+.cg-intro-rule {
+  width: 40px;
+  height: 1px;
+  background: #a8895a;
+  margin: 0 auto 18px;
+}
+.cg-intro-count {
+  margin: 0;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #7d776f;
+}
+
+/* ── Photos: whole, square corners, room to breathe ── */
+.cg-root .cg-gallery {
+  padding: 0 80px;
+}
+.cg-root .cg-masonry {
+  margin-left: -22px;
+}
+.cg-root .cg-masonry-col {
+  padding-left: 22px;
+}
+.cg-root .cg-masonry-col > div {
+  margin-bottom: 22px;
+}
+.cg-root .cg-item {
+  border-radius: 0;
+}
+.cg-root .cg-item:hover .cg-item-img--loaded {
+  transform: scale(1.008);
+}
+.cg-root .cg-item-overlay {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.3) 0%, transparent 100%);
+}
+.cg-root .cg-action-btn {
+  width: 36px;
+  height: 36px;
+  background: rgba(0, 0, 0, 0.26);
+  border: none;
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Several folders: centred, quiet section titles. */
+.cg-root .cg-folder-section + .cg-folder-section {
+  margin-top: 96px;
+}
+.cg-root .cg-folder-section-header {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 28px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.cg-root .cg-folder-section-header h2 {
+  font-size: 2rem;
+  font-weight: 400;
+}
+.cg-root .cg-folder-section-header span {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+
+/* ── Ending ── */
+.cg-thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 72px 24px 80px;
+}
+.cg-thanks-word {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 400;
+  color: #2b2a28;
+}
+.cg-thanks-brand {
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+
+/* ── Tablet ── */
+@media (max-width: 1100px) {
+  .cg-toolbar--fine .cg-toolbar-row,
+  .cg-root .cg-toolbar--fine .cg-toolbar-left { padding-left: 40px; padding-right: 40px; }
+  .cg-root .cg-gallery { padding: 0 40px; }
+}
+
+/* ── Phone: name on the left, icons only, photos edge to edge ── */
+@media (max-width: 768px) {
+  .cg-toolbar--fine .cg-toolbar-row {
+    grid-template-columns: 1fr auto;
+    min-height: 54px;
+    padding: 0 18px;
+  }
+  .cg-toolbar--fine .cg-toolbar-studio { display: none; }
+  .cg-toolbar--fine .cg-toolbar-title {
+    text-align: left;
+    font-size: 1.15rem;
+    max-width: 55vw;
+  }
+  .cg-root .cg-toolbar--fine .cg-toolbar-right { gap: 18px; }
+  .cg-root .cg-toolbar--fine .cg-toolbar-btn span:not(.cg-toolbar-fav-badge) { display: none; }
+  .cg-root .cg-toolbar--fine .cg-client-name-indicator { display: none; }
+  .cg-root .cg-toolbar--fine .cg-toolbar-left {
+    justify-content: flex-start;
+    padding: 0 18px;
+  }
+  .cg-root .cg-toolbar--fine .cg-toolbar-tabs { gap: 20px; }
+  .cg-intro { padding: 40px 20px 34px; }
+  .cg-intro-title { font-size: 2.2rem; }
+  .cg-root .cg-gallery { padding: 0; }
+  .cg-root .cg-masonry { margin-left: -10px; }
+  .cg-root .cg-masonry-col { padding-left: 10px; }
+  .cg-root .cg-masonry-col > div { margin-bottom: 10px; }
+  .cg-root .cg-folder-section-header { padding: 0 18px; }
+  .cg-root .cg-empty { padding-left: 18px; padding-right: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-toolbar--fine .cg-toolbar-title { transition: none; }
+}
