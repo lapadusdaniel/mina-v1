@@ -6,6 +6,7 @@ Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în rom
 FUNCȚII PRINCIPALE
 - Fotograful creează galerii, încarcă fotografii și le poate organiza în foldere.
 - Galeria poate fi previzualizată, trimisă prin link, email, WhatsApp sau Messenger și protejată cu parolă.
+- Galeria clientului se deschide cu o copertă; clientul intră în galerie cu butonul Deschide galeria sau pur și simplu dând scroll în jos (swipe în sus pe telefon).
 - Clientul poate marca fotografii favorite, poate crea liste de selecție și poate trimite selecția finală fotografului.
 - După finalizare, selecția clientului se blochează. Fotograful o poate redeschide din secțiunea Selecții a galeriei.
 - Pentru Lightroom, fotograful poate copia lista numelor fișierelor din sertarul Selecții.
