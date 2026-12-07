@@ -21,6 +21,7 @@ GALERII
 - Linkul se trimite din butonul Trimite galeria.
 - Preview-ul clientului se deschide din iconița cu ochi din antetul galeriei.
 - Galeriile pot fi fixate, arhivate, mutate în coș și restaurate. Active, Arhivate și Coș sunt filtre în Galerii.
+- În lista Galerii, fiecare galerie arată numărul de fișiere, mărimea și, după ce apar, vizualizările și descărcările clienților. O vizualizare înseamnă un client care deschide galeria (o dată pe sesiune de browser); descărcările înseamnă numărul de fotografii descărcate, una câte una sau în ZIP. Vizitele fotografului logat în contul lui nu se numără. Cifrele se numără din 7 decembrie 2026; vizitele de dinainte nu au fost înregistrate. Nu există încă o pagină separată de statistici.
 - Fiecare galerie expiră: implicit după 3 luni, maximum după un an, cu posibilitate de prelungire din setările galeriei.
 - Fotograful primește un email cu 7 zile înainte de expirare.
 - O galerie expirată trece în Coș, unde poate fi restaurată 30 de zile; apoi se șterge definitiv.
