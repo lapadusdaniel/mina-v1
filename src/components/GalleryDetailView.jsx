@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { tt } from '../i18n'
 import Masonry from 'react-masonry-css'
 import { httpsCallable } from 'firebase/functions'
-import { Check, ChevronLeft, ChevronRight, Eye, FolderPlus, ImagePlus, Link as LinkIcon, MessageCircle, MoreHorizontal, Pencil, Settings, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Eye, FolderPlus, ImagePlus, Link as LinkIcon, MessageCircle, MoreHorizontal, Pencil, Send, Settings, Trash2, X } from 'lucide-react'
 import AdminSelections from './AdminSelections'
 import GallerySettingsModal from './GallerySettingsModal'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
@@ -11,6 +11,8 @@ import { getGalleryPublicPath, getGalleryPublicUrl } from '../utils/publicLinks'
 import { shouldShowDefaultFolderTab } from '../modules/galleries/folder-visibility'
 import { trackEvent } from '../services/analytics'
 import { useNearViewport } from '../hooks/useNearViewport'
+import { formatGalleryMeta } from '../modules/galleries/gallery-meta'
+import './DashboardFineArt.css'
 import { useFileDrop } from '../hooks/useFileDrop'
 import GalleryDropOverlay from './GalleryDropOverlay'
 
@@ -497,10 +499,10 @@ export default function GalleryDetailView({
   const getEffectiveFolderId = (folderId) => String(folderId || '').trim() || DEFAULT_FOLDER_ID
 
   const masonryBreakpoints = {
-    default: 4,
-    1200: 3,
-    800: 2,
-    500: 1
+    default: 5,
+    1500: 4,
+    1150: 3,
+    760: 2
   }
 
   useEffect(() => {
@@ -1076,15 +1078,20 @@ export default function GalleryDetailView({
   return (
     <div className="dashboard-root">
       <GalleryDropOverlay visible={fileDragActive} folderName={dropFolderName} busy={uploading} />
-      <div className="dashboard-gallery-header">
-        <div className="dashboard-header-left">
-          <button onClick={onBack} className="dashboard-back-btn">
-            {tt('gallery.inapoi')}
-          </button>
-          <div>
-            <h2 className="dashboard-gallery-title">{galerie.nume}</h2>
-            <p className="dashboard-gallery-subtitle">{subtitle}</p>
-          </div>
+      <div className="dashboard-gallery-header dashboard-gallery-header--fine">
+        <button onClick={onBack} className="dashboard-back-btn">
+          {tt('gallery.inapoi')}
+        </button>
+        <div className="dashboard-gallery-hero">
+        <div className="dashboard-gallery-heading">
+          <h2 className="dashboard-gallery-title">{galerie.nume}</h2>
+          <p className="dashboard-gallery-subtitle" title={subtitle}>
+            {formatGalleryMeta(galerie, totalPhotosCount).map((part, index) => (
+              <span key={index}>{part}</span>
+            ))}
+          </p>
+        </div>
+        <div className="dashboard-header-actions">
           <input
             ref={fileInputRef}
             type="file"
@@ -1100,15 +1107,15 @@ export default function GalleryDetailView({
           >
             {uploading ? `${uploadProgress}%` : tt('gallery.adauga_poze')}
           </button>
-        </div>
-        <div className="dashboard-header-actions">
           <AdminSelections galerie={galerie} userId={user?.uid} />
           <button
             type="button"
             onClick={openSendLinkModal}
             className="dashboard-preview-btn"
+            title={tt('gallery.trimite_galeria')}
           >
-            {tt('gallery.trimite_galeria')}
+            <Send size={15} />
+            <span className="dashboard-btn-label">{tt('gallery.trimite_galeria')}</span>
           </button>
           <button
             type="button"
@@ -1123,7 +1130,7 @@ export default function GalleryDetailView({
             title={tt('gallery.deschide_galeria_asa_cum_o')}
           >
             <Eye size={15} />
-            {tt('gallery.preview_client')}
+            <span className="dashboard-btn-label">{tt('gallery.preview_client')}</span>
           </button>
           <button
             type="button"
@@ -1134,6 +1141,7 @@ export default function GalleryDetailView({
           >
             <Settings size={16} />
           </button>
+        </div>
         </div>
       </div>
 

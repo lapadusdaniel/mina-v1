@@ -1,0 +1,230 @@
+/* Dashboard, fine-art look (Dec 2026): one button style, gold accents only,
+   quiet menu, the gallery title given room, photos with square corners.
+   Selectors are one step more specific than Dashboard.css so they win. */
+
+/* ── Side menu: small capitals, a gold line for the active item ── */
+.sidebar-nav .dashboard-sidebar-btn {
+  margin: 1px 0;
+  width: 100%;
+  padding: 10px 24px;
+  border-radius: 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.sidebar-nav .dashboard-sidebar-btn:hover {
+  background: transparent;
+  color: #2b2a28;
+}
+.sidebar-nav .dashboard-sidebar-btn.active {
+  background: transparent;
+  color: #2b2a28;
+  font-weight: 400;
+}
+.sidebar-nav .dashboard-sidebar-btn .dashboard-sidebar-btn-indicator {
+  width: 2px;
+  height: 18px;
+  margin-left: -24px;
+  margin-right: 13px;
+  border-radius: 0;
+}
+.sidebar-nav .dashboard-sidebar-btn.active .dashboard-sidebar-btn-indicator {
+  background: #a8895a;
+}
+.sidebar-nav .dashboard-sidebar-btn--secondary-start {
+  border-radius: 0;
+}
+
+/* ── Gallery page header: back link, big title + details, one row of buttons ── */
+.dashboard-root .dashboard-gallery-header--fine {
+  position: static;
+  height: auto;
+  display: block;
+  padding: 24px 56px 26px;
+  background: #fcfbf9;
+  border-bottom: none;
+}
+.dashboard-gallery-header--fine .dashboard-back-btn {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.dashboard-gallery-header--fine .dashboard-gallery-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-top: 14px;
+}
+.dashboard-gallery-header--fine .dashboard-gallery-heading {
+  min-width: 0;
+}
+.dashboard-root .dashboard-gallery-header--fine .dashboard-gallery-title {
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  font-style: normal;
+  line-height: 1.05;
+  letter-spacing: 0;
+  margin: 0 0 10px;
+}
+.dashboard-root .dashboard-gallery-header--fine .dashboard-gallery-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #7d776f;
+  letter-spacing: 0.01em;
+}
+.dashboard-gallery-header--fine .dashboard-gallery-subtitle span + span::before {
+  content: '·';
+  margin: 0 12px;
+  color: #cfc8bc;
+}
+.dashboard-root .dashboard-gallery-header--fine .dashboard-header-actions {
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* One button style for all of them: thin outline, small corners. */
+.dashboard-gallery-header--fine .dashboard-add-poze-btn,
+.dashboard-gallery-header--fine .dashboard-preview-btn,
+.dashboard-gallery-header--fine .dashboard-settings-btn,
+.dashboard-gallery-header--fine .dashboard-selections-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid #e8e3da;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2b2a28;
+  white-space: nowrap;
+  transform: none;
+}
+.dashboard-gallery-header--fine .dashboard-settings-btn {
+  width: 38px;
+  padding: 0;
+}
+.dashboard-gallery-header--fine .dashboard-add-poze-btn {
+  border-color: #a8895a;
+  color: #a8895a;
+}
+.dashboard-gallery-header--fine .dashboard-add-poze-btn:hover:not(:disabled) {
+  background: #a8895a;
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+}
+.dashboard-gallery-header--fine .dashboard-preview-btn:hover,
+.dashboard-gallery-header--fine .dashboard-settings-btn:hover,
+.dashboard-gallery-header--fine .dashboard-selections-trigger:hover {
+  background: transparent;
+  border-color: #2b2a28;
+  color: #2b2a28;
+}
+
+/* ── Folder tabs: small capitals, gold for the open folder ── */
+.dashboard-root .dashboard-folders-section {
+  padding: 0 56px;
+  background: #fcfbf9;
+  border-bottom: 1px solid #e8e3da;
+}
+.dashboard-root .dashboard-folder-chip {
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7d776f;
+  border-bottom-width: 1px;
+}
+.dashboard-root .dashboard-folder-chip.is-active {
+  color: #2b2a28;
+  border-bottom-color: #a8895a;
+}
+.dashboard-root .dashboard-folder-chip .dashboard-folder-chip-count,
+.dashboard-root .dashboard-folder-chip.is-active .dashboard-folder-chip-count {
+  color: #a8895a;
+  letter-spacing: 0;
+}
+
+/* ── Photos: square corners, no shadows or lifting ── */
+.dashboard-root .dashboard-gallery-content {
+  padding: 28px 56px 60px;
+}
+.dashboard-root .masonry-grid {
+  margin-left: -14px;
+}
+.dashboard-root .masonry-grid_column {
+  padding-left: 14px;
+}
+.dashboard-root .dashboard-masonry-item {
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 14px;
+}
+.dashboard-root .dashboard-masonry-item:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Help button: a quiet "?" instead of a black pill ── */
+.mina-help .mina-help-trigger {
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  justify-content: center;
+  border: 1px solid #e8e3da;
+  background: #fcfbf9;
+  color: #7d776f;
+  box-shadow: 0 4px 16px rgba(43, 42, 40, 0.08);
+}
+.mina-help .mina-help-trigger span {
+  display: none;
+}
+
+/* ── Phone: compact, one row; only "Add photos" keeps its text ── */
+@media (max-width: 768px) {
+  .dashboard-root .dashboard-gallery-header--fine { padding: 16px 18px 18px; }
+  .dashboard-gallery-header--fine .dashboard-gallery-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .dashboard-root .dashboard-gallery-header--fine .dashboard-gallery-title { font-size: 1.8rem; }
+  .dashboard-root .dashboard-gallery-header--fine .dashboard-gallery-subtitle { font-size: 11.5px; }
+  .dashboard-gallery-header--fine .dashboard-gallery-subtitle span + span::before { margin: 0 8px; }
+  .dashboard-root .dashboard-gallery-header--fine .dashboard-header-actions { gap: 8px; flex-wrap: nowrap; }
+  .dashboard-gallery-header--fine .dashboard-add-poze-btn,
+  .dashboard-gallery-header--fine .dashboard-preview-btn,
+  .dashboard-gallery-header--fine .dashboard-settings-btn,
+  .dashboard-gallery-header--fine .dashboard-selections-trigger {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    gap: 6px;
+  }
+  .dashboard-gallery-header--fine .dashboard-preview-btn,
+  .dashboard-gallery-header--fine .dashboard-settings-btn {
+    width: 32px;
+    padding: 0;
+  }
+  .dashboard-gallery-header--fine .dashboard-btn-label { display: none; }
+  .dashboard-root .dashboard-folders-section { padding: 0 18px; }
+  .dashboard-root .dashboard-gallery-content { padding: 16px 18px 40px; }
+  .dashboard-root .masonry-grid { margin-left: -8px; }
+  .dashboard-root .masonry-grid_column { padding-left: 8px; }
+  .dashboard-root .dashboard-masonry-item { margin-bottom: 8px; }
+}
