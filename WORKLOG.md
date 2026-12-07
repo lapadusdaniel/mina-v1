@@ -715,3 +715,8 @@
 
 - `3909159` — coperta apare imediat ce galeria e cunoscută (și deblocată), lista de poze se încarcă în spate (pe copertă numărul salvat, în galerie „Se încarcă fotografiile…” în loc de „goală”); coperta pornește direct de la poza aleasă (`coverKey`, cu revenire la prima poză dacă a fost ștearsă); profilul și logo-ul se încarcă în paralel; lista de poze vine din înregistrările Mina (`galerii/{id}/photos`), în ordinea din stocare, iar listarea din Backblaze (1,5 s) se folosește doar pentru galeriile fără înregistrări. Copiile rămase din încărcări întrerupte nu mai apar la clienți.
 - Publicat: hosting. Verificare live pe nunta Nicoleta și Marian (1702 poze): poza de copertă cerută la ~2,3 s și coperta clară vizibilă la ~2,4 s (înainte 3,9–5,8 s), nicio listare din stocare, „1702 fotografii” pe copertă. Fișierele `ClientGallery-DQuFSnDQ.js` și `App-CcLqyMdt.js` identice cu cele locale. 139/139 teste.
+
+### 2026-12-08 — Dashboard: miniaturile se încarcă doar lângă ecran
+
+- `3e5c1b8` — la deschiderea unei galerii, dashboard-ul cerea toate miniaturile deodată (1702 la nunta Nicoleta și Marian, ~85 MB), așa că cele vizibile așteptau după restul, iar „Preview client” se deschidea greu în timpul ăsta. Acum fiecare miniatură se cere doar când ajunge la 800 px de ecran (`useNearViewport`).
+- Publicat: hosting. Verificare live în Chrome-ul lui Daniel (logat): la deschiderea galeriei 42 de cereri de miniaturi în loc de 1702, după scroll 65; galeria clientului deschisă ca proprietar: coperta clară la ~3,3 s. Fișierul `Dashboard-CSxD_KSR.js` identic cu cel local. 139/139 teste.
