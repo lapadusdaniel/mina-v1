@@ -80,7 +80,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 - Google Ads: cont separat „Mina” (962-027-3984), activ, legat de GA4; campania e în `docs/google-ads-mina/` (încărcare în masă: `mina-cautare-ro-fara-negative.csv`; negativele se adaugă din interfață, `mina-cuvinte-negative.txt`). Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
-- ESLint 9, teste node native (`npm test`, 104 teste la 4 dec 2026)
+- ESLint 9, teste node native (`npm test`, 110 teste la 7 dec 2026)
 - Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `qa:guards`, `qa:contact`, `smoke`, `preflight`, `check:env`
 
 ### Deploy (manual, NU există deploy automat din GitHub)
@@ -179,7 +179,7 @@ mina-v1/
 
 **Landing:** temă light, prețuri, formular de contact funcțional (`submitContactMessage`), preview social (`og-image.jpg`).
 
-**Dashboard:** trei secțiuni — Galerii, Brand, Cont (Plan, Facturare, Detalii cont, Securitate).
+**Dashboard:** trei secțiuni — Galerii, Brand, Cont (Plan, Facturare, Detalii cont, Securitate). În lista de galerii: vizualizări și fotografii descărcate de clienți, numărate din 7 dec 2026 prin `recordGalleryActivity` (fără vizitele fotografului).
 
 ---
 

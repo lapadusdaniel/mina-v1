@@ -663,3 +663,10 @@
 - `71bc62a` — `AdminGalleryTable.jsx` nu mai citește cheia veche `fotolio-pinned-galleries` și nu mai rulează migrarea o-singură-dată spre `mina-pinned-galleries` (rulează din februarie). Galeriile fixate rămân sub cheia Mina.
 - Hosting publicat. Verificare live: chunk-ul `Dashboard-BdUeW8Zy.js` de pe cloudbymina.com și mina-v1-aea51.web.app conține `mina-pinned-galleries` și nu mai conține `fotolio-pinned-galleries`; pagina principală 200. 104/104 teste, build OK, lint OK.
 - `fotolio_nume_client` din galeria clientului rămâne intenționat.
+
+### 2026-12-07 — Vizualizări și descărcări ale clienților, numărate pe server
+
+- `03f7547` — funcție nouă `recordGalleryActivity` (us-central1). Galeria clientului numără o vizualizare pe sesiune de browser și fiecare fotografie descărcată (din grilă, din vizualizarea mare sau din ZIP). Nu se numără vizitele fotografului logat, galeriile din coș, inactive sau expirate. Limită pe IP: 20 de vizualizări și 300 de raportări de descărcare pe oră per galerie. Dacă numărarea eșuează, clientul nu observă nimic.
+- Înainte, contorul de vizualizări scria direct în `galerii/{id}` și era respins de regulile Firestore (clientul nu are drept de scriere), iar descărcările nu erau numărate deloc. Cifrele pornesc de la zero acum.
+- Ghidul „Ajutor” (`MINA_KNOWLEDGE`) explică cifrele; `askMinaAssistant` republicată.
+- Publicat: `functions:recordGalleryActivity`, hosting, `functions:askMinaAssistant`. Verificare live: apel anonim către funcție pentru o galerie inexistentă → `{ok: true, counted: false}`; chunk-urile `ClientGallery-DT-gYClS.js` și `appBootstrap-xN_WzhoK.js` de pe cloudbymina.com identice cu cele locale. 110/110 teste, build OK, lint 0 erori. De confirmat creșterea cifrelor pe o galerie reală.

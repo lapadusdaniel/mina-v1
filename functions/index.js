@@ -40,6 +40,10 @@ const {
   normalizeSelectionStatus,
   toClientSelectionId,
 } = require('./src/services/selection-finalization.service')
+const {
+  normalizeActivityReport,
+  shouldCountGalleryActivity,
+} = require('./src/services/gallery-activity.service')
 
 if (!admin.apps.length) {
   admin.initializeApp()
@@ -2947,6 +2951,51 @@ exports.submitGalleryReview = onCall(
     if (rating !== null) data.rating = rating
     await reviewRef.set(data)
     return { ok: true, accepted: true, id: reviewRef.id }
+  }
+)
+
+// Client gallery views and photo downloads, shown to the photographer in the
+// gallery list. Counting never blocks the client: anything that cannot be
+// counted returns { counted: false }.
+exports.recordGalleryActivity = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 20,
+  },
+  async (request) => {
+    const galleryId = normalizeGalleryId(request.data?.galleryId)
+    if (!galleryId) return { ok: true, counted: false }
+
+    const galleryRef = db.collection('galerii').doc(galleryId)
+    const gallerySnap = await galleryRef.get()
+    if (!gallerySnap.exists) return { ok: true, counted: false }
+    const galleryData = gallerySnap.data() || {}
+
+    const report = normalizeActivityReport(request.data, galleryData)
+    if (!report) return { ok: true, counted: false }
+    if (!shouldCountGalleryActivity(galleryData, String(request.auth?.uid || ''))) {
+      return { ok: true, counted: false }
+    }
+
+    try {
+      await enforcePublicWriteRateLimit(request, {
+        scope: `activity-${report.kind}`,
+        galleryId,
+        maxCount: report.kind === 'view' ? 20 : 300,
+        windowMs: 60 * 60 * 1000,
+        minIntervalMs: 0,
+      })
+    } catch (error) {
+      if (error instanceof HttpsError && error.code === 'resource-exhausted') {
+        return { ok: true, counted: false }
+      }
+      throw error
+    }
+
+    await galleryRef.update({
+      [report.field]: admin.firestore.FieldValue.increment(report.count),
+    })
+    return { ok: true, counted: true }
   }
 )
 

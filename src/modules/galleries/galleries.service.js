@@ -685,6 +685,20 @@ export function createGalleriesModule({ db }) {
       }
     },
 
+    // Counts a client view or photo downloads; never throws, the client gallery
+    // must keep working if counting fails.
+    async recordGalleryActivity(galleryId, kind, count = 1) {
+      if (!galleryId || !['view', 'download'].includes(kind)) return false
+      const safeCount = Math.max(1, Math.floor(Number(count) || 1))
+      try {
+        const callable = httpsCallable(functions, 'recordGalleryActivity')
+        const response = await callable({ galleryId, kind, count: safeCount })
+        return response?.data?.counted === true
+      } catch (_) {
+        return false
+      }
+    },
+
     async listGalleryReviews(galleryId, maxItems = 50) {
       if (!galleryId) return []
       const cappedLimit = Math.max(1, Math.min(100, Number(maxItems) || 50))
