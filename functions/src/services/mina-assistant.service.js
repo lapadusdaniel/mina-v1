@@ -18,6 +18,7 @@ GALERII
 - O galerie nouă se creează din Galerii → Adaugă galerie.
 - Fotografii suplimentare se încarcă din interiorul galeriei cu Adaugă poze.
 - Fotografiile se pot și trage din Finder/Explorer direct în galeria deschisă; se încarcă în folderul deschis. O nuntă întreagă (peste 1000 de fotografii) se poate încărca dintr-o dată; pagina trebuie lăsată deschisă până se termină. Dacă unele fotografii nu reușesc, Mina le sare, continuă cu restul și la final spune care au rămas, ca să fie reîncărcate doar acelea.
+- O încărcare întreruptă se reia selectând din nou toate fotografiile: Mina recunoaște fotografiile deja urcate (după nume și data fișierului), întreabă și le urcă doar pe cele lipsă, fără dubluri.
 - Setările galeriei includ identitate, aspect, acces, parolă, descărcări, selecții și expirare.
 - Linkul se trimite din butonul Trimite galeria.
 - Preview-ul clientului se deschide din iconița cu ochi din antetul galeriei.

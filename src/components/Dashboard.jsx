@@ -28,7 +28,16 @@ import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
 import { useFileDrop } from '../hooks/useFileDrop'
+import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
 import {
+  COMPRESSION_CONCURRENCY,
+  UPLOAD_CONCURRENCY,
+  createLimiter,
+  createSingleFlight,
+  runPool,
+} from '../modules/media/upload-pool'
+import {
+  PRESIGN_MAX_AGE_MS,
   fetchWithRateLimitRetry,
   needsFreshPresign,
   summarizeFailedNames,
@@ -516,12 +525,28 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
   // Logica Upload (Original + Medium + Thumb)
   const handleUploadPoze = async (e) => {
-    const files = Array.from(e.target.files)
+    let files = Array.from(e.target.files)
     if (!files.length || !galerieActiva) return
     if (!emailVerified) {
       alert(tt('dash.confirma_adresa_de_email_inainte'))
       e.target.value = ''
       return
+    }
+    // Resuming an interrupted upload: photos already in the gallery (same name
+    // and modification time) are skipped, so nothing is uploaded twice.
+    const existingPhotos = await galleriesService.listPhotoMetadata(galerieActiva.id).catch(() => [])
+    const { fresh, duplicates } = splitAlreadyUploaded(files, existingPhotos)
+    if (duplicates.length > 0) {
+      if (fresh.length === 0) {
+        alert(tt('dash.upload_all_already_there', { n: duplicates.length }))
+        e.target.value = ''
+        return
+      }
+      if (!window.confirm(tt('dash.upload_skip_already_there', { dup: duplicates.length, fresh: fresh.length }))) {
+        e.target.value = ''
+        return
+      }
+      files = fresh
     }
     cancelUploadRef.current = false
     const sessionId = ++uploadSessionRef.current
@@ -591,7 +616,6 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         : DEFAULT_FOLDER_ID
       let uploadedStorageBytes = 0
       let firstUploadedOriginal = ''
-      const BATCH_SIZE = 5
       const uploadPlans = files.map((file, fileIndex) => {
         const baseName = `${Date.now()}-${fileIndex}-${(file.name || 'image').replace(/[^a-zA-Z0-9.-]/g, '_')}`
         const baseNameNoExt = baseName.replace(/\.[^.]+$/, '')
@@ -668,35 +692,51 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         }
       }
 
-      for (let batchStart = 0; batchStart < uploadPlans.length; batchStart += BATCH_SIZE) {
-        const batch = uploadPlans.slice(batchStart, batchStart + BATCH_SIZE)
-        idToken = await authService.getCurrentIdToken()
-        if (needsFreshPresign({
-          batchEnd: batchStart + batch.length,
-          presignedUntilIndex,
-          presignedAt,
-          now: Date.now(),
-        })) {
-          const chunkEnd = Math.min(uploadPlans.length, batchStart + PRESIGN_FILES_PER_REQUEST)
-          await presignPlans(uploadPlans.slice(batchStart, chunkEnd))
-          presignedUntilIndex = chunkEnd
-          presignedAt = Date.now()
+      // Continuous pool: UPLOAD_CONCURRENCY photos in flight; when one finishes
+      // the next starts. Web-size copies are made a few at a time.
+      const compressionLimiter = createLimiter(COMPRESSION_CONCURRENCY)
+      const presignOnce = createSingleFlight()
+      let lowestUploadedIndex = Number.POSITIVE_INFINITY
+      let missedPhotoCountUpdates = 0
+      const presignIsNeeded = (index) => needsFreshPresign({
+        batchEnd: index + 1,
+        presignedUntilIndex,
+        presignedAt,
+        now: Date.now(),
+      })
+      const ensurePresigned = async (index) => {
+        for (let attempt = 0; attempt < 3 && presignIsNeeded(index); attempt += 1) {
+          await presignOnce(async () => {
+            if (!presignIsNeeded(index)) return
+            const stale = presignedAt > 0 && (Date.now() - presignedAt) > PRESIGN_MAX_AGE_MS
+            const start = stale ? index : Math.min(presignedUntilIndex, index)
+            const chunkEnd = Math.min(uploadPlans.length, Math.max(start + PRESIGN_FILES_PER_REQUEST, index + 1))
+            await presignPlans(uploadPlans.slice(start, chunkEnd))
+            presignedUntilIndex = chunkEnd
+            presignedAt = Date.now()
+          })
         }
+      }
 
-        const batchResults = await Promise.all(
-          batch.map((plan) => uploadFileSafely(plan, async ({ file, fileIndex, origPath, mediumPath, thumbPath }) => {
+      await runPool(uploadPlans, UPLOAD_CONCURRENCY, async (plan, index) => {
+        idToken = await authService.getCurrentIdToken()
+        await ensurePresigned(index)
+        const result = await uploadFileSafely(plan, async ({ file, fileIndex, origPath, mediumPath, thumbPath }) => {
 
-            const mediumFile = await imageCompression(file, {
-              maxWidthOrHeight: MEDIUM_MAX_DIMENSION,
-              fileType: 'image/webp',
-              initialQuality: MEDIUM_QUALITY,
-              useWebWorker: true,
-            })
-            const thumbFile = await imageCompression(mediumFile || file, {
-              maxWidthOrHeight: THUMB_MAX_DIMENSION,
-              fileType: 'image/webp',
-              initialQuality: THUMB_QUALITY,
-              useWebWorker: true,
+            const { mediumFile, thumbFile } = await compressionLimiter(async () => {
+              const medium = await imageCompression(file, {
+                maxWidthOrHeight: MEDIUM_MAX_DIMENSION,
+                fileType: 'image/webp',
+                initialQuality: MEDIUM_QUALITY,
+                useWebWorker: true,
+              })
+              const thumb = await imageCompression(medium || file, {
+                maxWidthOrHeight: THUMB_MAX_DIMENSION,
+                fileType: 'image/webp',
+                initialQuality: THUMB_QUALITY,
+                useWebWorker: true,
+              })
+              return { mediumFile: medium, thumbFile: thumb }
             })
             const variantSizes = [
               Number(file.size || 0),
@@ -758,24 +798,27 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               lastModified: file.lastModified ? new Date(file.lastModified) : null,
               createdAt: new Date(),
             })
+            // Several photos finish at once; a busy gallery document must not fail a
+            // photo that is already stored. Missed counts are added at the end.
             await galleriesService.updateGallery(galerieActiva.id, { poze: increment(1) })
+              .catch(() => { missedPhotoCountUpdates += 1 })
 
             return {
               uploadedSize: Number(file.size || 0) + Number(mediumFile.size || 0) + Number(thumbFile.size || 0),
               originalPath: origPath,
             }
-          }))
-        )
-
-        batchResults.forEach((result) => {
-          if (!result) return
-          const { uploadedSize, originalPath } = result
-          uploadedFileCount += 1
-          uploadedStorageBytes += uploadedSize
-          if (!firstUploadedOriginal) firstUploadedOriginal = originalPath
         })
-
-        if (cancelUploadRef.current) break
+        if (!result) return
+        uploadedFileCount += 1
+        uploadedStorageBytes += result.uploadedSize
+        // The cover is the first photo in the folder's order, not the first to finish.
+        if (index < lowestUploadedIndex) {
+          lowestUploadedIndex = index
+          firstUploadedOriginal = result.originalPath
+        }
+      }, { shouldStop: () => cancelUploadRef.current })
+      if (missedPhotoCountUpdates > 0) {
+        await galleriesService.updateGallery(galerieActiva.id, { poze: increment(missedPhotoCountUpdates) }).catch(() => {})
       }
 
       if (explicitFolderIds.has(uploadFolderId)) {

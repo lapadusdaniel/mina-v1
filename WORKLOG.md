@@ -686,3 +686,11 @@
 - `48f4da1` — într-o galerie deschisă, fotografiile trase din Finder se încarcă în folderul deschis (același drum ca „Adaugă poze”), cu un chenar care numește folderul; oriunde altundeva în dashboard fișierele trase sunt ignorate. Înainte, Chrome deschidea fiecare fișier într-un tab (Daniel: 1700 de taburi). Se iau doar imaginile.
 - Ghidul „Ajutor” explică tragerea pozelor și încărcarea unei nunți întregi; `askMinaAssistant` republicată.
 - Publicat: hosting. Verificare live (tragere simulată, fișier text, nimic urcat): în galerie apare „Lasă fotografiile aici / Se încarcă în „Galeria mea””, dragover și drop sunt oprite din comportamentul implicit, chenarul dispare după drop; pe Brand drop-ul e oprit, fără chenar. Chunk `Dashboard-DM0dF3oj.js` identic cu cel local. 120/120 teste, build OK, lint 0 erori.
+
+### 2026-12-07 — Încărcări: 8 poze în paralel, reluare fără dubluri; Backblaze fără limită
+
+- `fe68ee8` — încărcarea rulează continuu cu 8 poze în paralel (variantele web câte 3), în loc de grupuri de 5 care așteptau cea mai lentă poză; presemnarea e comună (50 de poze odată); coperta rămâne prima poză din ordine; contorul `poze` nu mai poate face o poză să eșueze. Worker: limita de scrieri 180 → 600 pe minut pe IP.
+- `8c9132d` — reluare fără dubluri: la alegerea pozelor, cele deja în galerie (același nume și aceeași dată a fișierului) sunt sărite, după confirmare.
+- Backblaze: contul ajunsese la limita gratuită de 10 GB („storage cap exceeded”), deci nimeni nu mai putea urca. Daniel a adăugat cardul; Daily Storage Cap salvat pe „No Cap” (cu OK-ul lui). Încărcările au mers din nou după câteva minute.
+- Ghidul „Ajutor” explică reluarea; `askMinaAssistant` republicată.
+- Publicat: worker (`fe0c2013`), hosting. Verificare live: chunk-urile `Dashboard-C2Rmy9CT.js` și `App-yXf68I0Y.js` identice cu cele locale; presign + PUT + confirm de test → 200 (fișier șters). Galeria nunții Nicoleta și Marian: 732 de poze, fără nume dublate (contorul `poze` arată 736). 128/128 teste. Viteza nouă de măsurat la reluarea nunții.
