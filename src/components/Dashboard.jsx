@@ -27,6 +27,12 @@ import { trackEvent } from '../services/analytics'
 import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
+import {
+  fetchWithRateLimitRetry,
+  needsFreshPresign,
+  summarizeFailedNames,
+  withRetry,
+} from '../modules/media/upload-resilience'
 
 const {
   auth: authService,
@@ -569,7 +575,9 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
     }
     try {
-      const idToken = await authService.getCurrentIdToken()
+      // Refreshed before every batch: a whole wedding can take longer than the
+      // one hour an ID token (and a presigned URL) stays valid.
+      let idToken = await authService.getCurrentIdToken()
       const explicitFolderIds = new Set(galleryFolders.map((folder) => folder.id))
       const hasExplicitFolders = explicitFolderIds.size > 0
       const uploadFolderId = hasExplicitFolders
@@ -594,50 +602,85 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       const presignedUrlByKey = new Map()
       const workerBaseUrl = String(import.meta.env.VITE_R2_WORKER_URL || '').trim().replace(/\/+$/, '')
 
-      if (workerBaseUrl) {
-        const presignFiles = uploadPlans.flatMap(({ file, origPath, mediumPath, thumbPath }) => ([
+      // Presigned URLs are requested just before they are needed (50 photos at a
+      // time, 3 files each) and renewed before their one-hour expiry.
+      const PRESIGN_FILES_PER_REQUEST = 50
+      let presignedUntilIndex = 0
+      let presignedAt = 0
+      const presignPlans = async (plans) => {
+        if (!workerBaseUrl || !plans.length) return
+        const presignFiles = plans.flatMap(({ file, origPath, mediumPath, thumbPath }) => ([
           { key: origPath, contentType: file.type || 'image/jpeg', maxBytes: file.size },
           { key: mediumPath, contentType: 'image/webp', maxBytes: file.size },
           { key: thumbPath, contentType: 'image/webp', maxBytes: file.size },
         ]))
-
         try {
-          for (let presignStart = 0; presignStart < presignFiles.length; presignStart += 100) {
-            if (cancelUploadRef.current) break
+          const response = await fetchWithRateLimitRetry(() => fetch(`${workerBaseUrl}/presign`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({
+              galleryId: galerieActiva.id,
+              files: presignFiles,
+            }),
+          }))
 
-            const chunk = presignFiles.slice(presignStart, presignStart + 100)
-            const response = await fetch(`${workerBaseUrl}/presign`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${idToken}`,
-              },
-              body: JSON.stringify({
-                galleryId: galerieActiva.id,
-                files: chunk,
-              }),
-            })
-
-            if (!response.ok) {
-              throw new Error(`Presign failed (${response.status})`)
-            }
-
-            const payload = await response.json().catch(() => ({}))
-            const urls = Array.isArray(payload?.urls) ? payload.urls : []
-            urls.forEach(({ key, url, contentType }) => {
-              if (key && url) presignedUrlByKey.set(key, { url, contentType: contentType || '' })
-            })
+          if (!response.ok) {
+            throw new Error(`Presign failed (${response.status})`)
           }
+
+          const payload = await response.json().catch(() => ({}))
+          const urls = Array.isArray(payload?.urls) ? payload.urls : []
+          urls.forEach(({ key, url, contentType }) => {
+            if (key && url) presignedUrlByKey.set(key, { url, contentType: contentType || '' })
+          })
         } catch (error) {
+          plans.forEach(({ origPath, mediumPath, thumbPath }) => {
+            presignedUrlByKey.delete(origPath)
+            presignedUrlByKey.delete(mediumPath)
+            presignedUrlByKey.delete(thumbPath)
+          })
           console.warn('Presigned upload unavailable, falling back to Worker PUT.', error)
+        }
+      }
+
+      // One photo that fails (after one retry) is skipped and listed at the end,
+      // instead of stopping the whole upload.
+      const failedUploads = []
+      let uploadedFileCount = 0
+      const uploadFileSafely = async (plan, uploadFile) => {
+        try {
+          return await withRetry(() => uploadFile(plan), {
+            attempts: 2,
+            delayMs: 2000,
+            shouldRetry: () => !cancelUploadRef.current,
+          })
+        } catch (error) {
+          console.error('Upload failed:', plan.file?.name, error)
+          failedUploads.push({ name: plan.file?.name || '', message: String(error?.message || error) })
+          return null
         }
       }
 
       for (let batchStart = 0; batchStart < uploadPlans.length; batchStart += BATCH_SIZE) {
         const batch = uploadPlans.slice(batchStart, batchStart + BATCH_SIZE)
+        idToken = await authService.getCurrentIdToken()
+        if (needsFreshPresign({
+          batchEnd: batchStart + batch.length,
+          presignedUntilIndex,
+          presignedAt,
+          now: Date.now(),
+        })) {
+          const chunkEnd = Math.min(uploadPlans.length, batchStart + PRESIGN_FILES_PER_REQUEST)
+          await presignPlans(uploadPlans.slice(batchStart, chunkEnd))
+          presignedUntilIndex = chunkEnd
+          presignedAt = Date.now()
+        }
 
         const batchResults = await Promise.all(
-          batch.map(async ({ file, fileIndex, origPath, mediumPath, thumbPath }) => {
+          batch.map((plan) => uploadFileSafely(plan, async ({ file, fileIndex, origPath, mediumPath, thumbPath }) => {
 
             const mediumFile = await imageCompression(file, {
               maxWidthOrHeight: MEDIUM_MAX_DIMENSION,
@@ -673,11 +716,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                 }
                 // Confirm upload server-side: worker checks size and type, deletes if violation
                 try {
-                  const confirmResponse = await fetch(`${workerBaseUrl}/confirm-upload`, {
+                  const confirmResponse = await fetchWithRateLimitRetry(() => fetch(`${workerBaseUrl}/confirm-upload`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
                     body: JSON.stringify({ key: targetPath, contentType: presignedContentType }),
-                  })
+                  }))
                   if (!confirmResponse.ok) {
                     throw new Error(`Confirm upload failed (${confirmResponse.status})`)
                   }
@@ -717,10 +760,13 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               uploadedSize: Number(file.size || 0) + Number(mediumFile.size || 0) + Number(thumbFile.size || 0),
               originalPath: origPath,
             }
-          })
+          }))
         )
 
-        batchResults.forEach(({ uploadedSize, originalPath }) => {
+        batchResults.forEach((result) => {
+          if (!result) return
+          const { uploadedSize, originalPath } = result
+          uploadedFileCount += 1
           uploadedStorageBytes += uploadedSize
           if (!firstUploadedOriginal) firstUploadedOriginal = originalPath
         })
@@ -729,7 +775,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
 
       if (explicitFolderIds.has(uploadFolderId)) {
-        await galleriesService.incrementFolderPhotoCount(galerieActiva.id, uploadFolderId, files.length).catch(() => {})
+        await galleriesService.incrementFolderPhotoCount(galerieActiva.id, uploadFolderId, uploadedFileCount).catch(() => {})
       }
 
       const currentBytes = Number(galerieActiva?.storageBytes || 0)
@@ -747,6 +793,15 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       await handleDeschideGalerie(galerieActiva)
       if (uploadFolderId) {
         setActiveFolderId(uploadFolderId)
+      }
+      if (failedUploads.length > 0) {
+        const { shown, rest } = summarizeFailedNames(failedUploads)
+        alert(tt('dash.upload_partial', {
+          ok: uploadedFileCount,
+          total: files.length,
+          failed: failedUploads.length,
+          names: rest > 0 ? tt('dash.upload_partial_names_more', { names: shown, rest }) : shown,
+        }))
       }
     } catch (error) {
       console.error('Error uploading:', error)

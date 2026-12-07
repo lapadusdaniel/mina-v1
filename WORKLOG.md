@@ -670,3 +670,8 @@
 - Înainte, contorul de vizualizări scria direct în `galerii/{id}` și era respins de regulile Firestore (clientul nu are drept de scriere), iar descărcările nu erau numărate deloc. Cifrele pornesc de la zero acum.
 - Ghidul „Ajutor” (`MINA_KNOWLEDGE`) explică cifrele; `askMinaAssistant` republicată.
 - Publicat: `functions:recordGalleryActivity`, hosting, `functions:askMinaAssistant`. Verificare live: apel anonim către funcție pentru o galerie inexistentă → `{ok: true, counted: false}`; chunk-urile `ClientGallery-DT-gYClS.js` și `appBootstrap-xN_WzhoK.js` de pe cloudbymina.com identice cu cele locale. 110/110 teste, build OK, lint 0 erori. De confirmat creșterea cifrelor pe o galerie reală.
+
+### 2026-12-07 — Worker: încărcările nu mai cad la confirmare
+
+- `d173bb7` — `/confirm-upload` face HEAD în Backblaze imediat după PUT-ul presemnat; Backblaze arată obiectul nou abia după 2–6 s, așa că răspundea 404 („Object not found after upload”), iar dashboard-ul oprea toată încărcarea (Daniel, nunta Nicoleta și Marian, 1702 poze: s-au oprit după 5). Acum verificarea mai încearcă de câteva ori, cu pauze tot mai mari (până la ~11 s).
+- Publicat: worker (versiunea `b54d176a`). Verificare live: 3/3 încărcări de test (fișier de 4 bytes, șters după) confirmate cu 200 în 2,4–3,3 s; înainte 3/3 dădeau 404 la prima verificare. 113/113 teste.
