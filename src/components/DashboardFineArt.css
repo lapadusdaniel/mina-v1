@@ -218,8 +218,13 @@
   }
   .dashboard-gallery-header--fine .dashboard-preview-btn,
   .dashboard-gallery-header--fine .dashboard-settings-btn {
+    flex: 0 0 32px;
     width: 32px;
+    min-width: 0;
     padding: 0;
+  }
+  .dashboard-gallery-header--fine .dashboard-add-poze-btn {
+    flex: 0 1 auto;
   }
   .dashboard-gallery-header--fine .dashboard-btn-label { display: none; }
   .dashboard-root .dashboard-folders-section { padding: 0 18px; }
@@ -227,4 +232,62 @@
   .dashboard-root .masonry-grid { margin-left: -8px; }
   .dashboard-root .masonry-grid_column { padding-left: 8px; }
   .dashboard-root .dashboard-masonry-item { margin-bottom: 8px; }
+}
+
+/* ── Galleries list: same outline buttons and quiet filters ── */
+.dashboard-content .dashboard-add-galerie-btn,
+.btn-primary.dashboard-add-galerie-btn {
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid #a8895a;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a8895a;
+  transform: none;
+}
+.btn-primary.dashboard-add-galerie-btn:hover:not(:disabled) {
+  background: #a8895a;
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+}
+.gallery-status-toggle {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #e8e3da;
+  border-radius: 0;
+  padding: 0;
+  gap: 24px;
+}
+.gallery-status-toggle .gallery-status-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  padding: 8px 0;
+  box-shadow: none;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.gallery-status-toggle .gallery-status-btn.active {
+  background: transparent;
+  color: #2b2a28;
+  border-bottom-color: #a8895a;
+  box-shadow: none;
+}
+.dashboard-controlbar-left .dashboard-category-select,
+select.dashboard-category-select {
+  background-color: transparent;
+  border: 1px solid #e8e3da;
+  border-radius: 3px;
+  box-shadow: none;
 }
