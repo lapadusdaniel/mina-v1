@@ -205,6 +205,8 @@ export default {
   "dash.eroare_la_incarcarea_logo_ului": "Could not upload the logo.",
   "dash.1_galerie_activa": "1 active gallery",
   "dash.galeriiactive_length_galerii_active": "{v0} active galleries",
+  "dash.storage_unlimited": "unlimited storage",
+  "sub.storage_unlimited": "Unlimited",
   "dash.inchide_meniul_de_navigare": "Close navigation menu",
   "dash.deschide_meniul_de_navigare": "Open navigation menu",
   "dash.incarca_logo": "Upload logo",

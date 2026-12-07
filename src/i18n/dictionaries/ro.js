@@ -205,6 +205,8 @@ export default {
   "dash.eroare_la_incarcarea_logo_ului": "Eroare la încărcarea logo-ului.",
   "dash.1_galerie_activa": "1 galerie activă",
   "dash.galeriiactive_length_galerii_active": "{v0} galerii active",
+  "dash.storage_unlimited": "stocare nelimitată",
+  "sub.storage_unlimited": "Nelimitată",
   "dash.inchide_meniul_de_navigare": "Închide meniul de navigare",
   "dash.deschide_meniul_de_navigare": "Deschide meniul de navigare",
   "dash.incarca_logo": "Încarcă logo",
