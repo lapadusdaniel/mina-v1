@@ -6,7 +6,6 @@ import 'yet-another-react-lightbox/styles.css';
 import { Zoom, Thumbnails } from 'yet-another-react-lightbox/plugins';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 import { getAppServices } from '../core/bootstrap/appBootstrap';
-import { increment } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
 import Masonry from 'react-masonry-css';
@@ -222,6 +221,7 @@ function LazyGalleryImage({
   watermarkLabel = 'Mina',
   quality = 'thumb',
   favoritePicker = null,
+  onDownloaded,
 }) {
   const [url, setUrl] = useState(() => getCachedUrl(`${quality}:${pozaKey}`) || null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -297,12 +297,13 @@ function LazyGalleryImage({
     setIsDownloading(true);
     try {
       await downloadOriginalImage(pozaKey, pozaKey.split('/').pop());
+      onDownloaded?.(1);
     } catch (e) {
       console.error(e);
     } finally {
       setIsDownloading(false);
     }
-  }, [pozaKey, isDownloading]);
+  }, [pozaKey, isDownloading, onDownloaded]);
 
   const handleImageClick = useCallback(() => {
     onClick?.();
@@ -512,7 +513,7 @@ function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = tt
   );
 }
 
-function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract }) {
+function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract, onDownloaded }) {
   const { currentIndex } = useLightboxState();
   const [localDownloading, setLocalDownloading] = useState(false);
   const downloading = isDownloading ?? localDownloading;
@@ -527,6 +528,7 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
     setDownloadingState(true);
     try {
       await downloadOriginalImage(poza.key, poza.key?.split('/').pop() || poza.nume || 'image');
+      onDownloaded?.(1);
     } catch (e) {
       console.error(e);
     } finally {
@@ -1011,7 +1013,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         const viewKey = `mina_viewed_${normalizedGallery.id}`;
         if (!sessionStorage.getItem(viewKey)) {
           sessionStorage.setItem(viewKey, '1');
-          galleriesService.updateGallery(normalizedGallery.id, { vizualizari: increment(1) }).catch(() => {});
+          void galleriesService.recordGalleryActivity(normalizedGallery.id, 'view');
         }
 
         if (normalizedGallery.status === 'archived') {
@@ -1679,9 +1681,19 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     }
   };
 
+  // Photos downloaded, one by one or in a ZIP, count towards the gallery's
+  // downloads shown to the photographer.
+  const galleryIdForStats = galerie?.id || '';
+  const recordPhotoDownloads = useCallback((count = 1) => {
+    if (!galleryIdForStats || !(count > 0)) return;
+    void galleriesService.recordGalleryActivity(galleryIdForStats, 'download', count);
+  }, [galleryIdForStats]);
+
   const runDownloadSession = useCallback(async (queue) => {
     if (!queue || downloadRunnerActiveRef.current) return;
     downloadRunnerActiveRef.current = true;
+    // A retried or resumed queue starts with photos already counted.
+    if (queue.reportedCount === undefined) queue.reportedCount = queue.completedCount;
     setDownloadingAll(true);
     setDownloadManager((prev) => ({
       ...prev,
@@ -1722,6 +1734,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
       }
 
+      const newlyDownloaded = queue.completedCount - queue.reportedCount;
+      queue.reportedCount = queue.completedCount;
+      if (!queue.discardZip && newlyDownloaded > 0) recordPhotoDownloads(newlyDownloaded);
+
       setDownloadManager((prev) => ({ ...prev, ...result, visible: true }));
       if (result.status === 'complete' && allowReviews && askReviewAfterDownload) {
         setReviewNudge(true);
@@ -1732,7 +1748,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       downloadRunnerActiveRef.current = false;
       setDownloadingAll(false);
     }
-  }, [allowReviews, askReviewAfterDownload]);
+  }, [allowReviews, askReviewAfterDownload, recordPhotoDownloads]);
 
   const handleDownload = async () => {
     if (!allowOriginalDownloads || downloadingAll) return;
@@ -2272,6 +2288,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                           allowOriginalDownloads={allowOriginalDownloads}
                           watermarkEnabled={watermarkEnabled}
                           watermarkLabel={watermarkLabel}
+                          onDownloaded={recordPhotoDownloads}
                           favoritePicker={favoriteMenuState?.source === 'grid' && favoriteMenuState?.photoKey === poza.key ? {
                             isOpen: true,
                             lists: normalizedSelectionLists,
@@ -2405,6 +2422,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                             isDownloading={lightboxDownloading}
                             setDownloading={setLightboxDownloading}
                             onInteract={revealLightboxControls}
+                            onDownloaded={recordPhotoDownloads}
                           />,
                         ]
                       : []),
