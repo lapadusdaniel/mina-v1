@@ -41,6 +41,11 @@ const {
   toClientSelectionId,
 } = require('./src/services/selection-finalization.service')
 const {
+  createOrphanCollector,
+  duplicateOrphanVersions,
+  galleriesWithExtraFiles,
+} = require('./src/services/upload-orphans.service')
+const {
   buildFairUseAlertEmail,
   shouldSendFairUseAlert,
   usersAboveFairUse,
@@ -4339,7 +4344,7 @@ exports.reconcileStorageUsage = onSchedule(
     const session = await openB2Session()
 
     const gallerySnaps = await db.collection('galerii')
-      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor')
+      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor', 'poze')
       .get()
     const galleries = gallerySnaps.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }))
 
@@ -4372,7 +4377,11 @@ exports.reconcileStorageUsage = onSchedule(
 
     // 2) Measure the bucket.
     const accumulator = createVersionAccumulator()
-    await forEachB2FileVersion(session, 'galerii/', (file) => accumulator.add(file))
+    const orphanCollector = createOrphanCollector()
+    await forEachB2FileVersion(session, 'galerii/', (file) => {
+      accumulator.add(file)
+      orphanCollector.add(file)
+    })
     for (const galleryId of purgedSet) accumulator.galleries.delete(galleryId)
 
     // 3) Remove stale versions (invisible but billed).
@@ -4384,6 +4393,32 @@ exports.reconcileStorageUsage = onSchedule(
       staleDeleted = await deleteB2FileVersions(session, staleToDelete)
     } catch (error) {
       logger.error('reconcileStorageUsage stale cleanup failed', { error: error?.message || String(error) })
+    }
+
+    // 3b) Leftovers of interrupted uploads that were uploaded again: unrecorded
+    // copies of recorded photos, older than a day. Shown twice to clients otherwise.
+    const orphanDuplicates = { photos: 0, versionsDeleted: 0, bytes: 0 }
+    try {
+      const checkIds = galleriesWithExtraFiles(orphanCollector.galleries, liveGalleries).slice(0, 200)
+      const toDelete = []
+      for (const galleryId of checkIds) {
+        const photosSnap = await db.collection('galerii').doc(galleryId).collection('photos').select('key').get()
+        const recordedKeys = photosSnap.docs.map((doc) => String(doc.data()?.key || ''))
+        const found = duplicateOrphanVersions({
+          stems: orphanCollector.galleries.get(galleryId),
+          recordedKeys,
+          now: startedAt,
+        })
+        if (!found.versions.length) continue
+        toDelete.push(...found.versions)
+        orphanDuplicates.photos += found.photos
+        orphanDuplicates.bytes += found.bytes
+        const stats = accumulator.galleries.get(galleryId)
+        if (stats) stats.liveBytes = Math.max(0, stats.liveBytes - found.bytes)
+      }
+      orphanDuplicates.versionsDeleted = await deleteB2FileVersions(session, toDelete.slice(0, STORAGE_RECONCILE_MAX_STALE_DELETES))
+    } catch (error) {
+      logger.error('reconcileStorageUsage orphan cleanup failed', { error: error?.message || String(error) })
     }
 
     // 4) Recompute per-user counters from real bytes.
@@ -4418,6 +4453,7 @@ exports.reconcileStorageUsage = onSchedule(
       generatedAt: admin.firestore.FieldValue.serverTimestamp(),
       durationMs: Date.now() - startedAt,
       fairUseAlerted,
+      orphanDuplicates,
       liveBytes: result.totals.liveBytes,
       staleBytesFound: result.totals.staleBytes,
       staleVersionsFound: accumulator.staleVersions.length,
