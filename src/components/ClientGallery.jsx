@@ -16,6 +16,14 @@ import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
 import { useIsOnScreen } from '../hooks/useIsOnScreen';
 import './ClientGalleryFineArt.css';
+import PhotoSaveSheet from './PhotoSaveSheet';
+import { usePhotoSave } from '../hooks/usePhotoSave';
+import {
+  buildPhotoLink,
+  findPhotoIndexByFileName,
+  readPhotoLinkParam,
+  removePhotoLinkParam,
+} from '../modules/galleries/photo-save';
 import {
   buildVisibleFolderSections,
   orderPhotosByFolders,
@@ -69,6 +77,7 @@ const EMPTY_DOWNLOAD_MANAGER = {
 
 const urlCache = new Map();
 const { galleries: galleriesService, media: mediaService, sites: sitesService } = getAppServices();
+const getPhotoBlobForSave = (photoKey, type, options) => mediaService.getPhotoBlob(photoKey, type, options);
 
 function isBlobUrl(value) {
   return typeof value === 'string' && value.startsWith('blob:');
@@ -227,6 +236,7 @@ function LazyGalleryImage({
   quality = 'thumb',
   favoritePicker = null,
   onDownloaded,
+  onRequestDownload,
 }) {
   const [url, setUrl] = useState(() => getCachedUrl(`${quality}:${pozaKey}`) || null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -298,6 +308,10 @@ function LazyGalleryImage({
   }, [pozaKey, quality, retryCount, url]);
 
   const handleDownload = useCallback(async () => {
+    if (onRequestDownload) {
+      onRequestDownload(pozaKey);
+      return;
+    }
     if (isDownloading) return;
     setIsDownloading(true);
     try {
@@ -308,7 +322,7 @@ function LazyGalleryImage({
     } finally {
       setIsDownloading(false);
     }
-  }, [pozaKey, isDownloading, onDownloaded]);
+  }, [pozaKey, isDownloading, onDownloaded, onRequestDownload]);
 
   const handleImageClick = useCallback(() => {
     onClick?.();
@@ -518,7 +532,30 @@ function LightboxSelectionCounter({ count = 0, limit = null, selectionTitle = tt
   );
 }
 
-function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract, onDownloaded }) {
+function LightboxShareButton({ pozeAfisate, onInteract, onShare }) {
+  const { currentIndex } = useLightboxState();
+  const poza = pozeAfisate[currentIndex];
+  if (!poza) return null;
+
+  return (
+    <button
+      type="button"
+      className="yarl__button"
+      onClick={(event) => {
+        event?.stopPropagation();
+        onInteract?.();
+        onShare?.(poza.key);
+      }}
+      aria-label={tt('cg.share_photo')}
+      title={tt('cg.share_photo')}
+      style={{ color: 'rgba(255,255,255,0.75)', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Share2 size={22} strokeWidth={1.5} />
+    </button>
+  );
+}
+
+function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, onInteract, onDownloaded, onRequestDownload }) {
   const { currentIndex } = useLightboxState();
   const [localDownloading, setLocalDownloading] = useState(false);
   const downloading = isDownloading ?? localDownloading;
@@ -529,6 +566,10 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
   const handleDownload = async (event) => {
     event?.stopPropagation();
     onInteract?.();
+    if (onRequestDownload) {
+      onRequestDownload(poza.key);
+      return;
+    }
     if (downloading) return;
     setDownloadingState(true);
     try {
@@ -1439,6 +1480,27 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     }
   }, [lightboxOpen])
 
+  // A photo link (?foto=IMG_1234.jpg) opens the gallery straight on that photo.
+  const photoLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (photoLinkHandledRef.current || !privacyUnlocked || !pozeAfisate.length) return;
+    photoLinkHandledRef.current = true;
+    const fileName = readPhotoLinkParam(window.location.search);
+    if (!fileName) return;
+    try {
+      window.history.replaceState(window.history.state, '', removePhotoLinkParam(window.location.href));
+    } catch (_) {}
+    const index = findPhotoIndexByFileName(pozeAfisate, fileName);
+    if (index < 0) return;
+    setCoverVisible(false);
+    revealLightboxControls();
+    setLightboxMemoryWindow(index);
+    setSelectedImage(index);
+    setLightboxDownloading(false);
+    seedLightboxSources(index);
+    void preloadMediumForLightbox(pozeAfisate[index].key);
+  }, [pozeAfisate, preloadMediumForLightbox, privacyUnlocked, revealLightboxControls, seedLightboxSources, setLightboxMemoryWindow]);
+
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollTopButton(window.scrollY > 400);
@@ -1731,6 +1793,30 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (!galleryIdForStats || !(count > 0)) return;
     void galleriesService.recordGalleryActivity(galleryIdForStats, 'download', count);
   }, [galleryIdForStats]);
+
+  // Single photo: choose full quality or phone size; on iPhone it goes to Photos.
+  const photoSave = usePhotoSave({ getPhotoBlob: getPhotoBlobForSave, onSaved: recordPhotoDownloads });
+  const requestPhotoDownload = photoSave.open;
+
+  // Single photo link: the gallery link with ?foto=<file name>.
+  const [photoLinkToast, setPhotoLinkToast] = useState(false);
+  const photoLinkToastTimerRef = useRef(null);
+  useEffect(() => () => window.clearTimeout(photoLinkToastTimerRef.current), []);
+  const handleSharePhoto = useCallback(async (photoKey) => {
+    const link = buildPhotoLink(window.location.href, photoKey);
+    try {
+      if (isMobile && typeof navigator.share === 'function') {
+        await navigator.share({ title: galerie?.nume || '', url: link });
+        return;
+      }
+      await navigator.clipboard.writeText(link);
+      setPhotoLinkToast(true);
+      window.clearTimeout(photoLinkToastTimerRef.current);
+      photoLinkToastTimerRef.current = window.setTimeout(() => setPhotoLinkToast(false), 2200);
+    } catch (_) {
+      // Share sheet closed or clipboard refused: nothing to do.
+    }
+  }, [galerie?.nume, isMobile]);
 
   const runDownloadSession = useCallback(async (queue) => {
     if (!queue || downloadRunnerActiveRef.current) return;
@@ -2348,6 +2434,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                           watermarkEnabled={watermarkEnabled}
                           watermarkLabel={watermarkLabel}
                           onDownloaded={recordPhotoDownloads}
+                          onRequestDownload={requestPhotoDownload}
                           favoritePicker={favoriteMenuState?.source === 'grid' && favoriteMenuState?.photoKey === poza.key ? {
                             isOpen: true,
                             lists: normalizedSelectionLists,
@@ -2482,9 +2569,16 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                             setDownloading={setLightboxDownloading}
                             onInteract={revealLightboxControls}
                             onDownloaded={recordPhotoDownloads}
+                            onRequestDownload={requestPhotoDownload}
                           />,
                         ]
                       : []),
+                    <LightboxShareButton
+                      key="share"
+                      pozeAfisate={pozeAfisate}
+                      onInteract={revealLightboxControls}
+                      onShare={handleSharePhoto}
+                    />,
                     'close',
                   ],
                 }}
@@ -2493,6 +2587,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 <div className={`cg-lightbox-position ${lightboxControlsVisible ? '' : 'is-hidden'}`} aria-hidden="true">
                   {lightboxIndex + 1} / {pozeAfisate.length}
                 </div>
+              )}
+              <PhotoSaveSheet
+                state={photoSave.state}
+                onChoose={photoSave.choose}
+                onSaveReady={photoSave.saveReady}
+                onClose={photoSave.close}
+              />
+              {photoLinkToast && (
+                <div className="cg-photo-link-toast" role="status">{tt('cg.photo_link_copied')}</div>
               )}
             </>
           )}

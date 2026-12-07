@@ -1,0 +1,168 @@
+/* Download sheet for a single photo in the client gallery.
+   Sits above the lightbox (z-index 10000). */
+.cg-photo-save-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.cg-photo-save {
+  width: 100%;
+  max-width: 380px;
+  background: #fcfbf9;
+  border-radius: 16px;
+  padding: 28px 24px 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
+  font-family: 'Jost', sans-serif;
+  color: #2b2a28;
+  text-align: center;
+}
+
+.cg-photo-save-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  margin: 0 0 18px;
+}
+
+.cg-photo-save-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cg-photo-save-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #e4ded4;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b2a28;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cg-photo-save-option:hover,
+.cg-photo-save-option:focus-visible {
+  border-color: #a8895a;
+  background: #faf7f2;
+  outline: none;
+}
+
+.cg-photo-save-option svg {
+  flex-shrink: 0;
+  color: #a8895a;
+}
+
+.cg-photo-save-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cg-photo-save-option strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.cg-photo-save-option small {
+  font-size: 13px;
+  font-weight: 300;
+  color: #7d776f;
+  line-height: 1.4;
+}
+
+.cg-photo-save-primary {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 100px;
+  background: #2b2a28;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cg-photo-save-hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 300;
+  color: #7d776f;
+  line-height: 1.5;
+}
+
+.cg-photo-save-cancel {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  color: #7d776f;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cg-photo-save-cancel:hover {
+  color: #2b2a28;
+}
+
+.cg-photo-save-busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cg-photo-save-busy p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 300;
+}
+
+.cg-photo-save-spin {
+  color: #a8895a;
+  animation: cg-photo-save-spin 0.8s linear infinite;
+}
+
+@keyframes cg-photo-save-spin {
+  to { transform: rotate(360deg); }
+}
+
+.cg-photo-save-error {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* Brief confirmation when a photo link is copied. */
+.cg-photo-link-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  z-index: 10060;
+  padding: 10px 18px;
+  border-radius: 100px;
+  background: rgba(252, 251, 249, 0.96);
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
