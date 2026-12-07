@@ -688,6 +688,17 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         } catch (error) {
           console.error('Upload failed:', plan.file?.name, error)
           failedUploads.push({ name: plan.file?.name || '', message: String(error?.message || error) })
+          // Remove whatever reached storage for this photo, so a failed photo does
+          // not show up later as an unrecorded copy. Best effort; the nightly
+          // storage check removes any leftover duplicate as well.
+          if (workerBaseUrl) {
+            await Promise.all([plan.origPath, plan.mediumPath, plan.thumbPath].map((path) => (
+              fetch(`${workerBaseUrl}/${path}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${idToken}` },
+              }).catch(() => null)
+            )))
+          }
           return null
         }
       }
