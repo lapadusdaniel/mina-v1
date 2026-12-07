@@ -1,0 +1,58 @@
+.cg-cover-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.cg-cover-image-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  will-change: opacity;
+}
+
+.cg-cover-image-layer.is-loaded {
+  opacity: 1;
+}
+
+/* The preview is a small copy: blurred, and scaled a little so the blur has no
+   pale edges. It keeps this scale the whole time, so nothing jumps. */
+.cg-cover-image-layer--preview {
+  filter: blur(14px);
+  transform: scale(1.06);
+}
+
+/* The cover itself fades in instead of replacing the white loading screen in
+   one cut; the title and button follow a moment later. */
+.cg-cover--enter {
+  animation: cg-cover-fade-in 0.6s ease backwards;
+}
+
+.cg-cover--enter .cg-cover-center,
+.cg-cover--enter .cg-cover-brand,
+.cg-cover--enter .cg-cover-count {
+  animation: cg-cover-content-in 0.9s ease 0.25s backwards;
+}
+
+@keyframes cg-cover-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cg-cover-content-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-cover-image-layer { transition: none; }
+  .cg-cover--enter,
+  .cg-cover--enter .cg-cover-center,
+  .cg-cover--enter .cg-cover-brand,
+  .cg-cover--enter .cg-cover-count { animation: none; }
+}

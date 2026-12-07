@@ -11,6 +11,8 @@ import { functions } from '../firebase';
 import Masonry from 'react-masonry-css';
 import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loader2, LockKeyhole, MessageCircle, Send, Share2 } from 'lucide-react';
 import { trackEvent } from '../services/analytics';
+import GalleryCoverImage from './GalleryCoverImage';
+import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import {
   buildVisibleFolderSections,
   orderPhotosByFolders,
@@ -1417,6 +1419,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     setTimeout(() => { contentRef.current?.scrollIntoView({ behavior: 'smooth' }); }, 100);
   };
 
+  // A simple scroll or swipe on the cover opens the gallery too.
+  useEnterOnScroll({
+    active: coverVisible && !loading && Boolean(galerie) && privacyUnlocked,
+    onEnter: handleEnterGallery,
+  });
+
   const handleScrollToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -2011,18 +2019,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     <div className="cg-root">
 
       {/* ── COVER CINEMATIC ── */}
-      <div className={`cg-cover ${!coverVisible ? 'cg-cover--hidden' : ''}`}>
-        {coverImageUrl ? (
-          <img
-            src={coverImageUrl}
-            alt=""
-            fetchPriority="high"
-            className={`cg-cover-img ${coverIsBlurred ? 'cg-cover-img--blurred' : ''}`}
-                      style={{ objectPosition: coverObjectPosition }}
-          />
-        ) : (
-          <div className="cg-cover-fallback" />
-        )}
+      <div className={`cg-cover cg-cover--enter ${!coverVisible ? 'cg-cover--hidden' : ''}`}>
+        {/* Dark background first, then the photo fades in over it (no jumps). */}
+        <div className="cg-cover-fallback" />
+        <GalleryCoverImage
+          imageUrl={coverImageUrl}
+          previewUrl={galerie.coverUrl ? null : coverThumbUrl}
+          isPreviewOnly={coverIsBlurred}
+          objectPosition={coverObjectPosition}
+        />
 
         <div className="cg-cover-overlay">
           {/* Brand logo */}
