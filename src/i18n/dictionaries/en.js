@@ -183,6 +183,8 @@ export default {
   "dash.eroare_la_incarcarea_pozelor": "Could not load the photos.",
   "dash.confirma_adresa_de_email_inainte": "Please confirm your email address before uploading photos.",
   "dash.eroare_la_upload": "Upload failed.",
+  "dash.upload_partial": "{ok} of {total} photos were uploaded. {failed} did not go through: {names}. Try again with just those.",
+  "dash.upload_partial_names_more": "{names} and {rest} more",
   "dash.stergi_aceasta_poza": "Delete this photo?",
   "dash.eroare_la_stergere": "Could not delete.",
   "dash.stergi_pozakeys_length_pozakeys_length": "Delete {v0} selected {v1}?",

@@ -375,6 +375,21 @@ async function createPresignedPutUrls({ files, env }) {
   return urls
 }
 
+// Backblaze can take a few seconds before a just-uploaded object shows up in a
+// HEAD request (seen on 7 Dec 2026: 404 for ~1 s, found after 3-6 s). Ask again
+// with growing pauses before deciding the upload is missing.
+const HEAD_AFTER_UPLOAD_DELAYS_MS = [0, 700, 1300, 2000, 3000, 4000]
+
+async function waitForObjectAfterUpload(lookup, { delays = HEAD_AFTER_UPLOAD_DELAYS_MS, sleep } = {}) {
+  const pause = sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+  for (const delay of delays) {
+    if (delay > 0) await pause(delay)
+    const meta = await lookup()
+    if (meta) return meta
+  }
+  return null
+}
+
 async function b2HeadObject(key, env) {
   const endpoint = String(env.B2_ENDPOINT || '').trim()
   const bucket = String(env.B2_BUCKET_NAME || '').trim()
@@ -1229,6 +1244,7 @@ export const __workerTestables = {
   normalizePlan,
   storageLimitBytesForPlan,
   inferPlanFromSubscription,
+  waitForObjectAfterUpload,
 }
 
 export default {
@@ -1300,7 +1316,7 @@ export default {
         const pathInfo = parsePathInfo(uploadKey)
         const access = await assertWritablePathAccess(pathInfo, authContext, env)
         if (!access.ok) return text(access.message, access.status)
-        const meta = await b2HeadObject(uploadKey, env).catch(() => null)
+        const meta = await waitForObjectAfterUpload(() => b2HeadObject(uploadKey, env).catch(() => null))
         if (!meta) return text('Object not found after upload', 404)
         if (meta.contentLength > MAX_UPLOAD_BYTES) {
           // Object exceeds size limit — delete it immediately

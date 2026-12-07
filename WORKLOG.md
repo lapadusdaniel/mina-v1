@@ -670,3 +670,13 @@
 - Înainte, contorul de vizualizări scria direct în `galerii/{id}` și era respins de regulile Firestore (clientul nu are drept de scriere), iar descărcările nu erau numărate deloc. Cifrele pornesc de la zero acum.
 - Ghidul „Ajutor” (`MINA_KNOWLEDGE`) explică cifrele; `askMinaAssistant` republicată.
 - Publicat: `functions:recordGalleryActivity`, hosting, `functions:askMinaAssistant`. Verificare live: apel anonim către funcție pentru o galerie inexistentă → `{ok: true, counted: false}`; chunk-urile `ClientGallery-DT-gYClS.js` și `appBootstrap-xN_WzhoK.js` de pe cloudbymina.com identice cu cele locale. 110/110 teste, build OK, lint 0 erori. De confirmat creșterea cifrelor pe o galerie reală.
+
+### 2026-12-07 — Worker: încărcările nu mai cad la confirmare
+
+- `d173bb7` — `/confirm-upload` face HEAD în Backblaze imediat după PUT-ul presemnat; Backblaze arată obiectul nou abia după 2–6 s, așa că răspundea 404 („Object not found after upload”), iar dashboard-ul oprea toată încărcarea (Daniel, nunta Nicoleta și Marian, 1702 poze: s-au oprit după 5). Acum verificarea mai încearcă de câteva ori, cu pauze tot mai mari (până la ~11 s).
+- Publicat: worker (versiunea `b54d176a`). Verificare live: 3/3 încărcări de test (fișier de 4 bytes, șters după) confirmate cu 200 în 2,4–3,3 s; înainte 3/3 dădeau 404 la prima verificare. 113/113 teste.
+
+### 2026-12-07 — Dashboard: o nuntă întreagă se urcă dintr-o dată
+
+- `4e0d49d` — token-ul se reînnoiește la fiecare grup de 5 poze; URL-urile presemnate se cer câte 50 de poze, pe parcurs, și se refac după 40 de minute (înainte se cereau toate la început și expirau după o oră); o poză care eșuează se reîncearcă o dată, apoi e sărită și listată la final („S-au urcat X din Y”), în loc să oprească tot; răspunsurile 429 ale worker-ului sunt așteptate (Retry-After); numărul de poze din folder crește doar cu cele urcate.
+- Publicat: hosting. Verificare live: chunk-urile `Dashboard-boIBUALT.js` și `App-CWDbwPRV.js` de pe cloudbymina.com identice cu cele locale. 119/119 teste, build OK, lint 0 erori. De confirmat cu prima încărcare reală (nunta Nicoleta și Marian, 1702 poze).
