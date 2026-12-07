@@ -28,6 +28,7 @@ import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
 import { useFileDrop } from '../hooks/useFileDrop'
+import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
 import {
   COMPRESSION_CONCURRENCY,
   UPLOAD_CONCURRENCY,
@@ -524,12 +525,28 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
   // Logica Upload (Original + Medium + Thumb)
   const handleUploadPoze = async (e) => {
-    const files = Array.from(e.target.files)
+    let files = Array.from(e.target.files)
     if (!files.length || !galerieActiva) return
     if (!emailVerified) {
       alert(tt('dash.confirma_adresa_de_email_inainte'))
       e.target.value = ''
       return
+    }
+    // Resuming an interrupted upload: photos already in the gallery (same name
+    // and modification time) are skipped, so nothing is uploaded twice.
+    const existingPhotos = await galleriesService.listPhotoMetadata(galerieActiva.id).catch(() => [])
+    const { fresh, duplicates } = splitAlreadyUploaded(files, existingPhotos)
+    if (duplicates.length > 0) {
+      if (fresh.length === 0) {
+        alert(tt('dash.upload_all_already_there', { n: duplicates.length }))
+        e.target.value = ''
+        return
+      }
+      if (!window.confirm(tt('dash.upload_skip_already_there', { dup: duplicates.length, fresh: fresh.length }))) {
+        e.target.value = ''
+        return
+      }
+      files = fresh
     }
     cancelUploadRef.current = false
     const sessionId = ++uploadSessionRef.current
