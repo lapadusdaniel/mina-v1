@@ -657,3 +657,9 @@
 - `e8ed415` — imaginea în română (`mina-product-showcase.jpg`) înlocuită cu aceeași compoziție în română (Galerii / Brand / Cont). Cea veche arăta „Site-ul meu” și site-ul de fotograf, ascunse la lansare; rămâne în istoricul git.
 - Imaginile sunt generate cu GPT (fotografii de nuntă sintetice). De înlocuit cu fotografii reale când există.
 - Hosting publicat. Verificare live: ambele fișiere identice cu cele locale; în română se încarcă imaginea RO, după comutarea pe EN imaginea EN (1536×1024). 104/104 teste, build OK.
+
+### 2026-12-07 — Curățenie: cheia veche `fotolio-pinned-galleries`
+
+- `71bc62a` — `AdminGalleryTable.jsx` nu mai citește cheia veche `fotolio-pinned-galleries` și nu mai rulează migrarea o-singură-dată spre `mina-pinned-galleries` (rulează din februarie). Galeriile fixate rămân sub cheia Mina.
+- Hosting publicat. Verificare live: chunk-ul `Dashboard-BdUeW8Zy.js` de pe cloudbymina.com și mina-v1-aea51.web.app conține `mina-pinned-galleries` și nu mai conține `fotolio-pinned-galleries`; pagina principală 200. 104/104 teste, build OK, lint OK.
+- `fotolio_nume_client` din galeria clientului rămâne intenționat.
