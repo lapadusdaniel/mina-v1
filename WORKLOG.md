@@ -694,3 +694,8 @@
 - Backblaze: contul ajunsese la limita gratuită de 10 GB („storage cap exceeded”), deci nimeni nu mai putea urca. Daniel a adăugat cardul; Daily Storage Cap salvat pe „No Cap” (cu OK-ul lui). Încărcările au mers din nou după câteva minute.
 - Ghidul „Ajutor” explică reluarea; `askMinaAssistant` republicată.
 - Publicat: worker (`fe0c2013`), hosting. Verificare live: chunk-urile `Dashboard-C2Rmy9CT.js` și `App-yXf68I0Y.js` identice cu cele locale; presign + PUT + confirm de test → 200 (fișier șters). Galeria nunții Nicoleta și Marian: 732 de poze, fără nume dublate (contorul `poze` arată 736). 128/128 teste. Viteza nouă de măsurat la reluarea nunții.
+
+### 2026-12-07 — Nelimitat: alertă la 1,5 TB în loc de oprire la 2 TB
+
+- `1005104` — Worker-ul oprea încărcările pe Nelimitat la 2000 GB („Quota Exceeded”), deși Termenii 4.4 promit contact înainte de orice limitare. Plafonul e acum 5000 GB (`STORAGE_LIMIT_STUDIO_GB`), doar plasă împotriva abuzului. Verificarea zilnică (`reconcileStorageUsage`, 04:00) trimite pe hello@cloudbymina.com lista fotografilor Nelimitat cu ≥ 1,5 TB stocați (cel mult o dată la 30 de zile fiecare; `users.fairUseAlertAt`). Dashboard, pagina Plan și emailul de plată nu mai afișează o cifră la Nelimitat.
+- Publicat: worker (`a48d6931`, `STORAGE_LIMIT_STUDIO_GB` 5000), `functions:reconcileStorageUsage`, `functions:onStripeWebhook`, hosting. Verificare live: chunk-urile `Dashboard-DgxchMcE.js` și `App-Dhfl4Qc6.js` identice cu cele locale; webhook nesemnat → 400; linia de stocare pentru Start rămâne „0.6 GB / 300 GB”. 132/132 teste. Prima alertă reală apare doar când cineva trece de 1,5 TB.

@@ -80,7 +80,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 - Google Ads: cont separat „Mina” (962-027-3984), activ, legat de GA4; campania e în `docs/google-ads-mina/` (încărcare în masă: `mina-cautare-ro-fara-negative.csv`; negativele se adaugă din interfață, `mina-cuvinte-negative.txt`). Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
-- ESLint 9, teste node native (`npm test`, 110 teste la 7 dec 2026)
+- ESLint 9, teste node native (`npm test`, 132 de teste la 7 dec 2026)
 - Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `qa:guards`, `qa:contact`, `smoke`, `preflight`, `check:env`
 
 ### Deploy (manual, NU există deploy automat din GitHub)
@@ -155,6 +155,8 @@ mina-v1/
 | Nelimitat (intern: `Studio`) | nelimitată* | 45 lei / €12 | 440 lei / €99 |
 
 - Oferta Fondator s-a închis pe 30.09.2026; abonații existenți își păstrează condițiile
+- *Nelimitat: utilizare corectă orientativ 1,5 TB încărcați pe an (Termeni 4.4). La ≥ 1,5 TB stocați, verificarea zilnică trimite email pe hello@cloudbymina.com; nu se blochează nimic. Plasa tehnică din Worker: 5 TB. Add-on-ul de 500 GB nu mai e oferit
+- Stocarea fizică: Backblaze B2, cont cu card și Daily Storage Cap „No Cap” (din 7 dec 2026; înainte limita gratuită de 10 GB a oprit toate încărcările)
 - Galeriile se păstrează implicit 3 luni (max 12), coșul 30 de zile
 
 ---
