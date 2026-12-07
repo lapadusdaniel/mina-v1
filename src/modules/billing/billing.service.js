@@ -41,7 +41,7 @@ export const STORAGE_LIMITS = {
   Esential: 300,
   Plus:    500,
   Pro:     1000,
-  Studio:  2000,
+  Studio:  5000, // Unlimited: safety net only, see worker DEFAULT_STORAGE_LIMITS_GB
 }
 
 export const BILLING_TYPES = {

@@ -82,7 +82,9 @@ function verificationTextEn({ displayName = '', verificationUrl = '' } = {}) {
 }
 
 function buildPaymentSuccessEmailHtmlEn({ displayName = '', planName = 'Paid plan', storageLimitGb = null, dashboardUrl = '' } = {}) {
-  const storage = Number.isFinite(Number(storageLimitGb)) && storageLimitGb !== null
+  const storage = storageLimitGb === 'unlimited'
+    ? 'unlimited'
+    : Number.isFinite(Number(storageLimitGb)) && storageLimitGb !== null
     ? (Number(storageLimitGb) >= 1000 ? `${Number(storageLimitGb) / 1000} TB` : `${storageLimitGb} GB`)
     : ''
   return shell({

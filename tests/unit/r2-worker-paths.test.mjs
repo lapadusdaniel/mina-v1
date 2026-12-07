@@ -98,8 +98,9 @@ test('server-side storage limits match the public pricing', () => {
   assert.equal(storageLimitBytesForPlan('Esential', {}), 300 * GB)
   assert.equal(storageLimitBytesForPlan('Plus', {}), 500 * GB)
   assert.equal(storageLimitBytesForPlan('Pro', {}), 1000 * GB)
-  assert.equal(storageLimitBytesForPlan('Studio', {}), 2000 * GB)
-  assert.equal(storageLimitBytesForPlan('Studio', {}, true), 2500 * GB)
+  // Unlimited: 5 TB safety net only (fair use is an email alert at 1.5 TB)
+  assert.equal(storageLimitBytesForPlan('Studio', {}), 5000 * GB)
+  assert.equal(storageLimitBytesForPlan('Studio', {}, true), 5500 * GB)
 })
 
 test('Stripe subscriptions resolve to current Mina plans', () => {

@@ -539,7 +539,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.limita_stocare')}</span>
-              <strong>{effectiveStorageLimit} GB</strong>
+              <strong>{userPlan === 'Studio' ? tt('sub.storage_unlimited') : `${effectiveStorageLimit} GB`}</strong>
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.email_cont')}</span>

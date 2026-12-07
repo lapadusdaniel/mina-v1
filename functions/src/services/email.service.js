@@ -17,7 +17,8 @@ const PLAN_STORAGE_BY_NAME = Object.freeze({
   Start: 300,
   Plus: 500,
   Pro: 1000,
-  Nelimitat: 2000,
+  // Unlimited: no number in emails (the 5 TB worker limit is only a safety net).
+  Nelimitat: 'unlimited',
 })
 
 function sanitize(value) {
@@ -295,7 +296,9 @@ function buildVerificationEmailHtml({ displayName = '', verificationUrl = '' } =
 function buildPaymentSuccessEmailHtml({ displayName = '', planName = 'Plan plătit', storageLimitGb = null, dashboardUrl = '' } = {}) {
   const safeDisplayName = escapeHtml(displayName || 'Fotograf')
   const safePlanName = escapeHtml(planName)
-  const safeStorage = Number.isFinite(Number(storageLimitGb))
+  const safeStorage = storageLimitGb === 'unlimited'
+    ? 'nelimitată'
+    : (storageLimitGb !== null && Number.isFinite(Number(storageLimitGb)))
     ? escapeHtml(Number(storageLimitGb) >= 1000 ? `${Number(storageLimitGb) / 1000} TB` : `${storageLimitGb} GB`)
     : ''
   const safeDashboardUrl = escapeHtml(dashboardUrl)
@@ -728,6 +731,21 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     }
   }
 
+  // Internal notice to the Mina inbox (subject and html built by the caller).
+  async function sendAdminNoticeEmail({ toEmail, subject, html } = {}) {
+    const to = normalizeEmail(toEmail)
+    if (!to || !subject || !html) {
+      return { skipped: true, reason: 'missing_fields' }
+    }
+    await resend.emails.send({
+      from: fromEmail,
+      to: [to],
+      subject: sanitize(subject).slice(0, 200),
+      html,
+    })
+    return { skipped: false, email: to }
+  }
+
   async function sendSelectionFinalizedNotificationEmail({
     toEmail,
     galleryName,
@@ -831,6 +849,7 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     sendPaymentFailedEmail,
     sendDisputeEmail,
     sendContactNotificationEmail,
+    sendAdminNoticeEmail,
     sendSelectionFinalizedNotificationEmail,
     sendGalleryLinkEmail,
   }

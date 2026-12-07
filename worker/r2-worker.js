@@ -46,7 +46,9 @@ const DEFAULT_STORAGE_LIMITS_GB = {
   Esential: 300,
   Plus: 500,
   Pro: 1000,
-  Studio: 2000,
+  // Unlimited: a safety net against abuse only, far above fair use (1.5 TB a
+  // year). Daniel is emailed at 1.5 TB (reconcileStorageUsage) long before.
+  Studio: 5000,
 }
 const STUDIO_ADDON_BONUS_GB = 500
 const FALLBACK_STRIPE_PRICE_IDS = Object.freeze({

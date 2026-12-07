@@ -1318,11 +1318,19 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       ? tt('dash.1_galerie_activa')
       : tt('dash.galeriiactive_length_galerii_active', { v0: galeriiActive.length })
 
+    // Unlimited shows no ceiling: the 5 TB safety net is not a plan limit.
+    if (userPlan === 'Studio') {
+      return {
+        text: `${galeriiLabel} · ${usedGB} GB · ${tt('dash.storage_unlimited')}`,
+        storagePercent: 0,
+      }
+    }
+
     return {
       text: `${galeriiLabel} · ${usedGB} GB / ${limitGbNumber.toLocaleString('ro-RO')} GB`,
       storagePercent,
     }
-  }, [galerii, storageLimit])
+  }, [galerii, storageLimit, userPlan])
 
   const renderSidebar = () => (
     <div className="dashboard-sidebar">

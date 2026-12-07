@@ -41,6 +41,11 @@ const {
   toClientSelectionId,
 } = require('./src/services/selection-finalization.service')
 const {
+  buildFairUseAlertEmail,
+  shouldSendFairUseAlert,
+  usersAboveFairUse,
+} = require('./src/services/fair-use.service')
+const {
   normalizeActivityReport,
   shouldCountGalleryActivity,
 } = require('./src/services/gallery-activity.service')
@@ -4284,6 +4289,42 @@ const STORAGE_RECONCILE_MAX_STALE_DELETES = 5000
  *   photographer never opens the dashboard again;
  * - writes adminStorageReports/latest for the Admin panel (orphans, drift, totals).
  */
+async function notifyFairUseOverages(actualBytesByUser, existingUsers) {
+  try {
+    const candidates = usersAboveFairUse(actualBytesByUser)
+      .filter((candidate) => existingUsers.has(candidate.uid))
+      .slice(0, 50)
+    const toAlert = []
+    for (const candidate of candidates) {
+      const plan = await resolveUserPlanFromFirestore(candidate.uid)
+      const userSnap = await db.collection('users').doc(candidate.uid).get()
+      if (!shouldSendFairUseAlert({ plan, lastAlertAt: userSnap.data()?.fairUseAlertAt })) continue
+      const authUser = await admin.auth().getUser(candidate.uid).catch(() => null)
+      toAlert.push({
+        ...candidate,
+        email: authUser?.email || '',
+        name: authUser?.displayName || '',
+      })
+    }
+    if (!toAlert.length) return []
+
+    const { subject, html } = buildFairUseAlertEmail(toAlert)
+    await getEmailService().sendAdminNoticeEmail({ toEmail: 'hello@cloudbymina.com', subject, html })
+    const batch = db.batch()
+    for (const user of toAlert) {
+      batch.set(db.collection('users').doc(user.uid), {
+        fairUseAlertAt: admin.firestore.FieldValue.serverTimestamp(),
+        fairUseAlertBytes: user.bytes,
+      }, { merge: true })
+    }
+    await batch.commit()
+    return toAlert.map((user) => ({ uid: user.uid, bytes: user.bytes }))
+  } catch (error) {
+    logger.error('reconcileStorageUsage fair use alert failed', { error: error?.message || String(error) })
+    return []
+  }
+}
+
 exports.reconcileStorageUsage = onSchedule(
   {
     schedule: 'every day 04:00',
@@ -4369,9 +4410,14 @@ exports.reconcileStorageUsage = onSchedule(
       await batch.commit()
     }
 
+    // 5) Fair use on Unlimited: email the Mina inbox about photographers above
+    // 1.5 TB (at most once a month each). Never limits anything.
+    const fairUseAlerted = await notifyFairUseOverages(result.actualBytesByUser, existingUsers)
+
     const report = {
       generatedAt: admin.firestore.FieldValue.serverTimestamp(),
       durationMs: Date.now() - startedAt,
+      fairUseAlerted,
       liveBytes: result.totals.liveBytes,
       staleBytesFound: result.totals.staleBytes,
       staleVersionsFound: accumulator.staleVersions.length,
