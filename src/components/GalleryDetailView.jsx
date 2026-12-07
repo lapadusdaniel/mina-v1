@@ -10,6 +10,8 @@ import { functions as firebaseFunctions } from '../firebase'
 import { getGalleryPublicPath, getGalleryPublicUrl } from '../utils/publicLinks'
 import { shouldShowDefaultFolderTab } from '../modules/galleries/folder-visibility'
 import { trackEvent } from '../services/analytics'
+import { useFileDrop } from '../hooks/useFileDrop'
+import GalleryDropOverlay from './GalleryDropOverlay'
 
 const { media: mediaService } = getAppServices()
 const sendGalleryLinkCallable = httpsCallable(firebaseFunctions, 'sendGalleryLink')
@@ -536,6 +538,16 @@ export default function GalleryDetailView({
     ),
     [activeFolderId, defaultFolder, galleryFolders, showDefaultTab]
   )
+  // Photos dragged from the computer upload into the open folder, like Add photos.
+  const dropFolderName = selectedFolder?.name
+    || (hasExplicitFolders ? galleryFolders[0]?.name : defaultFolderName)
+    || ''
+  const fileDragActive = useFileDrop({
+    onFiles: (files) => {
+      if (uploading) return
+      onUploadPoze?.({ target: { files, value: '' } })
+    },
+  })
   const subtitle = activeFolderId === DEFAULT_FOLDER_ID
     ? (hasExplicitFolders
       ? tt('gallery.defaultfoldername_pozegalerie_length_din_totalphotoscount', { v0: defaultFolderName, v1: pozeGalerie.length, v2: totalPhotosCount })
@@ -1058,6 +1070,7 @@ export default function GalleryDetailView({
 
   return (
     <div className="dashboard-root">
+      <GalleryDropOverlay visible={fileDragActive} folderName={dropFolderName} busy={uploading} />
       <div className="dashboard-gallery-header">
         <div className="dashboard-header-left">
           <button onClick={onBack} className="dashboard-back-btn">

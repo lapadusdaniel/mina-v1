@@ -1,0 +1,43 @@
+.gallery-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(252, 251, 249, 0.86);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  pointer-events: none;
+}
+
+.gallery-drop-overlay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 100%);
+  padding: 44px 28px;
+  border: 1.5px dashed #a8895a;
+  border-radius: 14px;
+  background: #fff;
+  color: #a8895a;
+  text-align: center;
+}
+
+.gallery-drop-overlay-title {
+  margin: 6px 0 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: #2b2a28;
+}
+
+.gallery-drop-overlay-sub {
+  margin: 0;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  color: #7d776f;
+}
