@@ -192,7 +192,7 @@ mina-v1/
 | Google Ads Mina | 🟢 Pornită | campania „Mina - Cautare RO” pornită pe 2 dec 2026 (20 lei/zi, max 3 lei/clic, RO+MD, 79 cuvinte, 42 negative); de urmărit termenii de căutare; conversia „Înscriere” = evenimentul cheie GA4 `sign_up` (importat 2 dec 2026; se numără doar vizitatorii care acceptă cookies) |
 | Google Ads Mina EN | ⏸ Pe pauză | campania „Mina - Search EN” creată 4 dec 2026 (SUA, UK, CA, AU, IE, NZ; 33 cuvinte, 32 negative; 20 lei/zi, max 12 lei/clic); pornește doar cu OK-ul lui Daniel; detalii în `docs/google-ads-mina/README.md` |
 | Search Console, proprietate Domeniu | ⏸ În așteptare | TXT adăugat la Hostinger pe 1 dec; de confirmat după propagarea DNS |
-| Screenshot produs în engleză pe landing | ❌ Lipsă | imaginea actuală arată dashboard-ul în română |
+| Imagine produs pe landing | ✅ Publicată | 7 dec 2026: imagini RO și EN generate cu GPT (`public/landing/`), alese după limbă; de înlocuit cu fotografii reale când există |
 | Texte legale în engleză | ⚠️ De verificat | de citit de cineva calificat |
 | TVA / OSS | ⚠️ La contabil | sub pragul de 10.000 € B2C UE vânzarea în EUR e OK |
 | `billing.getCurrentPlan()` | ❌ Neimplementat | aruncă eroare, dar nu e apelat nicăieri |

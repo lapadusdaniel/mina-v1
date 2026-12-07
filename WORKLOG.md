@@ -650,3 +650,10 @@
 - `3dd0b33` — fiecare factură (prima plată și reînnoiri) se emite cu `payment: { type: 'Card online', isCash: false }` pentru totalul facturii și `paymentDate` = data plății din Stripe; `markAsPaid: false` o lasă neîncasată. 104/104 teste, build OK.
 - Funcția `onStripeWebhook` publicată; POST nesemnat → 400 (funcția activă). Formatul vine din specificația oficială SmartBill (`api.smartbill.ro/smartbill-api-spec.yaml`, `InvoicePayment`). Prima plată reală e primul test live (la EUR încasarea se trimite în euro).
 - e-Factura: trimiterea automată în SPV e pornită pe firmă în SmartBill (pleacă la 24 h de la emitere).
+
+### 2026-12-07 — Imagini noi de prezentare pe landing (RO + EN)
+
+- `e4ec67a` — vizitatorii în engleză văd `public/landing/mina-product-showcase-en.jpg` (dashboard Galleries / Brand / Account, galeria clientului cu favorite); `LandingPage.jsx` alege imaginea după limbă (o linie, aprobată de Daniel).
+- `e8ed415` — imaginea în română (`mina-product-showcase.jpg`) înlocuită cu aceeași compoziție în română (Galerii / Brand / Cont). Cea veche arăta „Site-ul meu” și site-ul de fotograf, ascunse la lansare; rămâne în istoricul git.
+- Imaginile sunt generate cu GPT (fotografii de nuntă sintetice). De înlocuit cu fotografii reale când există.
+- Hosting publicat. Verificare live: ambele fișiere identice cu cele locale; în română se încarcă imaginea RO, după comutarea pe EN imaginea EN (1536×1024). 104/104 teste, build OK.
