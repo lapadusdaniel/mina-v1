@@ -13,6 +13,7 @@ import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loade
 import { trackEvent } from '../services/analytics';
 import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
+import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
 import {
   buildVisibleFolderSections,
   orderPhotosByFolders,
@@ -571,6 +572,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [lightboxMediumUrls, setLightboxMediumUrls] = useState({});
   const [loading, setLoading] = useState(true);
+  // The cover shows as soon as the gallery is known; the photo list loads behind it.
+  const [photosLoading, setPhotosLoading] = useState(false);
   const [eroare, setEroare] = useState(null);
   const [showScrollTopButton, setShowScrollTopButton] = useState(false);
   const loadMoreRef = useRef(null);
@@ -927,11 +930,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       return;
     }
 
-    const [pozeRaw, foldersRaw, photoMetadataRaw] = await Promise.all([
-      mediaService.listGalleryPhotos(galleryData.id, galleryData.userId),
+    // Photos recorded by Mina are the list (one read instead of two, and copies
+    // left by interrupted uploads never show). Galleries without records fall
+    // back to listing the storage.
+    const [foldersRaw, photoMetadataRaw] = await Promise.all([
       galleriesService.getFolders(galleryData.id).catch(() => []),
       galleriesService.listPhotoMetadata(galleryData.id).catch(() => []),
     ]);
+    const recordedPhotos = photosFromMetadata(photoMetadataRaw);
+    const pozeRaw = recordedPhotos.length > 0
+      ? recordedPhotos
+      : await mediaService.listGalleryPhotos(galleryData.id, galleryData.userId);
 
     const explicitFolders = (Array.isArray(foldersRaw) ? foldersRaw : [])
       .filter((folder) => folder?.id && folder.id !== DEFAULT_FOLDER_ID);
@@ -972,13 +981,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         : (nextFolders[0]?.id || 'all');
     });
 
-    if (pozeKeys[0]) {
+    if (pozeKeys[0] && resolveCoverKey(galleryData.coverKey, pozeKeys) !== galleryData.coverKey) {
       const coverKey = pozeKeys[0].key;
       mediaService.getPhotoUrl(coverKey, 'thumb').then((url) => {
         setCoverThumbUrl(url);
         cacheUrl(`thumb:${coverKey}`, url);
       }).catch(() => {});
-    } else {
+    } else if (!pozeKeys[0]) {
       setCoverThumbUrl(null);
       setCoverMediumUrl(null);
     }
@@ -1026,6 +1035,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           return;
         }
 
+        // Branding loads alongside the rest instead of before it.
+        const brandingDone = (async () => {
         if (dateGal.userId) {
           const userId = dateGal.userId;
 
@@ -1102,6 +1113,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             setHasPublicCardProfile(false);
           }
         }
+        })();
 
         const needsPassword = normalizedGallery?.settings?.privacy?.passwordProtected === true;
 
@@ -1126,6 +1138,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             setPoze([]);
             setCoverThumbUrl(null);
             setCoverMediumUrl(null);
+            await brandingDone;
             setLoading(false);
             return;
           }
@@ -1133,7 +1146,22 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           setPrivacyUnlocked(true);
         }
 
-        await loadGalleryPhotos(normalizedGallery);
+        // Show the cover now; the photo list keeps loading behind it.
+        if (normalizedGallery.coverKey && !normalizedGallery.coverUrl) {
+          const coverKey = normalizedGallery.coverKey;
+          mediaService.getPhotoUrl(coverKey, 'thumb').then((url) => {
+            setCoverThumbUrl(url);
+            cacheUrl(`thumb:${coverKey}`, url);
+          }).catch(() => {});
+        }
+        setPhotosLoading(true);
+        setLoading(false);
+        try {
+          await loadGalleryPhotos(normalizedGallery);
+        } finally {
+          setPhotosLoading(false);
+        }
+        await brandingDone;
       } catch (err) {
         setEroare(err.message || tt('cg.eroare_la_incarcare'));
       } finally {
@@ -1291,10 +1319,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   }, [activeClientFolderId]);
 
   useEffect(() => {
-    const coverKey = poze[0]?.key;
+    if (!privacyUnlocked || loading) return;
+    const coverKey = resolveCoverKey(galerie?.coverKey, poze);
     if (!coverKey || getCachedUrl(`medium:${coverKey}`)) return;
     mediaService.getPhotoUrl(coverKey, 'medium').then((url) => { cacheUrl(`medium:${coverKey}`, url); setCoverMediumUrl(url); }).catch(() => {});
-  }, [poze]);
+  }, [poze, galerie?.coverKey, privacyUnlocked, loading]);
 
   useEffect(() => {
     if (!galerie?.nume) return;
@@ -1972,6 +2001,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
   const coverImageUrl = galerie.coverUrl || coverMediumUrl || coverThumbUrl;
   const coverIsBlurred = !galerie.coverUrl && coverThumbUrl && !coverMediumUrl;
+  const coverPhotoCount = photosLoading && poze.length === 0 ? Math.max(0, Number(galerie?.poze || 0)) : poze.length;
   const coverFocalPoint = galerie?.coverFocalPoint;
   const rawGridLayout = galerie?.gridLayout || '4col';
   const gridLayout = rawGridLayout === '2col' ? '4col' : rawGridLayout;
@@ -2059,7 +2089,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
           {/* Photo count */}
           <div className="cg-cover-count">
-            {poze.length === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: poze.length })}
+            {coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}
           </div>
         </div>
       </div>
@@ -2244,7 +2274,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         <div className="cg-gallery">
           {pozeAfisate.length === 0 ? (
             <div className="cg-empty">
-              {doarFavorite
+              {photosLoading ? tt('cg.se_incarca_fotografiile') : doarFavorite
                 ? tt('cg.list_empty', { name: activeSelectionList?.name || DEFAULT_SELECTION_LIST_NAME })
                 : (!clientFolders.length
                     ? tt('cg.galeria_este_goala')
