@@ -25,4 +25,4 @@ simple = { limit = 600, period = 60 }
 [[ratelimits]]
 name = "WRITE_RATE_LIMITER"
 namespace_id = "11002"
-simple = { limit = 180, period = 60 }
+simple = { limit = 600, period = 60 }
