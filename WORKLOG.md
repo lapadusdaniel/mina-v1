@@ -680,3 +680,9 @@
 
 - `4e0d49d` — token-ul se reînnoiește la fiecare grup de 5 poze; URL-urile presemnate se cer câte 50 de poze, pe parcurs, și se refac după 40 de minute (înainte se cereau toate la început și expirau după o oră); o poză care eșuează se reîncearcă o dată, apoi e sărită și listată la final („S-au urcat X din Y”), în loc să oprească tot; răspunsurile 429 ale worker-ului sunt așteptate (Retry-After); numărul de poze din folder crește doar cu cele urcate.
 - Publicat: hosting. Verificare live: chunk-urile `Dashboard-boIBUALT.js` și `App-CWDbwPRV.js` de pe cloudbymina.com identice cu cele locale. 119/119 teste, build OK, lint 0 erori. De confirmat cu prima încărcare reală (nunta Nicoleta și Marian, 1702 poze).
+
+### 2026-12-07 — Dashboard: pozele trase în galerie se încarcă, nu mai deschid taburi
+
+- `48f4da1` — într-o galerie deschisă, fotografiile trase din Finder se încarcă în folderul deschis (același drum ca „Adaugă poze”), cu un chenar care numește folderul; oriunde altundeva în dashboard fișierele trase sunt ignorate. Înainte, Chrome deschidea fiecare fișier într-un tab (Daniel: 1700 de taburi). Se iau doar imaginile.
+- Ghidul „Ajutor” explică tragerea pozelor și încărcarea unei nunți întregi; `askMinaAssistant` republicată.
+- Publicat: hosting. Verificare live (tragere simulată, fișier text, nimic urcat): în galerie apare „Lasă fotografiile aici / Se încarcă în „Galeria mea””, dragover și drop sunt oprite din comportamentul implicit, chenarul dispare după drop; pe Brand drop-ul e oprit, fără chenar. Chunk `Dashboard-DM0dF3oj.js` identic cu cel local. 120/120 teste, build OK, lint 0 erori.
