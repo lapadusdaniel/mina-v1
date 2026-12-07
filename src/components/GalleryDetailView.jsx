@@ -10,6 +10,7 @@ import { functions as firebaseFunctions } from '../firebase'
 import { getGalleryPublicPath, getGalleryPublicUrl } from '../utils/publicLinks'
 import { shouldShowDefaultFolderTab } from '../modules/galleries/folder-visibility'
 import { trackEvent } from '../services/analytics'
+import { useNearViewport } from '../hooks/useNearViewport'
 import { useFileDrop } from '../hooks/useFileDrop'
 import GalleryDropOverlay from './GalleryDropOverlay'
 
@@ -308,6 +309,9 @@ const shareOptionsModalCss = `
 function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, selectionMode }) {
   const [thumbUrl, setThumbUrl] = useState(photo?.url || null)
   const longPressRef = useRef(null)
+  // Only photos near the screen fetch their thumbnail (a wedding has 1700+).
+  const tileRef = useRef(null)
+  const nearViewport = useNearViewport(tileRef)
 
   useEffect(() => {
     let cancelled = false
@@ -319,7 +323,7 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
     }
 
     setThumbUrl(null)
-    if (!photo?.key) return () => {}
+    if (!photo?.key || !nearViewport) return () => {}
 
     mediaService.getPhotoUrl(photo.key, 'thumb')
       .then((url) => {
@@ -339,7 +343,7 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
         URL.revokeObjectURL(createdUrl)
       }
     }
-  }, [photo?.key, photo?.url])
+  }, [photo?.key, photo?.url, nearViewport])
 
   const handleMouseDown = () => {
     longPressRef.current = setTimeout(() => {
@@ -365,6 +369,7 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
 
   return (
     <div
+      ref={tileRef}
       className={`dashboard-masonry-item${isSelected ? ' is-selected' : ''}`}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
