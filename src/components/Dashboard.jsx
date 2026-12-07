@@ -27,6 +27,7 @@ import { trackEvent } from '../services/analytics'
 import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
+import { useFileDrop } from '../hooks/useFileDrop'
 import {
   fetchWithRateLimitRetry,
   needsFreshPresign,
@@ -74,6 +75,9 @@ const DEFAULT_FOLDER_ID = 'default'
 const MINA_ASSISTANT_ENABLED = import.meta.env.VITE_MINA_ASSISTANT_ENABLED !== 'false'
 
 function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
+  // Files dropped where the dashboard does not take them must never make the
+  // browser open each one in a new tab (7 Dec 2026: 1700 tabs).
+  useFileDrop()
   // Re-render the whole dashboard when the language changes.
   useLocale()
   const navigate = useNavigate()
