@@ -637,6 +637,7 @@ export default {
   "cg.selectia_a_fost_trimisa_fotografului": "Your selection was sent to the photographer.",
   "cg.verifica_fotografiile_apoi_trimite_selectia": "Review the photos, then send your final selection to the photographer.",
   "cg.galeria_este_goala": "The gallery is empty.",
+  "cg.se_incarca_fotografiile": "Loading photos...",
   "cg.nicio_fotografie_din_acest_folder": "No photos from this folder are in the current list.",
   "cg.acest_folder_nu_are_fotografii": "This folder has no photos yet.",
   "cg.mergi_la_inceputul_paginii": "Back to top",
