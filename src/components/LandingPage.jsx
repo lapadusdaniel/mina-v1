@@ -167,7 +167,7 @@ function LandingPage({ user }) {
         <section className="fl-product-showcase">
           <figure className="fl-product-frame">
             <img
-              src="/landing/mina-product-showcase.jpg"
+              src={lang === 'ro' ? '/landing/mina-product-showcase.jpg' : '/landing/mina-product-showcase-en.jpg'}
               alt={t('showcase.alt')}
               width="1536"
               height="1024"
