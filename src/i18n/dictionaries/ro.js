@@ -63,7 +63,6 @@ export default {
   "pricing.equivPlaceholder": "Preț lunar echivalent",
   "pricing.summaryFree": "3 galerii active · parole · descărcare ZIP",
   "pricing.summaryPaid": "Galerii nelimitate · parole · descărcare ZIP",
-  "pricing.footnote": "Galeriile pot fi prelungite oricând, direct din setări.",
   "faq.eyebrow": "Întrebări frecvente",
   "faq.title1": "Ce merită să știi ",
   "faq.title2": "înainte să începi.",

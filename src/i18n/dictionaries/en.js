@@ -63,7 +63,6 @@ export default {
   "pricing.equivPlaceholder": "Monthly equivalent",
   "pricing.summaryFree": "3 active galleries · passwords · ZIP downloads",
   "pricing.summaryPaid": "Unlimited galleries · passwords · ZIP downloads",
-  "pricing.footnote": "Galleries can be extended at any time, right from their settings.",
   "faq.eyebrow": "FAQ",
   "faq.title1": "What to know ",
   "faq.title2": "before you start.",
