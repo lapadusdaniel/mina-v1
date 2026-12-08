@@ -16,6 +16,13 @@ export function photoFileName(photoKey = '') {
   return String(photoKey || '').split('/').pop() || ''
 }
 
+// The name the client gets on a download: the photographer's own file name,
+// without Mina's upload prefix ({timestamp}-{index}-).
+export function clientFileName(photoKey = '') {
+  const name = photoFileName(photoKey)
+  return name.replace(/^\d{10,}-\d+-/, '') || name
+}
+
 function baseName(fileName = '') {
   const dot = fileName.lastIndexOf('.')
   return dot > 0 ? fileName.slice(0, dot) : fileName
@@ -24,7 +31,7 @@ function baseName(fileName = '') {
 // Name of the saved file: the original keeps its name (with an extension);
 // the phone copy gets a "-web" suffix so both can sit side by side.
 export function photoDownloadName(photoKey, variant = PHOTO_VARIANTS.original, extension = 'jpg') {
-  const fileName = photoFileName(photoKey) || 'fotografie'
+  const fileName = clientFileName(photoKey) || 'fotografie'
   if (variant === PHOTO_VARIANTS.phone) return `${baseName(fileName)}-web.${extension}`
   return fileName.includes('.') ? fileName : `${fileName}.jpg`
 }

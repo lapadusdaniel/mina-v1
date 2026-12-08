@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   PHOTO_VARIANTS,
   buildPhotoLink,
+  clientFileName,
   deliverPhotoFile,
   findPhotoIndexByFileName,
   isAppleMobileDevice,
@@ -19,6 +20,13 @@ test('file names: original keeps its name, phone copy gets a -web suffix', () =>
   assert.equal(photoDownloadName(KEY, PHOTO_VARIANTS.phone), 'IMG_1234-web.jpg')
   assert.equal(photoDownloadName('galerii/g1/originals/scan', PHOTO_VARIANTS.original), 'scan.jpg')
   assert.equal(photoDownloadName(KEY, PHOTO_VARIANTS.phone, 'webp'), 'IMG_1234-web.webp')
+})
+
+test('downloads drop Mina\'s upload prefix from the file name', () => {
+  const key = 'galerii/g1/originals/1796672535511-0-00001_M_N.jpg'
+  assert.equal(clientFileName(key), '00001_M_N.jpg')
+  assert.equal(photoDownloadName(key, PHOTO_VARIANTS.phone), '00001_M_N-web.jpg')
+  assert.equal(clientFileName('galerii/g1/originals/2026-wedding.jpg'), '2026-wedding.jpg')
 })
 
 test('iPhone and iPad (also iPadOS posing as a Mac) are recognised, other devices are not', () => {

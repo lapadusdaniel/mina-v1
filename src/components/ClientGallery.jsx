@@ -20,6 +20,7 @@ import PhotoSaveSheet from './PhotoSaveSheet';
 import { usePhotoSave } from '../hooks/usePhotoSave';
 import {
   buildPhotoLink,
+  clientFileName,
   findPhotoIndexByFileName,
   readPhotoLinkParam,
   removePhotoLinkParam,
@@ -315,7 +316,7 @@ function LazyGalleryImage({
     if (isDownloading) return;
     setIsDownloading(true);
     try {
-      await downloadOriginalImage(pozaKey, pozaKey.split('/').pop());
+      await downloadOriginalImage(pozaKey, clientFileName(pozaKey));
       onDownloaded?.(1);
     } catch (e) {
       console.error(e);
@@ -573,7 +574,7 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
     if (downloading) return;
     setDownloadingState(true);
     try {
-      await downloadOriginalImage(poza.key, poza.key?.split('/').pop() || poza.nume || 'image');
+      await downloadOriginalImage(poza.key, clientFileName(poza.key) || poza.nume || 'image');
       onDownloaded?.(1);
     } catch (e) {
       console.error(e);
@@ -1839,9 +1840,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           if (queue.zip) {
             const blob = await mediaService.getPhotoBlob(item.key, 'original', { signal: controller.signal });
             if (queue.stopRequested) throw new Error('stopped');
-            return queue.zip.addFile(item.key.split('/').pop(), blob);
+            return queue.zip.addFile(clientFileName(item.key), blob);
           }
-          return downloadOriginalImage(item.key, item.key.split('/').pop(), { signal: controller.signal });
+          return downloadOriginalImage(item.key, clientFileName(item.key), { signal: controller.signal });
         },
         onProgress: (snapshot) => {
           setDownloadManager((prev) => ({ ...prev, ...snapshot, visible: true }));
