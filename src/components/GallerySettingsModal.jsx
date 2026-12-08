@@ -683,6 +683,18 @@ export default function GallerySettingsModal({
                 />
                 <p className="gallery-config-sub-label">{tt('gsettings.storage_hint')}</p>
 
+                <label className="gallery-config-label">{tt('gsettings.client_language')}</label>
+                <select
+                  value={formState.settings?.main?.clientLanguage || ''}
+                  onChange={(event) => setSetting('main', 'clientLanguage', event.target.value)}
+                  className="gallery-config-input"
+                >
+                  <option value="">{tt('gsettings.client_language_auto')}</option>
+                  <option value="ro">Română</option>
+                  <option value="en">English</option>
+                </select>
+                <p className="gallery-config-sub-label">{tt('gsettings.client_language_hint')}</p>
+
               </section>
 
               <section className="gallery-config-card">

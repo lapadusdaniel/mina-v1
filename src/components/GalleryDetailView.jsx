@@ -13,6 +13,8 @@ import { trackEvent } from '../services/analytics'
 import { useNearViewport } from '../hooks/useNearViewport'
 import { markFirstStep } from '../hooks/useFirstSteps'
 import { formatGalleryMeta } from '../modules/galleries/gallery-meta'
+import { clientFileName } from '../modules/galleries/photo-save'
+import { sortGalleryPhotos } from '../modules/galleries/photo-sort'
 import './DashboardFineArt.css'
 import { useFileDrop } from '../hooks/useFileDrop'
 import GalleryDropOverlay from './GalleryDropOverlay'
@@ -386,6 +388,14 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
       ) : (
         <div className="dashboard-masonry-placeholder" />
       )}
+      <div className="dashboard-photo-caption">
+        <span className="dashboard-photo-name">{clientFileName(photo?.key)}</span>
+        {Number(photo?.downloads || 0) > 0 && (
+          <span className="dashboard-photo-downloads" title={tt('gallery.photo_downloads', { n: photo.downloads })}>
+            ↓ {photo.downloads}
+          </span>
+        )}
+      </div>
       <button
         className={`gallery-photo-checkbox${isSelected ? ' gallery-photo-checkbox--checked' : ''}`}
         onClick={(e) => { e.stopPropagation(); onToggleSelect?.(photo.key) }}
@@ -448,6 +458,7 @@ export default function GalleryDetailView({
   const [draggedFolderId, setDraggedFolderId] = useState(null)
   const [dragOverDropIndex, setDragOverDropIndex] = useState(null)
   const [folderMenuId, setFolderMenuId] = useState(null)
+  const [photoSort, setPhotoSort] = useState('upload')
   const [folderMenuPosition, setFolderMenuPosition] = useState(null)
   const [selectedKeys, setSelectedKeys] = useState(new Set())
   const [batchDeleting, setBatchDeleting] = useState(false)
@@ -498,6 +509,8 @@ export default function GalleryDetailView({
     return () => document.removeEventListener('keydown', handler)
   }, [selectionMode])
   const getEffectiveFolderId = (folderId) => String(folderId || '').trim() || DEFAULT_FOLDER_ID
+
+  const sortedPozeGalerie = useMemo(() => sortGalleryPhotos(pozeGalerie, photoSort), [pozeGalerie, photoSort])
 
   const masonryBreakpoints = {
     default: 5,
@@ -1189,6 +1202,16 @@ export default function GalleryDetailView({
             <span className="dashboard-folder-loading">{tt('gallery.se_incarca_foldere')}</span>
           )}
         </div>
+        {pozeGalerie.length > 1 && (
+          <label className="dashboard-photo-sort">
+            <span>{tt('gallery.sort_label')}</span>
+            <select value={photoSort} onChange={(e) => setPhotoSort(e.target.value)}>
+              <option value="upload">{tt('gallery.sort_upload')}</option>
+              <option value="name">{tt('gallery.sort_name')}</option>
+              <option value="downloads">{tt('gallery.sort_downloads')}</option>
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="dashboard-gallery-content">
@@ -1213,7 +1236,7 @@ export default function GalleryDetailView({
               className="masonry-grid"
               columnClassName="masonry-grid_column"
             >
-              {pozeGalerie.map((poza) => (
+              {sortedPozeGalerie.map((poza) => (
                 <GalleryPhotoTile
                   key={poza.key}
                   photo={poza}

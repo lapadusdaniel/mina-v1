@@ -6,7 +6,7 @@ import ro from './dictionaries/ro.js'
 import en from './dictionaries/en.js'
 import { detectCountryLocale, getLocale, useLocale } from './locale.js'
 
-export { setLanguage, getLocale, useLocale, SUPPORTED_LANGS } from './locale.js'
+export { setLanguage, setGalleryLanguage, getLocale, useLocale, SUPPORTED_LANGS } from './locale.js'
 
 const DICTIONARIES = { ro, en }
 

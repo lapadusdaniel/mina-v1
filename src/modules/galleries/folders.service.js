@@ -150,6 +150,7 @@ export function createFoldersService({ db }) {
           size: Math.max(0, Number(data.size || 0)),
           lastModified: data.lastModified || null,
           createdAt: data.createdAt || null,
+          downloads: Math.max(0, Number(data.downloads || 0)),
         }
       })
     },

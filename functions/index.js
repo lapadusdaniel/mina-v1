@@ -41,6 +41,12 @@ const {
   toClientSelectionId,
 } = require('./src/services/selection-finalization.service')
 const {
+  buildClientExpiryEmail,
+  collectClientEmails,
+  normalizeEmailAddress,
+  reminderLanguage,
+} = require('./src/services/client-expiry-email.service')
+const {
   createOrphanCollector,
   duplicateOrphanVersions,
   galleriesWithExtraFiles,
@@ -52,6 +58,7 @@ const {
 } = require('./src/services/fair-use.service')
 const {
   normalizeActivityReport,
+  normalizeDownloadedPhotoKeys,
   shouldCountGalleryActivity,
 } = require('./src/services/gallery-activity.service')
 
@@ -3005,6 +3012,20 @@ exports.recordGalleryActivity = onCall(
     await galleryRef.update({
       [report.field]: admin.firestore.FieldValue.increment(report.count),
     })
+
+    // Per-photo download counts, shown under each photo in the dashboard. Only
+    // photos Mina recorded are updated (update fails on a missing record, which
+    // is ignored), so no stray records are created.
+    if (report.kind === 'download') {
+      const photoKeys = normalizeDownloadedPhotoKeys(request.data?.photoKeys, galleryId)
+      for (let index = 0; index < photoKeys.length; index += 100) {
+        await Promise.allSettled(photoKeys.slice(index, index + 100).map((key) => (
+          galleryRef.collection('photos').doc(encodeURIComponent(key)).update({
+            downloads: admin.firestore.FieldValue.increment(1),
+          })
+        )))
+      }
+    }
     return { ok: true, counted: true }
   }
 )
@@ -3360,6 +3381,15 @@ exports.sendGalleryLink = onCall(
       clientEmail,
       ...result,
     })
+
+    // Kept out of the gallery document (which visitors can read) for the
+    // client expiry reminder.
+    if (!result?.skipped) {
+      await db.collection('galleryPrivate').doc(galleryId).set({
+        clientEmails: admin.firestore.FieldValue.arrayUnion(clientEmail),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      }, { merge: true }).catch((error) => logger.warn('sendGalleryLink: client email not stored', { galleryId, error: error?.message }))
+    }
 
     return {
       ok: true,
@@ -4278,7 +4308,47 @@ async function runGalleryLifecycle(galleries, nowMs) {
     }
   }
 
+  // The clients of those galleries get their own reminder, in the gallery's language.
+  summary.clientReminders = await sendClientExpiryReminders(plan.remind, byId)
+
   return summary
+}
+
+async function sendClientExpiryReminders(remindItems = [], galleriesById = new Map()) {
+  let sent = 0
+  if (!remindItems.length) return sent
+  const emailService = getEmailService()
+  for (const item of remindItems) {
+    try {
+      const gallery = galleriesById.get(item.id) || { id: item.id }
+      const [privateSnap, selectionSnap] = await Promise.all([
+        db.collection('galleryPrivate').doc(item.id).get(),
+        db.collection('gallerySelections').doc(item.id).collection('clients').select('clientEmail').get(),
+      ])
+      const emails = collectClientEmails(
+        privateSnap.exists ? (privateSnap.data()?.clientEmails || []) : [],
+        selectionSnap.docs.map((doc) => normalizeEmailAddress(doc.data()?.clientEmail)),
+      )
+      if (!emails.length) continue
+      const photographer = await getPhotographerProfile(item.userId)
+      const language = reminderLanguage(gallery, await getUserLanguage(item.userId))
+      const { subject, html } = buildClientExpiryEmail({
+        galleryName: item.name,
+        galleryUrl: buildGalleryPublicUrl(item.id, gallery),
+        expiresAt: new Date(item.expiryMs),
+        photographerName: photographer.brandingName || photographer.photographerName,
+        allowDownloads: gallery?.settings?.main?.allowOriginalDownloads !== false,
+        language,
+      })
+      for (const toEmail of emails) {
+        const result = await emailService.sendAdminNoticeEmail({ toEmail, subject, html })
+        if (!result?.skipped) sent += 1
+      }
+    } catch (error) {
+      logger.error('client expiry reminder failed', { galleryId: item.id, error: error?.message || String(error) })
+    }
+  }
+  return sent
 }
 
 const STORAGE_RECONCILE_TRASH_RETENTION_DAYS = 30
@@ -4344,7 +4414,7 @@ exports.reconcileStorageUsage = onSchedule(
     const session = await openB2Session()
 
     const gallerySnaps = await db.collection('galerii')
-      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor', 'poze')
+      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor', 'poze', 'settings')
       .get()
     const galleries = gallerySnaps.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }))
 
@@ -4362,6 +4432,7 @@ exports.reconcileStorageUsage = onSchedule(
         const batch = db.batch()
         const slug = String(gallery.slug || '').trim().toLowerCase()
         if (slug) batch.delete(db.collection('slugs').doc(slug))
+        batch.delete(db.collection('galleryPrivate').doc(gallery.id))
         batch.delete(db.collection('galerii').doc(gallery.id))
         await batch.commit()
         purged.push(gallery.id)

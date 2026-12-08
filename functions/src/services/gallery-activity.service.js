@@ -52,7 +52,23 @@ function shouldCountGalleryActivity(galleryData = {}, viewerUid = '', nowMs = Da
   return true
 }
 
+// The downloaded photos of a report, for the per-photo counts: only originals
+// of this gallery, no duplicates, at most MAX_DOWNLOADS_PER_REPORT.
+function normalizeDownloadedPhotoKeys(keys, galleryId) {
+  if (!Array.isArray(keys) || !galleryId) return []
+  const prefix = `galerii/${galleryId}/originals/`
+  const unique = new Set()
+  for (const key of keys) {
+    const value = String(key || '').trim()
+    if (!value.startsWith(prefix) || value.length > 600 || value.includes('..')) continue
+    unique.add(value)
+    if (unique.size >= MAX_DOWNLOADS_PER_REPORT) break
+  }
+  return [...unique]
+}
+
 module.exports = {
+  normalizeDownloadedPhotoKeys,
   ACTIVITY_FIELDS,
   MAX_DOWNLOADS_PER_REPORT,
   normalizeActivityReport,

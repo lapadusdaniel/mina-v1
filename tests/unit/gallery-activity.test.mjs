@@ -45,3 +45,18 @@ test('trashed, inactive and expired galleries are not counted', () => {
   assert.equal(shouldCountGalleryActivity({ ...gallery, dataExpirare: '2026-12-01T00:00:00Z' }, '', now), false)
   assert.equal(shouldCountGalleryActivity({ ...gallery, dataExpirare: '2027-03-01T00:00:00Z' }, '', now), true)
 })
+
+test('downloaded photo keys are limited to originals of the same gallery, without duplicates', async () => {
+  const { createRequire } = await import('node:module')
+  const req = createRequire(import.meta.url)
+  const { normalizeDownloadedPhotoKeys } = req('../../functions/src/services/gallery-activity.service.js')
+  assert.deepEqual(normalizeDownloadedPhotoKeys([
+    'galerii/g1/originals/1-0-A.jpg',
+    'galerii/g1/originals/1-0-A.jpg',
+    'galerii/g2/originals/1-0-B.jpg',
+    'galerii/g1/medium/1-0-A.webp',
+    'galerii/g1/originals/../../x',
+    42,
+  ], 'g1'), ['galerii/g1/originals/1-0-A.jpg'])
+  assert.deepEqual(normalizeDownloadedPhotoKeys('nope', 'g1'), [])
+})

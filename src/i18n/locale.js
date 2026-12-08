@@ -69,10 +69,17 @@ export function setLanguage(lang) {
   setState({ lang, source: 'user' })
 }
 
+/** A gallery whose photographer chose its language: show it in that language
+ *  for this visit only, without changing the visitor's remembered choice. */
+export function setGalleryLanguage(lang) {
+  if (!SUPPORTED_LANGS.includes(lang) || state.lang === lang) return
+  setState({ lang, source: 'gallery' })
+}
+
 let detecting = false
 /** Ask the Worker for the visitor's country once, unless they already chose. */
 export async function detectCountryLocale(workerBaseUrl) {
-  if (detecting || state.source === 'user' || state.source === 'country') return
+  if (detecting || state.source === 'user' || state.source === 'country' || state.source === 'gallery') return
   const base = String(workerBaseUrl || '').trim().replace(/\/+$/, '')
   if (!base) return
   detecting = true
@@ -82,7 +89,7 @@ export async function detectCountryLocale(workerBaseUrl) {
     const byCountry = langForCountry(data?.country)
     // Romanians abroad (Romanian browser, foreign country) keep Romanian.
     const lang = byCountry && (byCountry === 'ro' || browserGuess() === 'ro' ? 'ro' : 'en')
-    if (lang && state.source !== 'user') {
+    if (lang && state.source !== 'user' && state.source !== 'gallery') {
       writeStored({ lang, source: 'country' })
       setState({ lang, source: 'country' })
     }
