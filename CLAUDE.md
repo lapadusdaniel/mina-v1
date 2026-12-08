@@ -172,6 +172,8 @@ mina-v1/
 
 **Galeria clientului:** acces prin slug, lightbox, liste multiple de favorite, selecție finalizată / redeschisă, recenzii, descărcare individuală și **ZIP** (favorite sau toată galeria; peste 1,5 GB, sau 512 MB pe telefon, se împarte în părți), share.
 
+**Previzualizare link galerie:** `/g/**` trece prin funcția `galleryLinkPreview` (rewrite în `firebase.json`), care pune în `index.html` titlul, brandul și coperta (`/g/{slug}/coperta.jpg`); galeriile cu parolă arată imaginea generală. La deploy: întâi funcția, apoi hosting.
+
 **Securitate:** scrierile publice (selecții, recenzii, contact) trec prin Functions cu validare, honeypot și rate limiting; rate limiting în Worker (`429 + Retry-After`).
 
 **Emailuri (Resend):** bun venit, verificare email, link galerie către client, notificări selecții, mesaj formular de contact.
