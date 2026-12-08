@@ -168,6 +168,10 @@ function normalizeSubscription(docSnap) {
     status: toStripeStatus(data.status),
     plan: metadataPlan !== 'Free' ? metadataPlan : priceIdToPlan(priceId),
     priceId,
+    // Start / Nelimitat subscriptions (Dec 2026 prices) can change plan from Mina.
+    planId: sanitizeText(data.metadata?.planId, 40).toLowerCase(),
+    catalog: data.metadata?.pricingVersion === 'catalog-2026-12',
+    currency: String(data.metadata?.currency || '').toLowerCase(),
     cancelAtPeriodEnd: Boolean(data.cancel_at_period_end ?? data.cancelAtPeriodEnd),
     createdAt: toDate(data.created ?? data.createdAt),
     currentPeriodEnd: toDate(data.current_period_end ?? data.currentPeriodEnd),
@@ -292,6 +296,8 @@ export function createBillingModule({ db, functions }) {
     functions ? httpsCallable(functions, 'ext-firestore-stripe-payments-createPortalLink') : null
   const downloadInvoicePdfCallable =
     functions ? httpsCallable(functions, 'downloadInvoicePdf') : null
+  const changeSubscriptionPlanCallable =
+    functions ? httpsCallable(functions, 'changeSubscriptionPlan') : null
 
   return {
     db,
@@ -535,10 +541,22 @@ export function createBillingModule({ db, functions }) {
         addonSubscriptionId: sanitizeText(userData.addonSubscriptionId, 160) || null,
         effectiveStorageLimit,
         activeSubscription,
+        // A downgrade waiting for the end of the paid period: { planId, effectiveAt (ms) }.
+        pendingPlanChange: userData.pendingPlanChange && Number(userData.pendingPlanChange.effectiveAt) > Date.now()
+          ? { planId: sanitizeText(userData.pendingPlanChange.planId, 40), effectiveAt: Number(userData.pendingPlanChange.effectiveAt) }
+          : null,
         subscriptions: subscriptions.slice(0, 12),
         payments: payments.slice(0, 20),
         checkoutSessions: checkoutSessions.slice(0, 20),
       }
+    },
+
+    // Plan change on an active Start / Nelimitat subscription.
+    // preview: true only returns what it would cost.
+    async changePlan({ planId, preview = false }) {
+      if (!changeSubscriptionPlanCallable) throw new Error('Firebase Functions indisponibil')
+      const response = await changeSubscriptionPlanCallable({ planId, preview })
+      return response?.data || null
     },
 
     async getInvoices(uid, { limit = 50 } = {}) {

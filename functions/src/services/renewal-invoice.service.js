@@ -19,6 +19,19 @@ function priceIdOf(line = {}) {
   return value || null
 }
 
+// "Mina Nelimitat – diferență pentru perioada rămasă" for the invoice Stripe
+// makes when a plan is upgraded (the product name is kept in the
+// subscription metadata at the change).
+function planChangeLineName(invoice = {}, currency = 'RON') {
+  if (String(invoice.billing_reason || '') !== 'subscription_update') return ''
+  const metadata = invoice.subscription_details?.metadata || invoice.parent?.subscription_details?.metadata || {}
+  const product = String(metadata.productName || '').trim()
+  if (!product) return ''
+  return String(currency).toUpperCase() === 'EUR'
+    ? `${product} – difference for the rest of the period`
+    : `${product} – diferență pentru perioada rămasă`
+}
+
 /** Why an `invoice.paid` should not produce a SmartBill invoice, or '' when it should. */
 function renewalSkipReason(invoice = {}) {
   if (!invoice || typeof invoice !== 'object') return 'missing_invoice'
@@ -51,11 +64,13 @@ function buildRenewalPaymentData(invoice = {}, event = {}) {
     })
 
   // Discounts or prorations can make the lines differ from what was paid:
-  // the invoice must show the amount actually collected.
+  // the invoice must show the amount actually collected. For a plan change,
+  // Stripe's lines are in English ("Unused time on…" / "Remaining time on…"),
+  // so the single line names the new plan instead.
   const linesTotal = Number(lineItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0).toFixed(2))
   if (!lineItems.length || Math.abs(linesTotal - amount) > 0.01) {
     lineItems = [{
-      name: String(lines[0]?.description || 'Abonament Mina').slice(0, 180),
+      name: (planChangeLineName(invoice, currency) || String(lines.find((line) => Number(line?.amount) > 0)?.description || lines[0]?.description || 'Abonament Mina')).slice(0, 180),
       quantity: 1,
       unitPrice: amount,
       priceId: priceIdOf(lines[0] || {}),
