@@ -75,7 +75,7 @@ export default {
   "faq.q4": "Planurile plătite limitează numărul de galerii?",
   "faq.a4": "Nu. Toate planurile plătite includ galerii nelimitate; alegi planul în funcție de spațiul de stocare.",
   "faq.q5": "Cât timp sunt păstrate galeriile?",
-  "faq.a5": "Tu alegi cât timp rămâne online fiecare galerie și o poți prelungi oricând. Primești un email cu 7 zile înainte de expirare, iar după expirare galeria stă 30 de zile în coș, de unde o poți restaura.",
+  "faq.a5": "Tu alegi cât timp rămâne online fiecare galerie. Primești un email cu 7 zile înainte de expirare, iar după expirare galeria stă 30 de zile în coș, de unde o poți restaura.",
   "cta.title1": "Livrare profesionistă.",
   "cta.title2": "Simplu.",
   "cta.sub": "Creat în România, de un fotograf.",
