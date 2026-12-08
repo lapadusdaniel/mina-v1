@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<!--
+  Landing product image (public/landing/mina-product-showcase*.jpg).
+  Rendered by render.mjs at 1536×1024 in Romanian and English.
+  The photos are cut, with CSS, from photos-source.jpg (the August 2026 image).
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1536px; height: 1024px; overflow: hidden; }
+  body {
+    position: relative;
+    background: radial-gradient(ellipse at 50% 45%, #fbf9f5 0%, #f6f2ec 70%, #f2ede5 100%);
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    color: #2b2a28;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* A photo cut from photos-source.jpg: --x/--y/--w/--h is the region there. */
+  .ph {
+    position: absolute;
+    background-image: url('photos-source.jpg');
+    background-repeat: no-repeat;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .win {
+    position: absolute;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -24px rgba(60, 48, 30, 0.22), 0 2px 8px rgba(60, 48, 30, 0.06);
+  }
+  .bar {
+    height: 26px;
+    background: #2b2a28;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 12px;
+  }
+  .bar i { width: 7px; height: 7px; border-radius: 50%; background: #6d675f; display: block; }
+  .bar i:first-child { background: #a8895a; }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    letter-spacing: 0.32em;
+    color: #2b2a28;
+  }
+  .label {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #9a948b;
+    font-weight: 400;
+  }
+
+  /* ── Left: client gallery on a phone-sized window ── */
+  .client { left: 60px; top: 252px; width: 292px; height: 524px; }
+  .client .head {
+    height: 54px; display: flex; align-items: center; justify-content: center;
+    border-bottom: 1px solid #efebe4; position: relative;
+  }
+  .client .head .logo { font-size: 17px; }
+  .client .title {
+    text-align: center; padding: 14px 0 12px;
+    font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: 19px;
+  }
+  .heart {
+    position: absolute; right: 8px; top: 10px; width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(255,255,255,0.88); display: flex; align-items: center; justify-content: center;
+  }
+  .heart svg { width: 12px; height: 12px; }
+
+  /* ── Centre: photographer dashboard ── */
+  .dash { left: 354px; top: 182px; width: 806px; height: 632px; z-index: 2; }
+  .dash .side {
+    position: absolute; left: 0; top: 26px; bottom: 0; width: 176px;
+    border-right: 1px solid #efebe4; background: #fcfbf9;
+  }
+  .dash .side .logo { font-size: 20px; padding: 28px 0 0 24px; display: block; }
+  .dash .nav { margin-top: 34px; }
+  .dash .nav div {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #7d776f;
+    padding: 9px 24px; position: relative; font-weight: 400;
+  }
+  .dash .nav div.on { color: #2b2a28; }
+  .dash .nav div.on::before {
+    content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; background: #a8895a;
+  }
+  .dash .avatar {
+    position: absolute; left: 22px; bottom: 22px; display: flex; align-items: center; gap: 10px;
+  }
+  .dash .avatar b {
+    width: 26px; height: 26px; border-radius: 50%; background: #2b2a28; color: #fff;
+    font-size: 11px; font-weight: 400; display: flex; align-items: center; justify-content: center;
+  }
+  .dash .avatar span { font-size: 10px; color: #2b2a28; font-weight: 400; }
+  .dash .main { position: absolute; left: 176px; right: 0; top: 26px; bottom: 0; padding: 30px 28px 0 30px; }
+  .dash .top { display: flex; align-items: center; justify-content: space-between; }
+  .dash h1 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 28px; letter-spacing: 0.01em; }
+  .btns { display: flex; gap: 8px; }
+  .btn {
+    font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase; padding: 8px 13px;
+    border: 1px solid #d9d3c9; border-radius: 2px; color: #2b2a28; font-weight: 400;
+  }
+  .btn.gold { border-color: #a8895a; color: #a8895a; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 22px; }
+  th {
+    text-align: left; font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #9a948b; font-weight: 400; padding: 0 0 9px; border-bottom: 1px solid #efebe4;
+  }
+  td { font-size: 11px; padding: 11px 0; border-bottom: 1px solid #f3efe9; color: #4a4741; }
+  td:first-child { color: #2b2a28; font-weight: 400; }
+  td.when { color: #9a948b; font-size: 10px; }
+  td .open { font-size: 9px; color: #9a948b; font-style: italic; }
+
+  .grid { position: absolute; left: 30px; right: 28px; top: 254px; bottom: 0; }
+
+  /* ── Right: gallery cover the client opens (photo above, title below) ── */
+  .cover { left: 1160px; top: 252px; width: 322px; height: 524px; }
+  .cover .img { position: absolute; left: 0; top: 26px; width: 322px; height: 330px; border-radius: 0; }
+  .cover .txt { position: absolute; left: 0; right: 0; top: 380px; text-align: center; }
+  .cover .names {
+    font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 24px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .cover .date { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: 15px; margin-top: 4px; color: #7d776f; }
+  .cover .cta {
+    display: inline-block; margin-top: 18px; font-size: 8.5px; letter-spacing: 0.2em; text-transform: uppercase;
+    border: 1px solid #a8895a; color: #a8895a; padding: 8px 18px; border-radius: 2px; font-weight: 400;
+  }
+  .cover .brand { position: absolute; top: 40px; left: 0; right: 0; text-align: center; }
+  .cover .brand .logo { color: #fff; font-size: 13px; letter-spacing: 0.3em; text-shadow: 0 1px 8px rgba(0,0,0,0.25); }
+</style>
+</head>
+<body>
+
+<!-- Left: the client's gallery -->
+<div class="win client">
+  <div class="bar"><i></i><i></i><i></i></div>
+  <div class="head"><span class="logo">MINA</span></div>
+  <div class="title" data-t="clientTitle"></div>
+  <div style="position:relative; height:400px;">
+    <div class="ph" style="left:16px; top:0; width:260px; height:200px; background-position:-80px -341px;">
+      <div class="heart"><svg viewBox="0 0 24 24" fill="#a8895a" stroke="#a8895a" stroke-width="1.5"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.4 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.6C11.9 6.1 13.4 5 15.4 5c3.4 0 5.5 3.4 4.1 6.7C17.5 16.4 12 21 12 21z"/></svg></div>
+    </div>
+    <div class="ph" style="left:16px; top:208px; width:260px; height:200px; background-position:-80px -564px;">
+      <div class="heart"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2a28" stroke-width="1.5"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.4 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.6C11.9 6.1 13.4 5 15.4 5c3.4 0 5.5 3.4 4.1 6.7C17.5 16.4 12 21 12 21z"/></svg></div>
+    </div>
+  </div>
+</div>
+
+<!-- Centre: the photographer's dashboard -->
+<div class="win dash">
+  <div class="bar"><i></i><i></i><i></i></div>
+  <div class="side">
+    <span class="logo">MINA</span>
+    <div class="nav">
+      <div class="on" data-t="navGalleries"></div>
+      <div data-t="navBrand"></div>
+      <div data-t="navAccount"></div>
+    </div>
+    <div class="avatar"><b>L</b><span>Studio Lumină</span></div>
+  </div>
+  <div class="main">
+    <div class="top">
+      <h1 data-t="galleries"></h1>
+      <div class="btns"><span class="btn" data-t="preview"></span><span class="btn gold" data-t="newGallery"></span></div>
+    </div>
+    <table>
+      <tr><th data-t="colTitle" style="width:36%"></th><th data-t="colPhotos" style="width:14%"></th><th data-t="colViews" style="width:17%"></th><th data-t="colDownloads" style="width:17%"></th><th data-t="colActivity"></th></tr>
+      <tr><td data-t="row1"></td><td>744</td><td>86</td><td>12</td><td class="when" data-t="seen1"></td></tr>
+      <tr><td data-t="row2"></td><td>1.080</td><td>41</td><td>7</td><td class="when" data-t="seen2"></td></tr>
+      <tr><td data-t="row3"></td><td>612</td><td>23</td><td>3</td><td class="when" data-t="seen3"></td></tr>
+    </table>
+    <div class="grid">
+      <div class="ph" style="left:0; top:0; width:132px; height:192px; background-position:-557px -463px;"></div>
+      <div class="ph" style="left:140px; top:0; width:268px; height:192px; background-position:-696px -463px;"></div>
+      <div class="ph" style="left:416px; top:0; width:156px; height:192px; background-position:-975px -463px;"></div>
+      <div class="ph" style="left:0; top:200px; width:132px; height:148px; background-position:-557px -666px;"></div>
+      <div class="ph" style="left:140px; top:200px; width:130px; height:148px; background-position:-697px -666px;"></div>
+      <div class="ph" style="left:278px; top:200px; width:130px; height:148px; background-position:-835px -666px;"></div>
+      <div class="ph" style="left:416px; top:200px; width:156px; height:148px; background-position:-975px -666px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Right: the gallery cover the client opens -->
+<div class="win cover">
+  <div class="bar"><i></i><i></i><i></i></div>
+  <div class="ph img" style="background-size:1560px auto; background-position:-1178px -352px;"></div>
+  <div class="txt">
+    <div class="names">Cristina &amp; Alex</div>
+    <div class="date" data-t="date"></div>
+    <div class="cta" data-t="openGallery"></div>
+  </div>
+</div>
+
+<script>
+  const TEXT = {
+    ro: {
+      clientTitle: 'Cristina & Alex', navGalleries: 'Galerii', navBrand: 'Brand', navAccount: 'Cont',
+      galleries: 'Galerii', preview: 'Previzualizare', newGallery: '+ Galerie nouă',
+      colTitle: 'Titlu', colPhotos: 'Poze', colViews: 'Vizualizări', colDownloads: 'Descărcări', colActivity: 'Deschisă',
+      row1: 'Cristina & Alex', row2: 'Nunta Andreea & Radu', row3: 'Botez Sofia',
+      seen1: 'acum 2 ore', seen2: 'ieri', seen3: 'acum 3 zile',
+      date: '21 iunie 2026', openGallery: 'Vezi galeria',
+    },
+    en: {
+      clientTitle: 'Cristina & Alex', navGalleries: 'Galleries', navBrand: 'Brand', navAccount: 'Account',
+      galleries: 'Galleries', preview: 'Preview', newGallery: '+ New gallery',
+      colTitle: 'Title', colPhotos: 'Photos', colViews: 'Views', colDownloads: 'Downloads', colActivity: 'Opened',
+      row1: 'Cristina & Alex', row2: 'Andreea & Radu Wedding', row3: 'Sofia’s Christening',
+      seen1: '2 hours ago', seen2: 'yesterday', seen3: '3 days ago',
+      date: '21 June 2026', openGallery: 'View gallery',
+    },
+  }
+  const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ro'
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = TEXT[lang][el.dataset.t] })
+</script>
+</body>
+</html>
