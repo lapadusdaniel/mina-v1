@@ -120,7 +120,7 @@ export const PRICING_PLANS = Object.freeze([
     yearly: { founder: '440 lei', regular: '440 lei', founderEquiv: 'aprox. 37 lei/lună', regularEquiv: 'aprox. 37 lei/lună' },
     features: ['Stocare nelimitată JPEG și PNG', 'Galerii nelimitate', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
     lockedFeatures: [],
-    desc: 'Tot sezonul, fără să numeri gigaocteții.',
+    desc: 'Tot sezonul, fără grija spațiului.',
     cta: 'Alege Nelimitat',
     featured: true,
   },
