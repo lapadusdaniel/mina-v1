@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const {
   normalizeActivityReport,
+  downloadBreakdown,
   shouldCountGalleryActivity,
   MAX_DOWNLOADS_PER_REPORT,
 } = require('../../functions/src/services/gallery-activity.service.js')
@@ -59,4 +60,13 @@ test('downloaded photo keys are limited to originals of the same gallery, withou
     42,
   ], 'g1'), ['galerii/g1/originals/1-0-A.jpg'])
   assert.deepEqual(normalizeDownloadedPhotoKeys('nope', 'g1'), [])
+})
+
+test('gallery downloads count once per ZIP, single photos count each photo', () => {
+  assert.deepEqual(downloadBreakdown({ source: 'bulk', bulkStart: true }, 300), { field: 'descarcariGalerie', increment: 1 })
+  // A stopped and resumed ZIP reports again without bulkStart: not a new download.
+  assert.equal(downloadBreakdown({ source: 'bulk' }, 120), null)
+  assert.deepEqual(downloadBreakdown({ source: 'single' }, 1), { field: 'descarcariIndividuale', increment: 1 })
+  // Older pages send no source: only the photo total counts.
+  assert.equal(downloadBreakdown({}, 5), null)
 })

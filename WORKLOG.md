@@ -780,3 +780,8 @@
 - `f7ec2f0` — `recordGalleryActivity` salvează `ultimaVizualizare` la fiecare vizită numărată; în lista de galerii, sub „Activitate”: „Deschisă acum 3 ore / ieri” sau „Nedeschisă încă de client” (nimic la galeriile cu vizite numărate înainte de această oră). În pagina galeriei: ♥ N sub poze (câți clienți au ales-o) și ordinea „Cele mai alese”.
 - `e8b4b55` — meniul „Ordine” aliniat cu eticheta (avea margine și padding de la stilul general de select).
 - Publicat `functions:recordGalleryActivity`, apoi hosting, apoi `functions:askMinaAssistant`. Verificat live în Chrome-ul lui Daniel: „Ordine · Încărcare” aliniat; bundle-urile de pe site identice cu cele locale. Rândul „Deschisă…” neverificat încă: apare după următoarea vizită a unui client. 173/173 teste.
+
+### 2026-12-08 — Descărcări împărțite: galerie (ZIP) și poze individuale
+
+- `956886f` — `recordGalleryActivity` primește `source` (`bulk` / `single`): `descarcariGalerie` +1 la începutul fiecărei descărcări ZIP (o dată, chiar dacă e reluată), `descarcariIndividuale` + nr. de poze salvate una câte una. `descarcari` (total poze) și ↓ pe fiecare poză rămân. Lista de galerii arată doar cifrele noi („2 descărcări galerie · 5 poze descărcate individual”); totalurile vechi nu se mai afișează.
+- Publicat `functions:recordGalleryActivity`, hosting, `functions:askMinaAssistant`. Bundle-urile de pe site identice cu cele locale și conțin codul nou. Neverificat cu o descărcare reală (de făcut: fereastră privată, o poză + un ZIP). 174/174 teste.

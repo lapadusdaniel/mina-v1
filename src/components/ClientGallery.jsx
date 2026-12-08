@@ -1796,9 +1796,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   // Photos downloaded, one by one or in a ZIP, count towards the gallery's
   // downloads shown to the photographer.
   const galleryIdForStats = galerie?.id || '';
-  const recordPhotoDownloads = useCallback((count = 1, photoKeys = []) => {
+  // options: { source: 'bulk', bulkStart } for the whole gallery / favourites;
+  // photos saved one by one count as 'single'.
+  const recordPhotoDownloads = useCallback((count = 1, photoKeys = [], options = { source: 'single' }) => {
     if (!galleryIdForStats || !(count > 0)) return;
-    void galleriesService.recordGalleryActivity(galleryIdForStats, 'download', count, photoKeys);
+    void galleriesService.recordGalleryActivity(galleryIdForStats, 'download', count, photoKeys, options);
   }, [galleryIdForStats]);
 
   // Single photo: choose full quality or phone size; on iPhone it goes to Photos.
@@ -1887,7 +1889,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       const doneKeys = queue.doneKeys || [];
       const newKeys = doneKeys.slice(queue.reportedKeyCount || 0);
       queue.reportedKeyCount = doneKeys.length;
-      if (!queue.discardZip && newlyDownloaded > 0) recordPhotoDownloads(newlyDownloaded, newKeys);
+      if (!queue.discardZip && newlyDownloaded > 0) {
+        // The gallery download counts once, however many times it is resumed.
+        const bulkStart = !queue.galleryDownloadCounted;
+        queue.galleryDownloadCounted = true;
+        recordPhotoDownloads(newlyDownloaded, newKeys, { source: 'bulk', bulkStart });
+      }
 
       setDownloadManager((prev) => ({ ...prev, ...result, visible: true }));
       if (result.status === 'complete' && allowReviews && askReviewAfterDownload) {

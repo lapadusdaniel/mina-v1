@@ -59,6 +59,7 @@ const {
 const {
   normalizeActivityReport,
   LAST_VIEW_FIELD,
+  downloadBreakdown,
   normalizeDownloadedPhotoKeys,
   shouldCountGalleryActivity,
 } = require('./src/services/gallery-activity.service')
@@ -3010,9 +3011,11 @@ exports.recordGalleryActivity = onCall(
       throw error
     }
 
+    const breakdown = report.kind === 'download' ? downloadBreakdown(request.data, report.count) : null
     await galleryRef.update({
       [report.field]: admin.firestore.FieldValue.increment(report.count),
       ...(report.kind === 'view' ? { [LAST_VIEW_FIELD]: admin.firestore.FieldValue.serverTimestamp() } : {}),
+      ...(breakdown ? { [breakdown.field]: admin.firestore.FieldValue.increment(breakdown.increment) } : {}),
     })
 
     // Per-photo download counts, shown under each photo in the dashboard. Only
