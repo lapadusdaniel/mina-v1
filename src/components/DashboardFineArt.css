@@ -304,6 +304,8 @@ select.dashboard-category-select {
   color: #7d776f;
 }
 .dashboard-root .dashboard-photo-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -327,14 +329,39 @@ select.dashboard-category-select {
   text-transform: uppercase;
   color: #7d776f;
 }
+.dashboard-root .dashboard-photo-sort select,
 .dashboard-photo-sort select {
+  width: auto;
+  field-sizing: content;
+  height: auto;
+  margin: 0;
+  padding: 2px 16px 2px 0;
   border: none;
-  background: transparent;
+  border-radius: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237d776f' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right center;
   font: inherit;
+  line-height: 16px;
   letter-spacing: 0.08em;
+  text-transform: none;
   color: #2b2a28;
   cursor: pointer;
+  box-shadow: none;
 }
 @media (max-width: 768px) {
   .dashboard-photo-sort span { display: none; }
+}
+
+/* When a client last opened the gallery (under the activity summary) */
+.dashboard-root .gallery-last-view {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #857f77;
+}
+.dashboard-root .gallery-last-view.is-never {
+  font-style: italic;
+}
+.dashboard-root .dashboard-photo-picks {
+  flex-shrink: 0;
+  color: #a8895a;
 }

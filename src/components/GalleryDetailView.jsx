@@ -15,11 +15,12 @@ import { markFirstStep } from '../hooks/useFirstSteps'
 import { formatGalleryMeta } from '../modules/galleries/gallery-meta'
 import { clientFileName } from '../modules/galleries/photo-save'
 import { sortGalleryPhotos } from '../modules/galleries/photo-sort'
+import { countPhotoPicks } from '../modules/galleries/gallery-insights'
 import './DashboardFineArt.css'
 import { useFileDrop } from '../hooks/useFileDrop'
 import GalleryDropOverlay from './GalleryDropOverlay'
 
-const { media: mediaService } = getAppServices()
+const { media: mediaService, galleries: galleriesService } = getAppServices()
 const sendGalleryLinkCallable = httpsCallable(firebaseFunctions, 'sendGalleryLink')
 const DEFAULT_FOLDER_ID = 'default'
 const DEFAULT_FOLDER_NAME = 'Galeria mea'
@@ -311,7 +312,7 @@ const shareOptionsModalCss = `
   }
 `
 
-function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, selectionMode }) {
+function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, selectionMode, picks = 0 }) {
   const [thumbUrl, setThumbUrl] = useState(photo?.url || null)
   const longPressRef = useRef(null)
   // Only photos near the screen fetch their thumbnail (a wedding has 1700+).
@@ -390,6 +391,11 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
       )}
       <div className="dashboard-photo-caption">
         <span className="dashboard-photo-name">{clientFileName(photo?.key)}</span>
+        {picks > 0 && (
+          <span className="dashboard-photo-picks" title={picks === 1 ? tt('gallery.photo_picks_one') : tt('gallery.photo_picks', { n: picks })}>
+            ♥ {picks}
+          </span>
+        )}
         {Number(photo?.downloads || 0) > 0 && (
           <span className="dashboard-photo-downloads" title={tt('gallery.photo_downloads', { n: photo.downloads })}>
             ↓ {photo.downloads}
@@ -510,7 +516,19 @@ export default function GalleryDetailView({
   }, [selectionMode])
   const getEffectiveFolderId = (folderId) => String(folderId || '').trim() || DEFAULT_FOLDER_ID
 
-  const sortedPozeGalerie = useMemo(() => sortGalleryPhotos(pozeGalerie, photoSort), [pozeGalerie, photoSort])
+  // How many clients chose each photo, for the hearts and "Most chosen".
+  const [pickCounts, setPickCounts] = useState(() => new Map())
+  useEffect(() => {
+    let cancelled = false
+    setPickCounts(new Map())
+    if (!galerie?.id) return undefined
+    galleriesService.listGallerySelections(galerie.id)
+      .then((selections) => { if (!cancelled) setPickCounts(countPhotoPicks(selections)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [galerie?.id, galerie?.selectionTotalCount])
+
+  const sortedPozeGalerie = useMemo(() => sortGalleryPhotos(pozeGalerie, photoSort, pickCounts), [pozeGalerie, photoSort, pickCounts])
 
   const masonryBreakpoints = {
     default: 5,
@@ -1209,6 +1227,7 @@ export default function GalleryDetailView({
               <option value="upload">{tt('gallery.sort_upload')}</option>
               <option value="name">{tt('gallery.sort_name')}</option>
               <option value="downloads">{tt('gallery.sort_downloads')}</option>
+              {pickCounts.size > 0 && <option value="picks">{tt('gallery.sort_picks')}</option>}
             </select>
           </label>
         )}
@@ -1244,6 +1263,7 @@ export default function GalleryDetailView({
                   isSelected={selectedKeys.has(poza.key)}
                   onToggleSelect={toggleSelect}
                   selectionMode={selectionMode}
+                  picks={pickCounts.get(poza.key) || 0}
                 />
               ))}
             </Masonry>

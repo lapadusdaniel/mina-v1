@@ -58,6 +58,7 @@ const {
 } = require('./src/services/fair-use.service')
 const {
   normalizeActivityReport,
+  LAST_VIEW_FIELD,
   normalizeDownloadedPhotoKeys,
   shouldCountGalleryActivity,
 } = require('./src/services/gallery-activity.service')
@@ -3011,6 +3012,7 @@ exports.recordGalleryActivity = onCall(
 
     await galleryRef.update({
       [report.field]: admin.firestore.FieldValue.increment(report.count),
+      ...(report.kind === 'view' ? { [LAST_VIEW_FIELD]: admin.firestore.FieldValue.serverTimestamp() } : {}),
     })
 
     // Per-photo download counts, shown under each photo in the dashboard. Only

@@ -11,6 +11,9 @@ const ACTIVITY_FIELDS = {
 
 const MAX_DOWNLOADS_PER_REPORT = 5000
 
+// When a client last opened the gallery (shown in the dashboard list).
+const LAST_VIEW_FIELD = 'ultimaVizualizare'
+
 function timestampToMillis(value) {
   if (!value) return NaN
   if (typeof value.toMillis === 'function') return value.toMillis()
@@ -70,6 +73,7 @@ function normalizeDownloadedPhotoKeys(keys, galleryId) {
 module.exports = {
   normalizeDownloadedPhotoKeys,
   ACTIVITY_FIELDS,
+  LAST_VIEW_FIELD,
   MAX_DOWNLOADS_PER_REPORT,
   normalizeActivityReport,
   shouldCountGalleryActivity,

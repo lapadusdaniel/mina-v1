@@ -28,12 +28,12 @@ GALERII
 - Linkul se trimite din butonul Trimite galeria.
 - Preview-ul clientului se deschide din iconița cu ochi din antetul galeriei.
 - Galeriile pot fi fixate, arhivate, mutate în coș și restaurate. Active, Arhivate și Coș sunt filtre în Galerii.
-- În lista Galerii, fiecare galerie arată numărul de fișiere, mărimea și, după ce apar, vizualizările și descărcările clienților. O vizualizare înseamnă un client care deschide galeria (o dată pe sesiune de browser); descărcările înseamnă numărul de fotografii descărcate, una câte una sau în ZIP. Vizitele fotografului logat în contul lui nu se numără. Cifrele se numără din 7 decembrie 2026; vizitele de dinainte nu au fost înregistrate. Nu există încă o pagină separată de statistici.
+- În lista Galerii, fiecare galerie arată numărul de fișiere, mărimea și, după ce apar, vizualizările și descărcările clienților. O vizualizare înseamnă un client care deschide galeria (o dată pe sesiune de browser); descărcările înseamnă numărul de fotografii descărcate, una câte una sau în ZIP. Vizitele fotografului logat în contul lui nu se numără. Cifrele se numără din 7 decembrie 2026; vizitele de dinainte nu au fost înregistrate. Sub „Activitate” apare și când a deschis clientul ultima dată galeria („Deschisă acum 3 ore”, „Deschisă ieri”) sau „Nedeschisă încă de client”; ora se înregistrează din 8 decembrie 2026, așa că la galeriile deschise înainte rândul apare după următoarea vizită a clientului. Nu există încă o pagină separată de statistici.
 - Fiecare galerie expiră: implicit după 3 luni, maximum după un an, cu posibilitate de prelungire din setările galeriei.
 - Fotograful primește un email cu 7 zile înainte de expirare.
 - Tot cu 7 zile înainte, clienții galeriei primesc și ei un email („disponibilă până pe …”), la adresele lăsate de ei: când fotograful le-a trimis linkul pe email din Mina sau când și-au lăsat emailul la selecție.
 - În lista Galerii există filtrul „Expiră curând” (galeriile active care expiră în următoarele 30 de zile).
-- În pagina galeriei, sub fiecare poză apare numele fișierului și de câte ori a fost descărcată de clienți (↓ 3); pozele se pot ordona după încărcare, nume fișier sau cele mai descărcate.
+- În pagina galeriei, sub fiecare poză apare numele fișierului, câți clienți au pus-o la favorite (♥ 2) și de câte ori a fost descărcată de clienți (↓ 3); din meniul „Ordine” pozele se pot ordona după încărcare, nume fișier, cele mai descărcate sau cele mai alese (apare când există selecții).
 - În setările galeriei, „Limba galeriei pentru client” (automat, română sau engleză) stabilește limba în care clientul vede galeria și primește emailurile.
 - Clientul vede data de expirare în galerie, lângă butonul Descarcă („Expiră pe …”; pe telefon, sub titlu). În ultimele 14 zile textul devine auriu și numără zilele rămase („Expiră în 5 zile”, „mâine”, „azi”).
 - O galerie expirată trece în Coș, unde poate fi restaurată 30 de zile; apoi se șterge definitiv.

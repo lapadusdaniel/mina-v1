@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { tt } from '../i18n'
+import { tt, getLocale } from '../i18n'
 import {
   MoreVertical,
   Settings,
@@ -21,6 +21,7 @@ import './Dashboard.css'
 import { FirstStepsWelcome } from './FirstSteps'
 import { galleryExpiryMillis, isExpiringSoon } from '../modules/galleries/expiring-galleries'
 import { markFirstStep } from '../hooks/useFirstSteps'
+import { lastViewInfo } from '../modules/galleries/gallery-insights'
 
 const { auth: authService, galleries: galleriesService, media: mediaService } = getAppServices()
 
@@ -212,6 +213,14 @@ function GalleryRow({
   const activityText = selectionTotalCount > 0
     ? tt(selectionClientsCount === 1 || !selectionClientsCount ? 'galleries.activity_one' : 'galleries.activity_many', { clients: selectionClientsCount || 1, picks: selectionTotalCount })
     : tt('galleries.nicio_selectie_inca')
+  const lastView = isTrashView ? null : lastViewInfo(galerie, getLocale().lang)
+  const lastViewText = !lastView
+    ? ''
+    : lastView.kind === 'never'
+      ? tt('galleries.last_view_never')
+      : lastView.kind === 'recent'
+        ? tt('galleries.last_view_recent')
+        : tt('galleries.last_view_ago', { when: lastView.when })
   const statusLabel = isExpired
     ? tt('galleries.expirat')
     : fileCount === 0
@@ -273,6 +282,11 @@ function GalleryRow({
           <Heart size={13} className="gallery-activity-icon" />
           {activityText}
         </span>
+        {lastViewText && (
+          <span className={`gallery-last-view${lastView.kind === 'never' ? ' is-never' : ''}`}>
+            {lastViewText}
+          </span>
+        )}
       </div>
       <div className="gallery-row-col gallery-row-col-stat gallery-row-col-date" data-label="Data Eveniment">
         <span className="gallery-stat-label">{dataEvenimentFormatted ? `📅 ${dataEvenimentFormatted}` : '—'}</span>
