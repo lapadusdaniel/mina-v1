@@ -73,6 +73,9 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const [billingError, setBillingError] = useState('')
   const [billingCycle, setBillingCycle] = useState(initialBillingCycle === 'yearly' ? 'yearly' : 'monthly')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  // Plan change on an active Start / Nelimitat subscription:
+  // { planId, preview, loading, applying, error, done }
+  const [planChange, setPlanChange] = useState(null)
   // Step 1: pick a plan. Step 2: accept the terms and continue to payment.
   const { t, lang, currency } = useI18n()
   const [selectedCheckoutId, setSelectedCheckoutId] = useState(() => {
@@ -180,6 +183,46 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const portalConfiguration = activeSubscriptionHasFounderPrice
     ? String(import.meta.env.VITE_STRIPE_PORTAL_CONFIGURATION_FOUNDER || '').trim()
     : String(import.meta.env.VITE_STRIPE_PORTAL_CONFIGURATION_STANDARD || '').trim()
+
+  // Start / Nelimitat subscriptions change plan right here; older ones use the Stripe portal.
+  const canChangePlanInMina = Boolean(activeSubscription?.catalog && activeSubscription?.planId)
+  const currentPlanId = canChangePlanInMina ? activeSubscription.planId : ''
+  const pendingPlanChange = billingData?.pendingPlanChange || null
+
+  const planChangeLabel = (planId) => {
+    const [key, cycle] = String(planId || '').split('_')
+    const base = DASH_PLANS.find((plan) => plan.id === key)
+    const name = base ? localizePlan(base, lang).name : key
+    return `${name} (${cycle === 'yearly' ? t('pricing.yearly') : t('pricing.monthly')})`
+  }
+  const formatPlanDate = (seconds) => (seconds
+    ? new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(seconds * 1000))
+    : '—')
+
+  const openPlanChange = async (planId) => {
+    setPlanChange({ planId, loading: true })
+    requestAnimationFrame(() => {
+      document.getElementById('sub-change-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+    try {
+      const preview = await billingService.changePlan({ planId, preview: true })
+      setPlanChange({ planId, preview })
+    } catch (err) {
+      setPlanChange({ planId, error: String(err?.message || t('plans.change_failed')) })
+    }
+  }
+
+  const confirmPlanChange = async (planId = planChange?.planId) => {
+    if (!planId) return
+    setPlanChange((prev) => ({ ...(prev || { planId }), applying: true, error: '' }))
+    try {
+      const result = await billingService.changePlan({ planId })
+      setPlanChange({ planId, preview: result, done: true })
+      await loadBillingOverview()
+    } catch (err) {
+      setPlanChange((prev) => ({ ...(prev || { planId }), applying: false, error: String(err?.message || t('plans.change_failed')) }))
+    }
+  }
 
   const handleOpenPortal = async () => {
     setOpeningPortal(true)
@@ -344,7 +387,9 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
           <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-3">
             {DASH_PLANS.map((basePlan) => {
               const plan = { ...localizePlan(basePlan, lang), id: basePlan.id, highlight: basePlan.highlight }
-              const isCurrent = userPlan.toLowerCase() === String(plan.internalPlan || plan.id).toLowerCase()
+              const isCurrent = canChangePlanInMina
+                ? currentPlanId === `${plan.id}_${billingCycle}`
+                : userPlan.toLowerCase() === String(plan.internalPlan || plan.id).toLowerCase()
               const price = getPlanPrice(plan, billingCycle, {
                 founderEligible: hasActiveSubscription ? activeSubscriptionHasFounderPrice : undefined,
                 currency,
@@ -408,6 +453,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                       className={`sub-plan-btn ${plan.highlight ? 'btn-gold-filled' : 'btn-outline'}`}
                       onClick={() => {
                         if (!checkoutId) return
+                        if (canChangePlanInMina) { openPlanChange(checkoutId); return }
                         if (hasActiveSubscription) { handleOpenPortal(); return }
                         setSelectedCheckoutId(checkoutId)
                         requestAnimationFrame(() => {
@@ -422,7 +468,9 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                           ? t('plans.openingPortal')
                           : isCurrent
                             ? t('plans.yourPlan')
-                            : hasActiveSubscription
+                            : canChangePlanInMina
+                              ? t('plans.switchTo')
+                              : hasActiveSubscription
                               ? t('plans.manage')
                               : isSelected
                                 ? t('plans.picked')
@@ -470,6 +518,78 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
               )
             })}
           </div>
+          {canChangePlanInMina && pendingPlanChange && !planChange && (
+            <div className="sub-confirm-step sub-change-pending">
+              <p className="sub-confirm-title">
+                {t('plans.change_pending', {
+                  plan: planChangeLabel(pendingPlanChange.planId),
+                  date: formatPlanDate(Math.floor(pendingPlanChange.effectiveAt / 1000)),
+                })}
+              </p>
+              <div className="sub-confirm-actions">
+                <button type="button" className="sub-confirm-cancel" onClick={() => confirmPlanChange(currentPlanId)}>
+                  {t('plans.change_keep', { plan: planChangeLabel(currentPlanId) })}
+                </button>
+              </div>
+            </div>
+          )}
+          {canChangePlanInMina && planChange && (() => {
+            const preview = planChange.preview
+            const per = preview?.target?.cycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')
+            const vars = preview ? {
+              from: planChangeLabel(`${preview.current.planKey}_${preview.current.cycle}`),
+              to: planChangeLabel(planChange.planId),
+              now: formatAmount(preview.amountDue, preview.currency),
+              then: `${formatAmount(preview.newAmount, preview.currency)}${per}`,
+              date: formatPlanDate(preview.effectiveAt),
+            } : {}
+            return (
+              <div className="sub-confirm-step" id="sub-change-step">
+                {planChange.loading && <p className="sub-confirm-title">{t('plans.change_calculating')}</p>}
+                {planChange.error && <p className="sub-confirm-title sub-change-error">{planChange.error}</p>}
+                {preview && !planChange.done && preview.direction === 'upgrade' && (
+                  <>
+                    <p className="sub-confirm-title">{t('plans.change_upgrade_title', vars)}</p>
+                    <p className="sub-change-text">{t('plans.change_upgrade_text', vars)}</p>
+                  </>
+                )}
+                {preview && !planChange.done && preview.direction === 'downgrade' && (
+                  <>
+                    <p className="sub-confirm-title">{t('plans.change_downgrade_title', vars)}</p>
+                    <p className="sub-change-text">{t('plans.change_downgrade_text', vars)}</p>
+                  </>
+                )}
+                {preview && planChange.done && (
+                  <p className="sub-confirm-title">
+                    {preview.direction === 'upgrade'
+                      ? t('plans.change_done_upgrade', vars)
+                      : preview.direction === 'downgrade'
+                        ? t('plans.change_done_downgrade', vars)
+                        : t('plans.change_done_same')}
+                  </p>
+                )}
+                <div className="sub-confirm-actions">
+                  <button type="button" className="sub-confirm-cancel" onClick={() => setPlanChange(null)} disabled={planChange.applying}>
+                    {planChange.done ? t('plans.change_close') : t('plans.change_cancel')}
+                  </button>
+                  {preview && !planChange.done && preview.direction !== 'same' && (
+                    <button
+                      type="button"
+                      className="sub-confirm-pay"
+                      disabled={planChange.applying}
+                      onClick={() => confirmPlanChange()}
+                    >
+                      {planChange.applying
+                        ? t('plans.change_applying')
+                        : preview.direction === 'upgrade'
+                          ? t('plans.change_confirm_pay', vars)
+                          : t('plans.change_confirm')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })()}
           {!hasActiveSubscription && selectedCheckoutId && (() => {
             const selectedBase = DASH_PLANS.find((plan) => selectedCheckoutId.startsWith(`${plan.id}_`))
             const selectedPlan = selectedBase ? localizePlan(selectedBase, lang) : null

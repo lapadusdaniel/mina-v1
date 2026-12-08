@@ -19,6 +19,12 @@ const {
   resolveInternalPlanFromCatalogAmount,
 } = require('./src/services/plan-catalog.service')
 const {
+  PlanChangeError,
+  applyPlanChange,
+  findMainSubscription,
+  previewPlanChange,
+} = require('./src/services/plan-change.service')
+const {
   DEFAULT_GALLERY_STORAGE_MONTHS,
   addMonths: addMonthsMs,
   galleryExpiryMs,
@@ -3824,6 +3830,84 @@ exports.createCheckoutSession = onCall(
       })
       if (error instanceof HttpsError) throw error
       throw new HttpsError('internal', 'Nu am putut crea sesiunea de plată. Încearcă din nou.')
+    }
+  }
+)
+
+// Change plan on an active Start / Nelimitat subscription (Cont → Plan).
+// { planId: 'nelimitat_yearly', preview: true } only shows what it would cost.
+exports.changeSubscriptionPlan = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 10,
+    secrets: [STRIPE_EXTENSION_API_KEY, STRIPE_SECRET_KEY],
+  },
+  async (request) => {
+    const uid = String(request.auth?.uid || '').trim()
+    if (!uid) throw new HttpsError('unauthenticated', 'Trebuie să fii autentificat.')
+    const planId = String(request.data?.planId || '').trim().toLowerCase()
+    const preview = request.data?.preview === true
+
+    const stripeKey = getCheckoutStripeKey()
+    if (!stripeKey) throw new HttpsError('failed-precondition', 'Cheia Stripe nu este configurată pe server.')
+    const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' })
+
+    try {
+      const { stripeCustomerId } = await getCheckoutCustomerContext(uid)
+      const subscription = await findMainSubscription(stripe, stripeCustomerId)
+      if (subscription && String(subscription.metadata?.uid || subscription.metadata?.firebase_uid || uid) !== uid) {
+        throw new PlanChangeError('no-subscription', 'Nu ai un abonament activ.')
+      }
+      const result = preview
+        ? await previewPlanChange({ stripe, subscription, targetPlanId: planId })
+        : await applyPlanChange({ stripe, subscription, targetPlanId: planId })
+
+      if (!preview) {
+        const userRef = db.collection('users').doc(uid)
+        if (result.direction === 'upgrade') {
+          const checkout = resolveCatalogCheckout(planId, result.currency)
+          await userRef.set({
+            subscriptionPlan: checkout.internalPlan,
+            pendingPlanChange: admin.firestore.FieldValue.delete(),
+            planChangedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }, { merge: true })
+        } else if (result.direction === 'downgrade') {
+          await userRef.set({
+            pendingPlanChange: { planId, effectiveAt: result.effectiveAt * 1000 },
+            updatedAt: serverTimestamp(),
+          }, { merge: true })
+        } else {
+          await userRef.set({ pendingPlanChange: admin.firestore.FieldValue.delete(), updatedAt: serverTimestamp() }, { merge: true })
+        }
+        logger.info('Plan changed', { uid, planId, direction: result.direction, amountDue: result.amountDue })
+      }
+
+      return {
+        direction: result.direction,
+        current: result.current,
+        target: result.target,
+        currency: result.currency,
+        amountDue: result.amountDue,
+        newAmount: result.newAmount,
+        effectiveAt: result.effectiveAt,
+        pendingDowngrade: Boolean(result.pendingDowngrade),
+        applied: Boolean(result.applied),
+      }
+    } catch (error) {
+      if (error instanceof PlanChangeError) throw new HttpsError('failed-precondition', error.message, { code: error.code })
+      logger.error('changeSubscriptionPlan error', {
+        uid,
+        planId,
+        preview,
+        message: error?.message || String(error),
+        type: error?.type || null,
+        code: error?.code || null,
+      })
+      if (error?.type === 'StripeCardError' || error?.code === 'card_declined' || error?.code === 'subscription_payment_intent_requires_action') {
+        throw new HttpsError('failed-precondition', 'Plata nu a reușit. Verifică cardul în Facturare și încearcă din nou. Planul nu s-a schimbat.')
+      }
+      throw new HttpsError('internal', 'Nu am putut schimba planul. Încearcă din nou sau scrie-ne la hello@cloudbymina.com.')
     }
   }
 )
