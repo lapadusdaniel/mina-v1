@@ -801,3 +801,8 @@
 
 - `2467a57` — `public/landing/mina-product-showcase(-en).jpg` înlocuite: scena e o pagină HTML cu fonturile și culorile Mina (`docs/landing-showcase/showcase.html`, randată cu `node docs/landing-showcase/render.mjs`), pozele din imaginea din august. Dashboard cu meniul de azi (Galerii, Brand, Cont), vizualizări, descărcări, „Deschisă”; fără „Selecții” / „Site-ul meu”; nume inventate (Studio Lumină, Cristina & Alex).
 - Publicat hosting. Verificat live: ambele imagini identice cu cele locale. 174/174 teste.
+
+### 2026-12-08 — Planul Nelimitat: „fără grija spațiului”
+
+- `0a56b69` — descrierea planului Nelimitat (landing + Cont → Plan): „Tot sezonul, fără grija spațiului.” în loc de „…fără să numeri gigaocteții.”
+- Publicat hosting. Verificat live: textul nou în bundle-ul de pe site. 174/174 teste.
