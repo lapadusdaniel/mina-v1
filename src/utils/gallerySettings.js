@@ -122,7 +122,7 @@ export function buildGalleryFormState(gallery = null) {
 
   return {
     galleryName: gallery?.nume || '',
-    category: gallery?.categoria || 'Nunți',
+    category: String(gallery?.categoria || '').trim(),
     shootDate,
     storageMode,
     storageDuration,
@@ -159,7 +159,7 @@ export async function buildGalleryPayload({
 
   const payload = {
     nume: String(formState.galleryName || '').trim(),
-    categoria: formState.category || 'Nunți',
+    categoria: String(formState.category || '').trim() || null,
     dataEveniment: formState.shootDate ? new Date(formState.shootDate).toISOString() : null,
     dataExpirare: expiryIso,
     dataExpirareTs: expiryIso ? new Date(expiryIso) : null,

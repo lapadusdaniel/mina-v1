@@ -13,6 +13,7 @@ import {
   STORAGE_RULES_HINT,
   getExpiryDateBounds,
 } from '../utils/gallerySettings'
+import GalleryCategoryField from './GalleryCategoryField'
 
 const {
   auth: authService,
@@ -578,6 +579,12 @@ export default function GallerySettingsModal({
                 className="gallery-config-input gallery-config-date-input"
               />
 
+              <GalleryCategoryField
+                uid={user?.uid}
+                value={formState.category}
+                onChange={(value) => setField('category', value)}
+              />
+
               <label className="gallery-config-label">{tt('gsettings.timp_de_stocare')}</label>
               <select
                 value={formState.storageDuration}
@@ -671,6 +678,12 @@ export default function GallerySettingsModal({
                   value={formState.shootDate}
                   onChange={(event) => setField('shootDate', event.target.value)}
                   className="gallery-config-input"
+                />
+
+                <GalleryCategoryField
+                  uid={user?.uid}
+                  value={formState.category}
+                  onChange={(value) => setField('category', value)}
                 />
 
                 <label className="gallery-config-label">{tt('gsettings.timp_de_stocare_de_azi')}</label>

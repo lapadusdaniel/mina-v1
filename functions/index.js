@@ -2020,7 +2020,7 @@ exports.createGallery = onCall(
       const payload = {
         nume: name,
         slug,
-        categoria: sanitizeDisplayName(input.categoria, 80) || 'Nunți',
+        categoria: sanitizeDisplayName(input.categoria, 80) || null,
         dataEveniment: input.dataEveniment ? String(input.dataEveniment).slice(0, 80) : null,
         dataExpirare,
         dataExpirareTs: expiryDate && !Number.isNaN(expiryDate.getTime())
