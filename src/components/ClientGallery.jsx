@@ -2630,6 +2630,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               <PhotoSaveSheet
                 state={photoSave.state}
                 onChoose={photoSave.choose}
+                onChange={photoSave.change}
                 onSaveReady={photoSave.saveReady}
                 onClose={photoSave.close}
               />

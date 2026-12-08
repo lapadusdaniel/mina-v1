@@ -1,13 +1,27 @@
 import { createPortal } from 'react-dom'
-import { Loader2, Smartphone, Image as ImageIcon } from 'lucide-react'
+import { Check, Loader2, Smartphone, Image as ImageIcon } from 'lucide-react'
 import { tt } from '../i18n'
 import { PHOTO_VARIANTS, isAppleMobileDevice } from '../modules/galleries/photo-save'
 import './PhotoSaveSheet.css'
 
 // Sheet for downloading one photo; state comes from usePhotoSave.
 
-export default function PhotoSaveSheet({ state, onChoose, onSaveReady, onClose }) {
+export default function PhotoSaveSheet({ state, onChoose, onChange, onSaveReady, onClose }) {
   if (!state || state.status === 'closed') return null
+
+  // Choice already made earlier in the visit: a small notice instead of the sheet.
+  if (state.quiet && (state.status === 'preparing' || state.status === 'done')) {
+    const variantLabel = state.variant === PHOTO_VARIANTS.phone ? tt('cg.save_variant_phone') : tt('cg.save_variant_original')
+    return createPortal((
+      <div className="cg-photo-save-notice" role="status">
+        {state.status === 'preparing'
+          ? <Loader2 size={15} strokeWidth={1.5} className="cg-photo-save-spin" aria-hidden="true" />
+          : <Check size={15} strokeWidth={1.8} aria-hidden="true" />}
+        <span>{(state.status === 'preparing' ? tt('cg.save_notice_preparing') : tt('cg.save_notice_done')).replace('{variant}', variantLabel)}</span>
+        {onChange && <button type="button" onClick={onChange}>{tt('cg.save_change')}</button>}
+      </div>
+    ), document.body)
+  }
   const onApple = isAppleMobileDevice()
   const busy = state.status === 'preparing'
 
