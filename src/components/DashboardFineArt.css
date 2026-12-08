@@ -304,6 +304,8 @@ select.dashboard-category-select {
   color: #7d776f;
 }
 .dashboard-root .dashboard-photo-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -337,4 +339,19 @@ select.dashboard-category-select {
 }
 @media (max-width: 768px) {
   .dashboard-photo-sort span { display: none; }
+}
+
+/* When a client last opened the gallery (under the activity summary) */
+.dashboard-root .gallery-last-view {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #857f77;
+}
+.dashboard-root .gallery-last-view.is-never {
+  font-style: italic;
+}
+.dashboard-root .dashboard-photo-picks {
+  flex-shrink: 0;
+  color: #a8895a;
 }
