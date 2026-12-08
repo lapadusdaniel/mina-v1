@@ -730,3 +730,8 @@
 
 - `47381a1`, `c5c589d` — descărcarea unei poze deschide fereastra „Pentru telefon și social media” (copia de 2048 px convertită în JPEG) / „Calitate maximă”; pe iPhone/iPad poza trece prin meniul de partajare („Salvează imaginea” → Poze), cu butonul „Salvează în Poze” dacă iOS refuză meniul după descărcare; pe Android și calculator, descărcare obișnuită. În vizualizarea mare, buton de trimitere a linkului unei singure poze (`?foto=`), care deschide galeria direct pe ea. Fișierele descărcate (și cele din ZIP) au numele fotografului, fără prefixul intern Mina. Ghidul „Ajutor” actualizat.
 - Verificat în previzualizare pe nunta Nicoleta și Marian: iPhone simulat (JPEG 2048×1365, 901 KB, în meniul de partajare; originalul de 14,4 MB prin „Salvează în Poze”), Android simulat (descărcare `00001_M_N-web.jpg`), link copiat și deschis pe aceeași poză (21/1702). Publicat: hosting, `functions:askMinaAssistant`. Live: fereastra de descărcare apare; fișierele de pe site identice cu cele locale. 148/148 teste. De confirmat pe un iPhone real.
+
+### 2026-12-08 — Galeria clientului: data de expirare lângă „Descarcă”
+
+- `6a7c514`, `dbcac48` — după modelul wfolio: „Expiră pe 7 dec. 2027” în rândul de acțiuni, înainte de „Descarcă”, gri și discret; în ultimele 14 zile devine auriu și numără („Expiră în 5 zile”, „mâine”, „azi”). Pe telefon, unde bara are doar iconițe, rândul trece sub titlu. Înainte clientul afla de expirare doar din ecranul „galerie expirată”. Ghidul „Ajutor” actualizat.
+- Daniel a văzut-o pe `localhost` (și o demonstrație a variantei aurii) înainte de publicare. Publicat: hosting, `functions:askMinaAssistant`. Live: „Expiră pe 7 dec. 2027” în bara galeriei nunții Nicoleta și Marian; fișierele de pe site identice cu cele locale. 151/151 teste.

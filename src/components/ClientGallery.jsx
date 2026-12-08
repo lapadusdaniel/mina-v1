@@ -15,6 +15,7 @@ import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
 import { useIsOnScreen } from '../hooks/useIsOnScreen';
+import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
 import PhotoSaveSheet from './PhotoSaveSheet';
 import { usePhotoSave } from '../hooks/usePhotoSave';
@@ -2101,6 +2102,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
   })();
+  // When the gallery stops being available, shown to the client under the title.
+  const expiryInfo = galleryExpiryInfo(galerie?.expiryDate ?? galerie?.dataExpirare);
+  const expiryLabel = !expiryInfo
+    ? ''
+    : !expiryInfo.soon
+      ? tt('cg.expires_on', { date: expiryInfo.date.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }) })
+      : expiryInfo.daysLeft === 0
+        ? tt('cg.expires_today')
+        : expiryInfo.daysLeft === 1
+          ? tt('cg.expires_tomorrow')
+          : tt('cg.expires_in_days', { n: expiryInfo.daysLeft });
   const coverPhotoCount = photosLoading && poze.length === 0 ? Math.max(0, Number(galerie?.poze || 0)) : poze.length;
   const coverFocalPoint = galerie?.coverFocalPoint;
   const rawGridLayout = galerie?.gridLayout || '4col';
@@ -2247,6 +2259,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 </button>
               )}
 
+              {expiryLabel && (
+                <span className={`cg-toolbar-expiry${expiryInfo.soon ? ' is-soon' : ''}`}>{expiryLabel}</span>
+              )}
+
               {allowOriginalDownloads && (
                 <button
                   type="button"
@@ -2288,7 +2304,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           {eventDateLabel && <div className="cg-intro-eyebrow">{eventDateLabel}</div>}
           <h2 className="cg-intro-title" ref={setIntroTitleEl}>{galerie.nume}</h2>
           <div className="cg-intro-rule" aria-hidden="true" />
-          <p className="cg-intro-count">{coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}</p>
+          <p className="cg-intro-count">
+            {coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}
+            {expiryLabel && <span className={`cg-intro-expiry${expiryInfo.soon ? ' is-soon' : ''}`}> · {expiryLabel}</span>}
+          </p>
         </header>
 
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (

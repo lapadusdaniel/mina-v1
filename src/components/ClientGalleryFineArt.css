@@ -274,3 +274,24 @@ div.cg-root {
 @media (prefers-reduced-motion: reduce) {
   .cg-toolbar--fine .cg-toolbar-title { transition: none; }
 }
+
+/* ── Expiry: a quiet line in the action row, like wfolio; gold in the last 14 days.
+   On phones the action row is icons only, so the line moves under the title. ── */
+.cg-root .cg-toolbar--fine .cg-toolbar-expiry {
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #7d776f;
+  white-space: nowrap;
+}
+.cg-root .cg-toolbar--fine .cg-toolbar-expiry.is-soon,
+.cg-intro-expiry.is-soon {
+  color: #a8895a;
+}
+.cg-intro-expiry {
+  display: none;
+}
+@media (max-width: 768px) {
+  .cg-root .cg-toolbar--fine .cg-toolbar-expiry { display: none; }
+  .cg-intro-expiry { display: inline; }
+}
