@@ -26,7 +26,7 @@ export function usePhotoSave({ getPhotoBlob, onSaved }) {
 
   const finish = useCallback((result, file, photoKey) => {
     if (result === 'saved') {
-      onSaved?.(1)
+      onSaved?.(1, [photoKey])
       setState(CLOSED)
     } else if (result === 'needs-tap') {
       setState({ status: 'ready', photoKey, file })

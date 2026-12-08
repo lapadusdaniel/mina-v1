@@ -291,3 +291,50 @@ select.dashboard-category-select {
   border-radius: 3px;
   box-shadow: none;
 }
+
+/* ── File name (and client downloads) under each photo; order selector ── */
+.dashboard-root .dashboard-photo-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px 0;
+  background: #fcfbf9;
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  color: #7d776f;
+}
+.dashboard-root .dashboard-photo-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dashboard-root .dashboard-photo-downloads {
+  flex-shrink: 0;
+  color: #a8895a;
+}
+.dashboard-root .dashboard-masonry-item {
+  background: #fcfbf9;
+}
+.dashboard-photo-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 16px;
+  flex-shrink: 0;
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.dashboard-photo-sort select {
+  border: none;
+  background: transparent;
+  font: inherit;
+  letter-spacing: 0.08em;
+  color: #2b2a28;
+  cursor: pointer;
+}
+@media (max-width: 768px) {
+  .dashboard-photo-sort span { display: none; }
+}

@@ -19,6 +19,7 @@ import { getGalleryPublicUrl } from '../utils/publicLinks'
 
 import './Dashboard.css'
 import { FirstStepsWelcome } from './FirstSteps'
+import { galleryExpiryMillis, isExpiringSoon } from '../modules/galleries/expiring-galleries'
 import { markFirstStep } from '../hooks/useFirstSteps'
 
 const { auth: authService, galleries: galleriesService, media: mediaService } = getAppServices()
@@ -515,6 +516,8 @@ export default function AdminGalleryTable({
     } else if (activeTab === 'galerii') {
       if (statusFilter === 'archived') {
         list = list.filter(g => g?.status === 'archived')
+      } else if (statusFilter === 'expiring') {
+        list = list.filter(g => isExpiringSoon(g))
       } else {
         list = list.filter(g => g?.status !== 'trash' && g?.status !== 'archived')
       }
@@ -529,6 +532,10 @@ export default function AdminGalleryTable({
       list = list.filter(g => g?.categoria === categoryFilter)
     }
     const sorted = [...list]
+    // Expiring soon: the one that ends first comes first.
+    if (activeTab === 'galerii' && statusFilter === 'expiring') {
+      return sorted.sort((a, b) => galleryExpiryMillis(a) - galleryExpiryMillis(b))
+    }
     sorted.sort((a, b) => {
       if (sortOrder === 'name') return String(a?.nume || '').localeCompare(String(b?.nume || ''), 'ro')
       if (sortOrder === 'event') return timestampToMillis(b?.dataEveniment) - timestampToMillis(a?.dataEveniment)
@@ -600,6 +607,7 @@ export default function AdminGalleryTable({
   // Active, Archived and Trash are one set of filters under "Galerii".
   const showStatusToggle = activeTab === 'galerii' || activeTab === 'trash'
   const archivedCount = galerii.filter((g) => g?.status === 'archived').length
+  const expiringCount = galerii.filter((g) => isExpiringSoon(g)).length
   const selectStatus = (status) => {
     setStatusFilter(status)
     if (activeTab === 'trash' && onSelectGalleries) onSelectGalleries()
@@ -618,6 +626,13 @@ export default function AdminGalleryTable({
                 onClick={() => selectStatus('active')}
               >
                 {tt('galleries.active')}
+              </button>
+              <button
+                type="button"
+                className={`gallery-status-btn ${activeTab !== 'trash' && statusFilter === 'expiring' ? 'active' : ''}`}
+                onClick={() => selectStatus('expiring')}
+              >
+                {tt('galleries.filter_expiring')}{expiringCount > 0 ? ` (${expiringCount})` : ''}
               </button>
               <button
                 type="button"
@@ -679,7 +694,7 @@ export default function AdminGalleryTable({
           <div className="dashboard-section-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <h2 className="dashboard-section-title">
-                {activeTab === 'trash' ? tt('galleries.cos_de_gunoi') : statusFilter === 'archived' ? tt('galleries.galerii_arhivate') : tt('galleries.galeriile_mele')}
+                {activeTab === 'trash' ? tt('galleries.cos_de_gunoi') : statusFilter === 'archived' ? tt('galleries.galerii_arhivate') : statusFilter === 'expiring' ? tt('galleries.filter_expiring') : tt('galleries.galeriile_mele')}
               </h2>
               {activeTab === 'trash' && trashGalerii.length > 0 && (
                 <button
@@ -741,7 +756,9 @@ export default function AdminGalleryTable({
                     ? (searchTerm ? tt('galleries.nicio_galerie_in_cos_pentru', { v0: searchTerm }) : tt('galleries.cosul_de_gunoi_este_gol'))
                     : statusFilter === 'archived'
                       ? tt('galleries.nicio_galerie_arhivata')
-                      : tt('galleries.no_match')}
+                      : statusFilter === 'expiring'
+                        ? tt('galleries.none_expiring')
+                        : tt('galleries.no_match')}
                 </p>
               </div>
             )

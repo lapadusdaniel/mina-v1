@@ -52,6 +52,7 @@ const {
 } = require('./src/services/fair-use.service')
 const {
   normalizeActivityReport,
+  normalizeDownloadedPhotoKeys,
   shouldCountGalleryActivity,
 } = require('./src/services/gallery-activity.service')
 
@@ -3005,6 +3006,20 @@ exports.recordGalleryActivity = onCall(
     await galleryRef.update({
       [report.field]: admin.firestore.FieldValue.increment(report.count),
     })
+
+    // Per-photo download counts, shown under each photo in the dashboard. Only
+    // photos Mina recorded are updated (update fails on a missing record, which
+    // is ignored), so no stray records are created.
+    if (report.kind === 'download') {
+      const photoKeys = normalizeDownloadedPhotoKeys(request.data?.photoKeys, galleryId)
+      for (let index = 0; index < photoKeys.length; index += 100) {
+        await Promise.allSettled(photoKeys.slice(index, index + 100).map((key) => (
+          galleryRef.collection('photos').doc(encodeURIComponent(key)).update({
+            downloads: admin.firestore.FieldValue.increment(1),
+          })
+        )))
+      }
+    }
     return { ok: true, counted: true }
   }
 )

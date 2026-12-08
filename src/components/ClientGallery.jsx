@@ -318,7 +318,7 @@ function LazyGalleryImage({
     setIsDownloading(true);
     try {
       await downloadOriginalImage(pozaKey, clientFileName(pozaKey));
-      onDownloaded?.(1);
+      onDownloaded?.(1, [pozaKey]);
     } catch (e) {
       console.error(e);
     } finally {
@@ -576,7 +576,7 @@ function LightboxDownloadButton({ pozeAfisate, isDownloading, setDownloading, on
     setDownloadingState(true);
     try {
       await downloadOriginalImage(poza.key, clientFileName(poza.key) || poza.nume || 'image');
-      onDownloaded?.(1);
+      onDownloaded?.(1, [poza.key]);
     } catch (e) {
       console.error(e);
     } finally {
@@ -1791,9 +1791,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   // Photos downloaded, one by one or in a ZIP, count towards the gallery's
   // downloads shown to the photographer.
   const galleryIdForStats = galerie?.id || '';
-  const recordPhotoDownloads = useCallback((count = 1) => {
+  const recordPhotoDownloads = useCallback((count = 1, photoKeys = []) => {
     if (!galleryIdForStats || !(count > 0)) return;
-    void galleriesService.recordGalleryActivity(galleryIdForStats, 'download', count);
+    void galleriesService.recordGalleryActivity(galleryIdForStats, 'download', count, photoKeys);
   }, [galleryIdForStats]);
 
   // Single photo: choose full quality or phone size; on iPhone it goes to Photos.
@@ -1841,9 +1841,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           if (queue.zip) {
             const blob = await mediaService.getPhotoBlob(item.key, 'original', { signal: controller.signal });
             if (queue.stopRequested) throw new Error('stopped');
-            return queue.zip.addFile(clientFileName(item.key), blob);
+            const added = await queue.zip.addFile(clientFileName(item.key), blob);
+            (queue.doneKeys ||= []).push(item.key);
+            return added;
           }
-          return downloadOriginalImage(item.key, clientFileName(item.key), { signal: controller.signal });
+          const saved = await downloadOriginalImage(item.key, clientFileName(item.key), { signal: controller.signal });
+          (queue.doneKeys ||= []).push(item.key);
+          return saved;
         },
         onProgress: (snapshot) => {
           setDownloadManager((prev) => ({ ...prev, ...snapshot, visible: true }));
@@ -1867,7 +1871,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
       const newlyDownloaded = queue.completedCount - queue.reportedCount;
       queue.reportedCount = queue.completedCount;
-      if (!queue.discardZip && newlyDownloaded > 0) recordPhotoDownloads(newlyDownloaded);
+      const doneKeys = queue.doneKeys || [];
+      const newKeys = doneKeys.slice(queue.reportedKeyCount || 0);
+      queue.reportedKeyCount = doneKeys.length;
+      if (!queue.discardZip && newlyDownloaded > 0) recordPhotoDownloads(newlyDownloaded, newKeys);
 
       setDownloadManager((prev) => ({ ...prev, ...result, visible: true }));
       if (result.status === 'complete' && allowReviews && askReviewAfterDownload) {

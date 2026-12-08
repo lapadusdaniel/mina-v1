@@ -426,6 +426,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           .map((meta) => [meta.key, {
             folderId: validFolderIds.has(meta.folderId) ? meta.folderId : null,
             size: Number(meta?.size || 0),
+            downloads: Number(meta?.downloads || 0),
           }])
       )
 
@@ -440,6 +441,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             size: metadata?.size > 0 ? metadata.size : (poza.size ?? poza.Size),
             lastModified: poza.lastModified ?? poza.uploaded ?? poza.LastModified,
             folderId: metadata?.folderId || null,
+            downloads: metadata?.downloads || 0,
           }
         })
         .filter(Boolean)
