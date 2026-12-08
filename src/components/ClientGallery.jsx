@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { tt, getLocale, useLocale } from '../i18n'
+import { tt, getLocale, useLocale, setGalleryLanguage } from '../i18n'
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Lightbox, { useLightboxState } from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
@@ -1068,6 +1068,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           favorite: Array.isArray(dateGal?.favorite) ? dateGal.favorite : [],
         };
         setGalerie(normalizedGallery);
+        // Language chosen by the photographer for this gallery (otherwise the visitor's).
+        const clientLanguage = normalizedGallery?.settings?.main?.clientLanguage;
+        if (clientLanguage === 'ro' || clientLanguage === 'en') setGalleryLanguage(clientLanguage);
 
         // Increment view counter once per session per gallery
         const viewKey = `mina_viewed_${normalizedGallery.id}`;
