@@ -17,6 +17,7 @@ FUNCȚII PRINCIPALE
 - Mina include un card de brand al fotografului (logo, nume, culoare, contact), afișat în galerii.
 
 GALERII
+- Fotograful nou vede „Primii pași”: când nu are încă nicio galerie, un mesaj de bun venit cu 7 pași (confirmă emailul, numele studioului și logo-ul, datele de contact, prima galerie, fotografiile, previzualizarea ca un client, trimiterea către client), fiecare cu link direct. După prima galerie, lista se deschide din pastila „Primii pași X / 7” de pe pagina Galerii; poate fi ascunsă și dispare când toți pașii sunt gata.
 - O galerie nouă se creează din Galerii → Adaugă galerie.
 - Fotografii suplimentare se încarcă din interiorul galeriei cu Adaugă poze.
 - Fotografiile se pot și trage din Finder/Explorer direct în galeria deschisă; se încarcă în folderul deschis. O nuntă întreagă (peste 1000 de fotografii) se poate încărca dintr-o dată; pagina trebuie lăsată deschisă până se termină. Dacă unele fotografii nu reușesc, Mina le sare, continuă cu restul și la final spune care au rămas, ca să fie reîncărcate doar acelea.

@@ -80,7 +80,7 @@ Mina este o platformă SaaS pentru fotografii de eveniment: galerii online pentr
 - Google Ads: cont separat „Mina” (962-027-3984), activ, legat de GA4; campania e în `docs/google-ads-mina/` (încărcare în masă: `mina-cautare-ro-fara-negative.csv`; negativele se adaugă din interfață, `mina-cuvinte-negative.txt`). Contul „Body Art Gym” e al proiectului MadaFit, NU al Mina
 
 ### QA / Tooling
-- ESLint 9, teste node native (`npm test`, 132 de teste la 7 dec 2026)
+- ESLint 9, teste node native (`npm test`, 158 de teste la 8 dec 2026)
 - Scripturi: `qa:public`, `qa:auth`, `qa:worker`, `qa:guards`, `qa:contact`, `smoke`, `preflight`, `check:env`
 
 ### Deploy (manual, NU există deploy automat din GitHub)
@@ -199,7 +199,7 @@ mina-v1/
 | Texte legale în engleză | ⚠️ De verificat | de citit de cineva calificat |
 | TVA / OSS | ⚠️ La contabil | sub pragul de 10.000 € B2C UE vânzarea în EUR e OK |
 | `billing.getCurrentPlan()` | ❌ Neimplementat | aruncă eroare, dar nu e apelat nicăieri |
-| Onboarding fotograf nou | ❌ Lipsă | |
+| Onboarding fotograf nou | ✅ Publicat | 8 dec 2026: „Primii pași” (7 pași, bun venit fără galerii, pastilă cu progres; `FirstSteps.jsx`, `useFirstSteps.js`, `users/{uid}.onboarding`) |
 | Site de prezentare fotograf | ⏸ Ascuns | `SiteEditor` / `PhotographerSite` ascunse la lansare; linkurile vechi duc la Brand |
 | Domeniu custom per fotograf | ❌ Lipsă | feature PRO planificat |
 | Legacy `setariFotografi` | ⚠️ Activ | încă în `auth.service.js`, `site.service.js`, `firestore.rules` |

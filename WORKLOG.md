@@ -735,3 +735,8 @@
 
 - `6a7c514`, `dbcac48` — după modelul wfolio: „Expiră pe 7 dec. 2027” în rândul de acțiuni, înainte de „Descarcă”, gri și discret; în ultimele 14 zile devine auriu și numără („Expiră în 5 zile”, „mâine”, „azi”). Pe telefon, unde bara are doar iconițe, rândul trece sub titlu. Înainte clientul afla de expirare doar din ecranul „galerie expirată”. Ghidul „Ajutor” actualizat.
 - Daniel a văzut-o pe `localhost` (și o demonstrație a variantei aurii) înainte de publicare. Publicat: hosting, `functions:askMinaAssistant`. Live: „Expiră pe 7 dec. 2027” în bara galeriei nunții Nicoleta și Marian; fișierele de pe site identice cu cele locale. 151/151 teste.
+
+### 2026-12-08 — Dashboard: „Primii pași” pentru fotografii noi
+
+- `d429a16` — după macheta aprobată (inspirată din „Recommended to do” de la wfolio): fără galerii, bun venit „Prima ta galerie, în câțiva pași” cu buton auriu și cei 7 pași (email confirmat, nume studio și logo, contacte, prima galerie, fotografii, previzualizare ca un client, trimitere către client), fiecare cu link direct; după prima galerie, pastila „Primii pași X / 7” lângă linia de stocare, cu listă (foaie de jos pe telefon), „Ascunde” și dispariție la final. Pașii se citesc din datele existente; „previzualizare” și „trimite” se salvează în `users/{uid}.onboarding` când se întâmplă (sau contează ca făcuți dacă o galerie a fost deja deschisă de clienți). Ghidul „Ajutor” actualizat.
+- Verificat pe `localhost` cu contul lui Daniel (pastila 6/7: lipsește logo-ul în Brand; linkul duce la Brand) și, cu o simulare temporară scoasă apoi din cod, bun venitul pentru cont fără galerii. Publicat: hosting, `functions:askMinaAssistant`. Live: pastila „Primii pași 6 / 7” pe cloudbymina.com; fișierele identice cu cele locale. 158/158 teste.
