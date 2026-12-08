@@ -75,7 +75,7 @@ export default {
   "faq.q4": "Do paid plans limit the number of galleries?",
   "faq.a4": "No. Every paid plan includes unlimited galleries; you choose a plan by storage.",
   "faq.q5": "How long are galleries kept?",
-  "faq.a5": "You choose how long each gallery stays online, and you can extend it at any time. You get an email 7 days before it expires, and an expired gallery stays in the trash for 30 days, where you can restore it.",
+  "faq.a5": "You choose how long each gallery stays online. You get an email 7 days before it expires, and an expired gallery stays in the trash for 30 days, where you can restore it.",
   "cta.title1": "Professional delivery.",
   "cta.title2": "Simple.",
   "cta.sub": "Made in Romania, by a photographer.",
