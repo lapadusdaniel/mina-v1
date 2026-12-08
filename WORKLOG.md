@@ -806,3 +806,8 @@
 
 - `0a56b69` — descrierea planului Nelimitat (landing + Cont → Plan): „Tot sezonul, fără grija spațiului.” în loc de „…fără să numeri gigaocteții.”
 - Publicat hosting. Verificat live: textul nou în bundle-ul de pe site. 174/174 teste.
+
+### 2026-12-08 — Schimbarea planului din Cont → Plan
+
+- `d6b937e` — funcție nouă `changeSubscriptionPlan` (+ `plan-change.service.js`): abonamentele Start / Nelimitat (`pricingVersion: catalog-2026-12`) își schimbă planul din Mina. Upgrade: `subscriptions.update` cu `price_data`, `proration_behavior: always_invoice`, `payment_behavior: error_if_incomplete`, aceeași dată de reînnoire; previzualizarea sumei prin `invoices.retrieveUpcoming`. Downgrade: subscription schedule, la finalul perioadei, fără rambursare; `users/{uid}.pendingPlanChange` + „Păstrează …”. Produsele Stripe per plan/monedă se creează o dată (metadata `mina_plan`, `mina_currency`). Factura SmartBill pentru diferență: „Mina Nelimitat – diferență pentru perioada rămasă”. Abonamentele vechi rămân pe portal.
+- Publicat `functions:changeSubscriptionPlan`, `functions:onStripeWebhook`, hosting, `functions:askMinaAssistant`. Verificat: funcția refuză apelurile fără login; bundle-ul de pe site identic cu cel local; webhook-ul extensiei Stripe primește `customer.subscription.updated`. 181/181 teste (7 noi, cu Stripe simulat). Neverificat: o schimbare reală (nu există încă abonați; de încercat la primul abonat Start sau pe un cont de test).
