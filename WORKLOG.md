@@ -740,3 +740,9 @@
 
 - `d429a16` — după macheta aprobată (inspirată din „Recommended to do” de la wfolio): fără galerii, bun venit „Prima ta galerie, în câțiva pași” cu buton auriu și cei 7 pași (email confirmat, nume studio și logo, contacte, prima galerie, fotografii, previzualizare ca un client, trimitere către client), fiecare cu link direct; după prima galerie, pastila „Primii pași X / 7” lângă linia de stocare, cu listă (foaie de jos pe telefon), „Ascunde” și dispariție la final. Pașii se citesc din datele existente; „previzualizare” și „trimite” se salvează în `users/{uid}.onboarding` când se întâmplă (sau contează ca făcuți dacă o galerie a fost deja deschisă de clienți). Ghidul „Ajutor” actualizat.
 - Verificat pe `localhost` cu contul lui Daniel (pastila 6/7: lipsește logo-ul în Brand; linkul duce la Brand) și, cu o simulare temporară scoasă apoi din cod, bun venitul pentru cont fără galerii. Publicat: hosting, `functions:askMinaAssistant`. Live: pastila „Primii pași 6 / 7” pe cloudbymina.com; fișierele identice cu cele locale. 158/158 teste.
+
+### 2026-12-08 — Reparația pentru fereastra „Galerie nouă” pe iPhone, republicată
+
+- Reparația din 2 dec 2026 (`ee46a41`, `createPortal` pentru `GallerySettingsModal`, ca fereastra să nu mai fie acoperită de bara de sus pe iOS Safari, plus textul „Ai 1 galerie arhivată. Vezi arhiva →”) fusese publicată direct de pe ramura `fix/mobile-gallery-modal-z-index`, fără să fie unită în `main`; publicările ulterioare din `main` au scos-o de pe site. Reaplicată pe `fix/ios-modal-portal` (`4f5fc10`) și unită în `main`.
+- Publicat: hosting. Verificare live: la „+ Adaugă galerie”, fereastra (`gallery-config-overlay`) e copil direct al `<body>`; închisă fără să creeze nimic. Fișierele de pe site identice cu cele locale. 158/158 teste. De confirmat pe un iPhone real.
+- Regulă: orice publicare se face din ramura unită apoi imediat în `main`, altfel următoarea publicare o șterge.
