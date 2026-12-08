@@ -774,3 +774,9 @@
 
 - `d2c7539` — câmp nou în setările galeriei, „Text scurt sub titlu (opțional)” (`settings.main.subtitle`, max 160), afișat în italic sub titlu pe copertă și în antetul de deasupra fotografiilor.
 - Verificat pe `localhost`: aspectul pe copertă și în antet (text injectat, nesalvat); câmpul din setări neverificat în browser (fără login). Publicat hosting + `functions:askMinaAssistant`; fișierele de pe site identice cu cele locale. 171/171 teste.
+
+### 2026-12-08 — Dashboard: când a deschis clientul galeria, cele mai alese poze
+
+- `f7ec2f0` — `recordGalleryActivity` salvează `ultimaVizualizare` la fiecare vizită numărată; în lista de galerii, sub „Activitate”: „Deschisă acum 3 ore / ieri” sau „Nedeschisă încă de client” (nimic la galeriile cu vizite numărate înainte de această oră). În pagina galeriei: ♥ N sub poze (câți clienți au ales-o) și ordinea „Cele mai alese”.
+- `e8b4b55` — meniul „Ordine” aliniat cu eticheta (avea margine și padding de la stilul general de select).
+- Publicat `functions:recordGalleryActivity`, apoi hosting, apoi `functions:askMinaAssistant`. Verificat live în Chrome-ul lui Daniel: „Ordine · Încărcare” aliniat; bundle-urile de pe site identice cu cele locale. Rândul „Deschisă…” neverificat încă: apare după următoarea vizită a unui client. 173/173 teste.
