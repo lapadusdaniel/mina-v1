@@ -28,6 +28,9 @@ import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
 import './DashboardFineArt.css'
+import { FirstStepsPill } from './FirstSteps'
+import { markFirstStep, useFirstSteps } from '../hooks/useFirstSteps'
+import { pickStepGallery } from '../modules/onboarding/first-steps'
 import { useFileDrop } from '../hooks/useFileDrop'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
 import {
@@ -1149,6 +1152,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     const url = getGalleryPublicUrl(galerie)
     if (!url) return
     window.open(url, '_blank', 'noopener,noreferrer')
+    void markFirstStep('preview')
   }
 
   const handleLogout = async () => {
@@ -1315,6 +1319,20 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     }
     return pozeGalerie.filter((photo) => normalizePhotoFolderId(photo?.folderId) === activeFolderId)
   }, [activeFolderId, galleryFolders, normalizePhotoFolderId, pozeGalerie])
+
+  // "First steps" for new photographers: welcome card without galleries,
+  // then a progress pill on the galleries page.
+  const firstSteps = useFirstSteps({ user, galerii, emailVerified, refreshKey: activeTab })
+  const firstStepActions = {
+    email: resendVerificationEmail,
+    brand: () => runUiTransition(() => handleSelectTab('card')),
+    contacts: () => runUiTransition(() => handleSelectTab('card')),
+    photos: () => { const g = pickStepGallery(galerii, 'photos'); if (g) handleDeschideGalerie(g) },
+    preview: () => { const g = pickStepGallery(galerii, 'preview'); if (g) handlePreview(g) },
+    send: () => { const g = pickStepGallery(galerii, 'send'); if (g) handleDeschideGalerie(g) },
+  }
+  const hasAnyGallery = galerii.some((g) => g?.status !== 'trash')
+  const showFirstStepsPill = firstSteps.ready && hasAnyGallery && !firstSteps.allDone && !firstSteps.dismissed
 
   const dashboardStatsLine = useMemo(() => {
     const galeriiActive = galerii.filter((g) => g?.status !== 'trash' && g?.status !== 'archived')
@@ -1540,6 +1558,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           </div>
         )}
         {activeTab === 'galerii' && (
+          <div className="fs-stats-row">
           <div className="dashboard-stats-line">
             <span className="dashboard-stats-line-text">{dashboardStatsLine.text}</span>
             <span className="dashboard-stats-line-progress" aria-hidden="true">
@@ -1548,6 +1567,17 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
                 style={{ width: `${dashboardStatsLine.storagePercent}%` }}
               />
             </span>
+          </div>
+            {showFirstStepsPill && (
+              <FirstStepsPill
+                steps={firstSteps.steps}
+                nextId={firstSteps.nextId}
+                doneCount={firstSteps.doneCount}
+                total={firstSteps.total}
+                actions={firstStepActions}
+                onDismiss={firstSteps.dismiss}
+              />
+            )}
           </div>
         )}
 
@@ -1566,6 +1596,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             onDeletePermanently={handleDeletePermanently}
             onRestore={handleRestoreGalerie}
             onPreview={handlePreview}
+            firstSteps={firstSteps.ready && !firstSteps.dismissed ? { ...firstSteps, actions: firstStepActions } : null}
             onSelectTrash={() => runUiTransition(() => handleSelectTab('trash'))}
             onSelectGalleries={() => runUiTransition(() => handleSelectTab('galerii'))}
           />

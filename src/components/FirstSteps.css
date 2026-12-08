@@ -1,0 +1,284 @@
+/* "First steps" checklist — Mina fine-art palette. */
+
+.fs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Steps list ── */
+.fs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fs-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 14px;
+  align-items: start;
+  padding: 13px 22px;
+}
+.fs-step + .fs-step {
+  border-top: 1px solid #f1ede6;
+}
+.fs-step.is-next {
+  background: #fbf8f3;
+}
+.fs-check {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 1px solid #e8e3da;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.fs-step.is-done .fs-check {
+  background: #a8895a;
+  border-color: #a8895a;
+}
+.fs-title {
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  color: #2b2a28;
+}
+.fs-step.is-done .fs-title {
+  color: #7d776f;
+  text-decoration: line-through;
+  text-decoration-color: #d9d2c6;
+}
+.fs-desc {
+  margin-top: 2px;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #7d776f;
+}
+.fs-go {
+  padding: 2px 0 0;
+  border: none;
+  background: none;
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #a8895a;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fs-go:hover {
+  color: #2b2a28;
+}
+
+/* ── Welcome card (no galleries yet) ── */
+.fs-welcome {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 48px;
+  margin: 8px 0 40px;
+  padding: 44px 48px;
+  background: #fff;
+  border: 1px solid #e8e3da;
+}
+.fs-eyebrow {
+  font-family: 'Jost', sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.fs-welcome-title {
+  margin: 14px 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  font-weight: 300;
+  line-height: 1.05;
+  color: #2b2a28;
+}
+.fs-rule {
+  width: 40px;
+  height: 1px;
+  margin: 0 0 18px;
+  background: #a8895a;
+}
+.fs-welcome-text {
+  max-width: 380px;
+  margin: 0 0 24px;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #7d776f;
+}
+.fs-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #a8895a;
+  border-radius: 3px;
+  background: #a8895a;
+  color: #fff;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fs-primary:hover {
+  background: #957a4f;
+}
+.fs-welcome .fs-list {
+  border: 1px solid #e8e3da;
+  align-self: start;
+}
+
+/* ── Pill + panel (after the first gallery) ── */
+.fs-pill-root {
+  position: relative;
+  margin-left: auto;
+}
+.fs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 14px 0 7px;
+  border: 1px solid #e8e3da;
+  border-radius: 100px;
+  background: #fff;
+  font-family: 'Jost', sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2b2a28;
+  cursor: pointer;
+}
+.fs-pill:hover {
+  border-color: #a8895a;
+}
+.fs-pill-count {
+  color: #a8895a;
+  letter-spacing: 0;
+}
+.fs-ring {
+  width: 22px;
+  height: 22px;
+}
+.fs-ring circle {
+  fill: none;
+  stroke-width: 2;
+}
+.fs-ring-bg {
+  stroke: #e8e3da;
+}
+.fs-ring-fg {
+  stroke: #a8895a;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.fs-scrim {
+  display: none;
+}
+.fs-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: 380px;
+  background: #fff;
+  border: 1px solid #e8e3da;
+  box-shadow: 0 24px 60px rgba(43, 42, 40, 0.14);
+}
+.fs-panel-head {
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid #e8e3da;
+}
+.fs-panel-title {
+  margin: 6px 0 12px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: #2b2a28;
+}
+.fs-bar {
+  height: 2px;
+  background: #e8e3da;
+}
+.fs-bar i {
+  display: block;
+  height: 100%;
+  background: #a8895a;
+}
+.fs-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 22px 16px;
+  border-top: 1px solid #e8e3da;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  color: #7d776f;
+}
+.fs-panel-foot button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: #7d776f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .fs-welcome {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 26px 20px;
+  }
+  .fs-step { padding: 12px 18px; }
+  .fs-pill-label { display: none; }
+  .fs-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgba(43, 42, 40, 0.28);
+  }
+  .fs-panel {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 80vh;
+    overflow: auto;
+    border-radius: 14px 14px 0 0;
+    border-bottom: none;
+  }
+}
+
+/* The galleries stats line scrolls sideways, which would clip the panel, so
+   the pill sits next to it in its own row. */
+.fs-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 24px;
+}
+.fs-stats-row > .dashboard-stats-line {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 768px) {
+  .fs-stats-row { padding-right: 14px; }
+}

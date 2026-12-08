@@ -18,6 +18,8 @@ import { formatBytes, formatDateRO, CATEGORII_FILTRU } from '../utils/galleryUti
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 
 import './Dashboard.css'
+import { FirstStepsWelcome } from './FirstSteps'
+import { markFirstStep } from '../hooks/useFirstSteps'
 
 const { auth: authService, galleries: galleriesService, media: mediaService } = getAppServices()
 
@@ -107,6 +109,7 @@ function GalleryRow({
     if (galleryUrl && navigator.clipboard?.writeText) {
       const secureUrl = await buildSecureShareUrl()
       navigator.clipboard.writeText(secureUrl)
+      void markFirstStep('send')
       setCopyTooltip(true)
       setTimeout(() => setCopyTooltip(false), 1500)
     }
@@ -409,6 +412,7 @@ export default function AdminGalleryTable({
   onGalleryUnarchived,
   onSelectTrash,
   onSelectGalleries,
+  firstSteps = null,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('Toate categoriile')
@@ -700,7 +704,14 @@ export default function AdminGalleryTable({
           {loading ? (
             <div className="gallery-list-loading"><p>{tt('galleries.se_incarca_galeriile')}</p></div>
           ) : filteredGalerii.length === 0 ? (
-            activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' ? (
+            activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' && firstSteps && galerii.length === 0 ? (
+              <FirstStepsWelcome
+                steps={firstSteps.steps}
+                nextId={firstSteps.nextId}
+                actions={{ ...firstSteps.actions, gallery: () => openCreateModal() }}
+                onCreateGallery={() => openCreateModal()}
+              />
+            ) : activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' ? (
               <div className="gallery-empty-state">
                 <ImagePlus size={48} className="gallery-empty-icon" />
                 <p className="gallery-empty-text">

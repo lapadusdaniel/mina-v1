@@ -11,6 +11,7 @@ import { getGalleryPublicPath, getGalleryPublicUrl } from '../utils/publicLinks'
 import { shouldShowDefaultFolderTab } from '../modules/galleries/folder-visibility'
 import { trackEvent } from '../services/analytics'
 import { useNearViewport } from '../hooks/useNearViewport'
+import { markFirstStep } from '../hooks/useFirstSteps'
 import { formatGalleryMeta } from '../modules/galleries/gallery-meta'
 import './DashboardFineArt.css'
 import { useFileDrop } from '../hooks/useFileDrop'
@@ -794,6 +795,7 @@ export default function GalleryDetailView({
       }
       setCopyLinkSuccess(true)
       trackEvent('share', { method: 'copy_link', content_type: 'gallery' })
+      void markFirstStep('send')
       if (copyLinkTimeoutRef.current) {
         window.clearTimeout(copyLinkTimeoutRef.current)
       }
@@ -819,6 +821,7 @@ export default function GalleryDetailView({
 
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
     trackEvent('share', { method: 'whatsapp', content_type: 'gallery' })
+    void markFirstStep('send')
   }
 
   const handleShareMessenger = () => {
@@ -826,6 +829,7 @@ export default function GalleryDetailView({
     if (!shareUrl) return
     window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank', 'noopener,noreferrer')
     trackEvent('share', { method: 'messenger', content_type: 'gallery' })
+    void markFirstStep('send')
   }
 
   const handleSendGalleryLink = async () => {
@@ -855,6 +859,7 @@ export default function GalleryDetailView({
         galleryPassword: isPasswordProtected ? galleryPassword : '',
       })
       trackEvent('share', { method: 'email', content_type: 'gallery' })
+    void markFirstStep('send')
       setSendLinkOpen(false)
       setSendLinkEmail('')
       setSendLinkName('')
