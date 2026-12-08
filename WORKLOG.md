@@ -785,3 +785,9 @@
 
 - `956886f` — `recordGalleryActivity` primește `source` (`bulk` / `single`): `descarcariGalerie` +1 la începutul fiecărei descărcări ZIP (o dată, chiar dacă e reluată), `descarcariIndividuale` + nr. de poze salvate una câte una. `descarcari` (total poze) și ↓ pe fiecare poză rămân. Lista de galerii arată doar cifrele noi („2 descărcări galerie · 5 poze descărcate individual”); totalurile vechi nu se mai afișează.
 - Publicat `functions:recordGalleryActivity`, hosting, `functions:askMinaAssistant`. Bundle-urile de pe site identice cu cele locale și conțin codul nou. Neverificat cu o descărcare reală (de făcut: fereastră privată, o poză + un ZIP). 174/174 teste.
+
+### 2026-12-08 — Landing: accent pe livrare și descărcare, fără nota de la Nelimitat
+
+- `a58a9d5` — textele landing (RO + EN) și meta/og: pasul 3 „Clientul își ia fotografiile” (ZIP sau preferatele, fără WeTransfer), „Descărcare simplă”, „vezi când le deschid și ce descarcă”; FAQ 2 despre cum primește clientul pozele, favoritele doar menționate; fără „3 luni implicit” și „maximum un an”. Nelimitat: „Stocare nelimitată JPEG și PNG · fair use”, fără steluță. Lista de funcții a planurilor (și în Cont → Plan): „Descărcare ZIP pentru clienți” în loc de „Selecții favorite”.
+- `92b0ad2` — scoasă nota de sub prețuri (paragraf eliminat din `LandingPage.jsx`, cu OK-ul lui Daniel pentru landing).
+- Publicat hosting + `functions:askMinaAssistant` (plan Nelimitat și ce includ planurile). Verificat live: index și meta description noi, textele noi în bundle-urile de pe site. 174/174 teste. Varianta chatului anterior păstrată în `git stash` („other chat landing draft”).
