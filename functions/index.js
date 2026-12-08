@@ -4554,3 +4554,135 @@ exports.reconcileStorageUsage = onSchedule(
     })
   }
 )
+
+// ── Link previews for client galleries ──────────────────────────────────────
+// Firebase Hosting sends /g/** here (firebase.json). Apps like WhatsApp read
+// only the page's meta tags, so the site's index.html is served with the
+// gallery's name and cover; the app itself loads exactly as before.
+const linkPreview = require('./src/services/link-preview.service')
+
+const PREVIEW_INDEX_URL = 'https://mina-v1-aea51.web.app/index.html'
+const PREVIEW_WORKER_URL = 'https://mina-v1-r2-worker.lapadusdaniel.workers.dev'
+
+async function fetchSiteIndexHtml() {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(PREVIEW_INDEX_URL, { headers: { 'Cache-Control': 'no-cache' } })
+      if (response.ok) return await response.text()
+    } catch (_) {
+      // retried below
+    }
+  }
+  throw new Error('index.html unavailable')
+}
+
+async function findGalleryForPreview(slug) {
+  const slugSnap = await db.collection('slugs').doc(slug).get()
+  let galleryId = slugSnap.exists ? String(slugSnap.data()?.galleryId || '').trim() : ''
+  if (!galleryId) {
+    const query = await db.collection('galerii').where('slug', '==', slug).limit(1).get()
+    galleryId = query.empty ? '' : query.docs[0].id
+  }
+  if (!galleryId) return null
+  const gallerySnap = await db.collection('galerii').doc(galleryId).get()
+  if (!gallerySnap.exists) return null
+  return { id: galleryId, data: gallerySnap.data() || {} }
+}
+
+async function resolvePreviewCoverKey(galleryId, gallery) {
+  const prefix = `galerii/${galleryId}/originals/`
+  const chosen = String(gallery.coverKey || '')
+  if (chosen.startsWith(prefix)) return chosen
+  const snap = await db.collection('galerii').doc(galleryId).collection('photos').orderBy('key').limit(5).get()
+  const first = snap.docs.map((doc) => String(doc.data()?.key || '')).find((key) => key.startsWith(prefix))
+  return first || ''
+}
+
+exports.galleryLinkPreview = onRequest(
+  {
+    region: 'us-central1',
+    memory: '512MiB',
+    maxInstances: 10,
+    concurrency: 40,
+  },
+  async (req, res) => {
+    const parsed = linkPreview.parsePreviewPath(req.path)
+    const sendIndex = async (preview) => {
+      const html = await fetchSiteIndexHtml()
+      res.set('Content-Type', 'text/html; charset=utf-8')
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=300')
+      res.status(200).send(preview ? linkPreview.injectPreviewMeta(html, preview) : html)
+    }
+
+    try {
+      if (!parsed) {
+        await sendIndex(null)
+        return
+      }
+      const found = await findGalleryForPreview(parsed.slug)
+      const gallery = found?.data
+      const open = found && linkPreview.isGalleryOpen(gallery)
+
+      if (parsed.image) {
+        if (!open || !linkPreview.canShowCover(gallery)) {
+          res.status(404).send('Not found')
+          return
+        }
+        const coverKey = await resolvePreviewCoverKey(found.id, gallery)
+        const mediumKey = linkPreview.mediumKeyForOriginal(coverKey)
+        if (!mediumKey) {
+          res.status(404).send('Not found')
+          return
+        }
+        const mediaResponse = await fetch(`${PREVIEW_WORKER_URL}/${mediumKey.split('/').map(encodeURIComponent).join('/')}`)
+        if (!mediaResponse.ok) {
+          res.status(404).send('Not found')
+          return
+        }
+        const sharp = require('sharp')
+        const source = Buffer.from(await mediaResponse.arrayBuffer())
+        const image = sharp(source).rotate()
+        const meta = await image.metadata()
+        const box = linkPreview.coverCropBox(meta.width, meta.height, gallery.coverFocalPoint)
+        const jpeg = await image
+          .extract(box)
+          .resize(linkPreview.PREVIEW_WIDTH, linkPreview.PREVIEW_HEIGHT)
+          .jpeg({ quality: 82, mozjpeg: true })
+          .toBuffer()
+        res.set('Content-Type', 'image/jpeg')
+        res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400')
+        res.status(200).send(jpeg)
+        return
+      }
+
+      if (!open) {
+        await sendIndex(null)
+        return
+      }
+      const [profileSnap, userSnap, coverKey] = await Promise.all([
+        db.collection('profiles').doc(gallery.userId || '-').get(),
+        db.collection('users').doc(gallery.userId || '-').get(),
+        linkPreview.canShowCover(gallery) ? resolvePreviewCoverKey(found.id, gallery) : Promise.resolve(''),
+      ])
+      const preview = linkPreview.buildGalleryPreview({
+        gallery,
+        slug: parsed.slug,
+        brandName: profileSnap.data()?.brandName || '',
+        language: linkPreview.previewLanguage(gallery, userSnap.data()?.language),
+        coverKey,
+      })
+      await sendIndex(preview)
+    } catch (error) {
+      logger.error('galleryLinkPreview failed', { path: req.path, message: error?.message })
+      if (parsed?.image) {
+        res.status(404).send('Not found')
+        return
+      }
+      try {
+        await sendIndex(null)
+      } catch (_) {
+        res.status(503).set('Retry-After', '5').send('Mina is temporarily unavailable. Please refresh.')
+      }
+    }
+  }
+)

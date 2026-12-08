@@ -757,3 +757,10 @@
 
 - `9d7d2d8` — fereastra „Descarcă fotografia” deschisă din vizualizarea mare era blocată (vizualizatorul marchează restul paginii ca inert); acum se deschide direct în `<body>`, peste el. Pe telefon, ținutul degetului ~0,5 s pe poza din vizualizarea mare deschide aceeași fereastră (doar dacă descărcarea e permisă; clicul dreapta pe calculator rămâne neschimbat). Raportat de Daniel la prima galerie reală.
 - Verificat pe `localhost`: descărcare din vizualizarea mare (fișier `00102_M_N-web.jpg`, vizualizarea rămâne deschisă), ținut apăsat simulat pe ecran de telefon deschide fereastra, atingerea scurtă nu. Publicat hosting + `functions:askMinaAssistant` (ghid „Ajutor”); fișierele de pe site identice cu cele locale. 164/164 teste. De încercat pe un iPhone real.
+
+### 2026-12-08 — Alegerea de descărcare ținută minte + coperta în previzualizarea linkului
+
+- `ae40f02` — după prima descărcare a unei poze, următoarele folosesc aceeași variantă (telefon / calitate maximă), cu mesaj jos și butonul „Schimbă”; se resetează la refresh.
+- Funcție nouă `galleryLinkPreview` (us-central1, sharp) pe `/g/**` (rewrite în `firebase.json`): servește `index.html` cu titlul galeriei, brandul fotografului și `og:image` = `/g/{slug}/coperta.jpg` (JPEG 1200×630 din copia medium, cu punctul focal). Galerii cu parolă / token / expirate / oprite → imaginea generală. Paginile de galerie au `noindex`.
+- Publicat: `functions:galleryLinkPreview`, apoi hosting, apoi `functions:askMinaAssistant`. Live: pagina Nicoleta și Marian are `og:title` „Nunta Nicoleta si Marian · Lapadus Daniel Photography” și coperta (200, image/jpeg, 149 KB); galeria se deschide normal; slug inexistent → pagina obișnuită. 170/170 teste.
+- Notă: regula de hosting `**` pune `no-store`, deci fiecare deschidere de galerie trece prin funcție (~0,6 s cald, mai mult la pornire rece).

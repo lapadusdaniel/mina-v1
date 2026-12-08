@@ -166,3 +166,55 @@
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
+
+/* Notice when the photo downloads with the choice made earlier in the visit. */
+.cg-photo-save-notice {
+  position: fixed;
+  left: 50%;
+  bottom: max(72px, calc(env(safe-area-inset-bottom, 0px) + 56px));
+  transform: translateX(-50%);
+  z-index: 10060;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 9px 10px 9px 16px;
+  border-radius: 100px;
+  background: rgba(252, 251, 249, 0.97);
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  animation: cg-photo-save-notice-in 0.2s ease;
+}
+
+.cg-photo-save-notice svg {
+  flex-shrink: 0;
+  color: #a8895a;
+}
+
+.cg-photo-save-notice span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cg-photo-save-notice button {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border: 1px solid #a8895a;
+  border-radius: 100px;
+  background: none;
+  color: #a8895a;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@keyframes cg-photo-save-notice-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
