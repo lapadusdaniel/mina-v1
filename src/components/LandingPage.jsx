@@ -350,9 +350,6 @@ function LandingPage({ user }) {
               )
             })}
           </div>
-          <p className="fl-pricing-includes">
-            {t('pricing.footnote')}
-          </p>
           {VOLUME_PRICING_PLANS.length > 0 && (
           <div className="fl-volume-plans fl-reveal">
             <div className="fl-volume-heading">

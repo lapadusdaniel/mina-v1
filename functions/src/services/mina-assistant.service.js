@@ -47,9 +47,9 @@ SELECȚII
 CONT ȘI PLANURI
 - Free: 15 GB și maximum 3 galerii active, gratuit.
 - Start: 300 GB, 19 lei/lună sau 190 lei/an.
-- Nelimitat: stocare nelimitată pentru fotografii (utilizare corectă), 45 lei/lună sau 440 lei/an.
+- Nelimitat: stocare nelimitată JPEG și PNG (fair use, utilizare corectă: orientativ 1,5 TB încărcați pe an, fără RAW, video sau arhive, conform Termenilor 4.4), 45 lei/lună sau 440 lei/an.
 - Abonamentele vechi Esențial, Plus, Pro și Studio rămân valabile; intern, Esential înseamnă Start și Studio înseamnă Nelimitat.
-- Planurile plătite includ galerii nelimitate, parole și selecții.
+- Toate planurile includ galerii cu parolă, descărcare pentru clienți (fotografii una câte una sau toată galeria în ZIP) și, opțional, favorite; planurile plătite au galerii nelimitate.
 - Planul, facturarea, datele contului și securitatea sunt în Cont (sub-tab-urile Plan, Facturare, Detalii cont, Securitate).
 - Logo-ul, numele de brand, culoarea și datele de contact se setează în Brand.
 - Deconectarea: pe calculator, din meniul de sub numele contului (jos în bara laterală) → Ieșire; pe telefon, din meniul ☰ din dreapta sus → Ieșire (ultima opțiune, sub adresa de email).
