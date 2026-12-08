@@ -19,6 +19,7 @@ import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
 import PhotoSaveSheet from './PhotoSaveSheet';
 import { usePhotoSave } from '../hooks/usePhotoSave';
+import { usePhotoLongPress } from '../hooks/usePhotoLongPress';
 import {
   buildPhotoLink,
   clientFileName,
@@ -1802,6 +1803,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   // Single photo: choose full quality or phone size; on iPhone it goes to Photos.
   const photoSave = usePhotoSave({ getPhotoBlob: getPhotoBlobForSave, onSaved: recordPhotoDownloads });
   const requestPhotoDownload = photoSave.open;
+  usePhotoLongPress({
+    enabled: lightboxOpen && allowOriginalDownloads,
+    selector: '.yarl__slide_image',
+    onLongPress: () => {
+      const key = pozeAfisate[lightboxIndex]?.key;
+      if (key) requestPhotoDownload(key);
+    },
+  });
 
   // Single photo link: the gallery link with ?foto=<file name>.
   const [photoLinkToast, setPhotoLinkToast] = useState(false);
@@ -2533,7 +2542,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
               <Lightbox
                 open={lightboxOpen}
-                className={`mina-lightbox ${watermarkEnabled ? 'mina-lightbox--watermark' : ''} ${lightboxControlsVisible ? '' : 'mina-lightbox--controls-hidden'}`}
+                className={`mina-lightbox ${allowOriginalDownloads ? 'mina-lightbox--long-press' : ''} ${watermarkEnabled ? 'mina-lightbox--watermark' : ''} ${lightboxControlsVisible ? '' : 'mina-lightbox--controls-hidden'}`}
                 close={closeLightbox}
                 index={lightboxIndex}
                 on={{
@@ -4449,6 +4458,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           letter-spacing: 0.04em;
           text-shadow: 0 1px 1px rgba(0,0,0,0.4);
           pointer-events: none;
+        }
+        .mina-lightbox--long-press .yarl__slide_image {
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          user-select: none;
         }
         @media (max-width: 768px) {
           .yarl__slide_image {

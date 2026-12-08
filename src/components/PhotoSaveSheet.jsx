@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { Loader2, Smartphone, Image as ImageIcon } from 'lucide-react'
 import { tt } from '../i18n'
 import { PHOTO_VARIANTS, isAppleMobileDevice } from '../modules/galleries/photo-save'
@@ -10,7 +11,9 @@ export default function PhotoSaveSheet({ state, onChoose, onSaveReady, onClose }
   const onApple = isAppleMobileDevice()
   const busy = state.status === 'preparing'
 
-  return (
+  // Rendered straight into <body>: the photo viewer marks everything else on
+  // the page as inert while it is open, which made this sheet unclickable.
+  return createPortal((
     <div
       className="cg-photo-save-overlay"
       onClick={(event) => {
@@ -69,5 +72,5 @@ export default function PhotoSaveSheet({ state, onChoose, onSaveReady, onClose }
         )}
       </div>
     </div>
-  )
+  ), document.body)
 }
