@@ -295,3 +295,29 @@ div.cg-root {
   .cg-root .cg-toolbar--fine .cg-toolbar-expiry { display: none; }
   .cg-intro-expiry { display: inline; }
 }
+
+/* Short text under the gallery title (gallery settings). */
+.cg-cover-subtitle {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 2px 18px rgba(0, 0, 0, 0.4);
+  max-width: 34em;
+  margin: 12px auto 0;
+}
+.cg-intro-subtitle {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.3rem;
+  line-height: 1.45;
+  color: #7d776f;
+  max-width: 34em;
+  margin: -4px auto 20px;
+}
+@media (max-width: 768px) {
+  .cg-intro-subtitle { font-size: 1.1rem; }
+}

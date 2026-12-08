@@ -769,3 +769,8 @@
 
 - `f476a76` — `firebase.json`: `/g/**` primește `public, max-age=0, s-maxage=300`, iar `/g/*/coperta.jpg` o zi (regula generală `**` cu `no-store` le suprascria, deci fiecare deschidere rula funcția). Deploy-ul golește cache-ul CDN.
 - Publicat hosting. Live: prima cerere 3,5 s (MISS, pornire rece), următoarele 0,09–0,12 s (HIT); coperta 1,9 s → 0,14 s. Landing-ul rămâne `no-store`, CSP prezent pe galerii.
+
+### 2026-12-08 — Text scurt sub titlul galeriei
+
+- `d2c7539` — câmp nou în setările galeriei, „Text scurt sub titlu (opțional)” (`settings.main.subtitle`, max 160), afișat în italic sub titlu pe copertă și în antetul de deasupra fotografiilor.
+- Verificat pe `localhost`: aspectul pe copertă și în antet (text injectat, nesalvat); câmpul din setări neverificat în browser (fără login). Publicat hosting + `functions:askMinaAssistant`; fișierele de pe site identice cu cele locale. 171/171 teste.

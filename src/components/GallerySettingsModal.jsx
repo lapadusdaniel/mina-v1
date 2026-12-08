@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { GALLERY_SUBTITLE_MAX } from '../modules/galleries/gallery-subtitle'
 import { createPortal } from 'react-dom'
 import { tt } from '../i18n'
 import imageCompression from 'browser-image-compression'
@@ -652,6 +653,17 @@ export default function GallerySettingsModal({
                   className="gallery-config-input"
                   placeholder={tt('gsettings.ex_nunta_ana_si_mihai')}
                 />
+
+                <label className="gallery-config-label">{tt('gsettings.subtitle')}</label>
+                <input
+                  type="text"
+                  value={formState.settings?.main?.subtitle || ''}
+                  onChange={(event) => setSetting('main', 'subtitle', event.target.value.slice(0, GALLERY_SUBTITLE_MAX))}
+                  maxLength={GALLERY_SUBTITLE_MAX}
+                  className="gallery-config-input"
+                  placeholder={tt('gsettings.subtitle_placeholder')}
+                />
+                <p className="gallery-config-sub-label">{tt('gsettings.subtitle_hint')}</p>
 
                 <label className="gallery-config-label">{tt('gsettings.data_eveniment')}</label>
                 <input

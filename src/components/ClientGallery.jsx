@@ -19,6 +19,7 @@ import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
 import PhotoSaveSheet from './PhotoSaveSheet';
 import { usePhotoSave } from '../hooks/usePhotoSave';
+import { gallerySubtitle } from '../modules/galleries/gallery-subtitle';
 import { usePhotoLongPress } from '../hooks/usePhotoLongPress';
 import {
   buildPhotoLink,
@@ -2133,6 +2134,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           ? tt('cg.expires_tomorrow')
           : tt('cg.expires_in_days', { n: expiryInfo.daysLeft });
   const coverPhotoCount = photosLoading && poze.length === 0 ? Math.max(0, Number(galerie?.poze || 0)) : poze.length;
+  const subtitleText = gallerySubtitle(galerie);
   const coverFocalPoint = galerie?.coverFocalPoint;
   const rawGridLayout = galerie?.gridLayout || '4col';
   const gridLayout = rawGridLayout === '2col' ? '4col' : rawGridLayout;
@@ -2205,6 +2207,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           {/* Title */}
           <div className="cg-cover-center">
             <h1 className="cg-cover-title">{galerie.nume}</h1>
+            {subtitleText && <p className="cg-cover-subtitle">{subtitleText}</p>}
             {(galerie.dataEveniment || galerie.data) && (() => {
               const raw = galerie.dataEveniment || galerie.data;
               const d = raw?.toDate ? raw.toDate() : new Date(raw);
@@ -2322,6 +2325,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         <header className="cg-intro">
           {eventDateLabel && <div className="cg-intro-eyebrow">{eventDateLabel}</div>}
           <h2 className="cg-intro-title" ref={setIntroTitleEl}>{galerie.nume}</h2>
+          {subtitleText && <p className="cg-intro-subtitle">{subtitleText}</p>}
           <div className="cg-intro-rule" aria-hidden="true" />
           <p className="cg-intro-count">
             {coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}
