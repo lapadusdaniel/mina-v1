@@ -15,6 +15,7 @@ import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
 import { useIsOnScreen } from '../hooks/useIsOnScreen';
+import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
 import PhotoSaveSheet from './PhotoSaveSheet';
 import { usePhotoSave } from '../hooks/usePhotoSave';
@@ -2101,6 +2102,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
   })();
+  // When the gallery stops being available, shown to the client under the title.
+  const expiryInfo = galleryExpiryInfo(galerie?.expiryDate ?? galerie?.dataExpirare);
+  const expiryDateLabel = expiryInfo
+    ? expiryInfo.date.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
   const coverPhotoCount = photosLoading && poze.length === 0 ? Math.max(0, Number(galerie?.poze || 0)) : poze.length;
   const coverFocalPoint = galerie?.coverFocalPoint;
   const rawGridLayout = galerie?.gridLayout || '4col';
@@ -2288,7 +2294,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           {eventDateLabel && <div className="cg-intro-eyebrow">{eventDateLabel}</div>}
           <h2 className="cg-intro-title" ref={setIntroTitleEl}>{galerie.nume}</h2>
           <div className="cg-intro-rule" aria-hidden="true" />
-          <p className="cg-intro-count">{coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}</p>
+          <p className="cg-intro-count">
+            {coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}
+            {expiryInfo && <span className="cg-intro-expiry"> · {tt('cg.available_until', { date: expiryDateLabel })}</span>}
+          </p>
+          {expiryInfo?.soon && (
+            <p className="cg-expiry-notice" role="status">
+              {expiryInfo.daysLeft === 0
+                ? tt('cg.expiry_today')
+                : expiryInfo.daysLeft === 1
+                  ? tt('cg.expiry_soon_one')
+                  : tt('cg.expiry_soon', { n: expiryInfo.daysLeft })}
+              {allowOriginalDownloads && <> {tt('cg.expiry_download_hint')}</>}
+            </p>
+          )}
         </header>
 
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (

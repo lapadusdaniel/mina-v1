@@ -274,3 +274,25 @@ div.cg-root {
 @media (prefers-reduced-motion: reduce) {
   .cg-toolbar--fine .cg-toolbar-title { transition: none; }
 }
+
+/* ── Expiry: a quiet note under the title; a little more visible in the last 14 days ── */
+.cg-intro-expiry {
+  white-space: nowrap;
+}
+.cg-expiry-notice {
+  display: inline-block;
+  margin: 18px auto 0;
+  padding: 10px 18px;
+  border: 1px solid #a8895a;
+  border-radius: 3px;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: #2b2a28;
+  max-width: 560px;
+}
+@media (max-width: 768px) {
+  .cg-intro-expiry { white-space: normal; }
+  .cg-expiry-notice { margin: 16px 20px 0; font-size: 12.5px; }
+}
