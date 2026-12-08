@@ -196,12 +196,22 @@ function GalleryRow({
 
   const fileCount = galerie?.poze ?? 0
   const viewCount = Number(galerie?.vizualizari || 0)
-  const downloadCount = Number(galerie?.descarcari || 0)
+  const galleryDownloadCount = Number(galerie?.descarcariGalerie || 0)
+  const singleDownloadCount = Number(galerie?.descarcariIndividuale || 0)
   const selectionClientsCount = Number(galerie?.selectionClientsCount ?? Object.keys(galerie?.selectii || {}).length ?? 0)
   const selectionTotalCount = Number(galerie?.selectionTotalCount ?? galerie?.favorite?.length ?? 0)
   const metaBits = [tt('galleries.filecount_fisiere', { v0: fileCount }), formatBytes(totalSize)]
   if (viewCount > 0) metaBits.push(tt('galleries.viewcount_vizualizari', { v0: viewCount }))
-  if (downloadCount > 0) metaBits.push(tt('galleries.downloadcount_descarcari', { v0: downloadCount }))
+  // Romanian: "20 de poze", "3 poze".
+  const de = (n) => (getLocale().lang === 'ro' && n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? 'de ' : '')
+  // Total photo downloads before 8 dec 2026 can't be split, so only the
+  // separate counts are shown.
+  if (galleryDownloadCount > 0) {
+    metaBits.push(tt(galleryDownloadCount === 1 ? 'galleries.gallery_downloads_one' : 'galleries.gallery_downloads', { n: galleryDownloadCount, de: de(galleryDownloadCount) }))
+  }
+  if (singleDownloadCount > 0) {
+    metaBits.push(tt(singleDownloadCount === 1 ? 'galleries.single_downloads_one' : 'galleries.single_downloads', { n: singleDownloadCount, de: de(singleDownloadCount) }))
+  }
   const metaText = metaBits.join(' · ')
   const dataEvenimentFormatted = galerie?.dataEveniment ? formatDateRO(galerie.dataEveniment) : null
   const dataExpirareRaw = galerie?.dataExpirare ?? galerie?.expiresAt ?? galerie?.dataExpirarii

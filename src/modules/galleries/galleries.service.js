@@ -689,13 +689,23 @@ export function createGalleriesModule({ db }) {
     // must keep working if counting fails.
     // photoKeys (optional): which photos were downloaded, so each photo keeps
     // its own count for the photographer.
-    async recordGalleryActivity(galleryId, kind, count = 1, photoKeys = []) {
+    // options.source: 'single' (one photo) or 'bulk' (whole gallery / favourites);
+    // options.bulkStart: true on the first report of a bulk download.
+    async recordGalleryActivity(galleryId, kind, count = 1, photoKeys = [], options = {}) {
       if (!galleryId || !['view', 'download'].includes(kind)) return false
       const safeCount = Math.max(1, Math.floor(Number(count) || 1))
       const keys = Array.isArray(photoKeys) ? photoKeys.filter((key) => typeof key === 'string').slice(0, 2000) : []
+      const source = ['single', 'bulk'].includes(options?.source) ? options.source : ''
       try {
         const callable = httpsCallable(functions, 'recordGalleryActivity')
-        const response = await callable({ galleryId, kind, count: safeCount, ...(keys.length ? { photoKeys: keys } : {}) })
+        const response = await callable({
+          galleryId,
+          kind,
+          count: safeCount,
+          ...(keys.length ? { photoKeys: keys } : {}),
+          ...(source ? { source } : {}),
+          ...(source === 'bulk' && options?.bulkStart === true ? { bulkStart: true } : {}),
+        })
         return response?.data?.counted === true
       } catch (_) {
         return false

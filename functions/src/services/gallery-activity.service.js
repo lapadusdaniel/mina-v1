@@ -14,6 +14,12 @@ const MAX_DOWNLOADS_PER_REPORT = 5000
 // When a client last opened the gallery (shown in the dashboard list).
 const LAST_VIEW_FIELD = 'ultimaVizualizare'
 
+// Downloads split by how they happened (counted from 8 dec 2026):
+// whole-gallery / favourites downloads (ZIP), once per download, and photos
+// saved one by one. 'descarcari' keeps the total number of photos.
+const GALLERY_DOWNLOAD_FIELD = 'descarcariGalerie'
+const SINGLE_DOWNLOAD_FIELD = 'descarcariIndividuale'
+
 function timestampToMillis(value) {
   if (!value) return NaN
   if (typeof value.toMillis === 'function') return value.toMillis()
@@ -39,6 +45,16 @@ function normalizeActivityReport(data = {}, galleryData = {}) {
     ? Math.min(photoCount, MAX_DOWNLOADS_PER_REPORT)
     : MAX_DOWNLOADS_PER_REPORT
   return { kind, field, count: Math.min(raw, cap) }
+}
+
+// Extra counter for a download report: { field, increment } or null.
+// source 'bulk' counts one gallery download, only on the report that starts
+// it (a stopped and resumed ZIP reports again); 'single' counts the photos.
+function downloadBreakdown(data = {}, count = 0) {
+  const source = String(data?.source || '').trim().toLowerCase()
+  if (source === 'bulk') return data?.bulkStart === true ? { field: GALLERY_DOWNLOAD_FIELD, increment: 1 } : null
+  if (source === 'single' && count > 0) return { field: SINGLE_DOWNLOAD_FIELD, increment: count }
+  return null
 }
 
 // Only galleries a client can actually open are counted, and the photographer's
@@ -73,7 +89,10 @@ function normalizeDownloadedPhotoKeys(keys, galleryId) {
 module.exports = {
   normalizeDownloadedPhotoKeys,
   ACTIVITY_FIELDS,
+  GALLERY_DOWNLOAD_FIELD,
   LAST_VIEW_FIELD,
+  SINGLE_DOWNLOAD_FIELD,
+  downloadBreakdown,
   MAX_DOWNLOADS_PER_REPORT,
   normalizeActivityReport,
   shouldCountGalleryActivity,
