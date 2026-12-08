@@ -20,6 +20,9 @@ FUNCȚII PRINCIPALE
 GALERII
 - Fotograful nou vede „Primii pași”: când nu are încă nicio galerie, un mesaj de bun venit cu 7 pași (confirmă emailul, numele studioului și logo-ul, datele de contact, prima galerie, fotografiile, previzualizarea ca un client, trimiterea către client), fiecare cu link direct. După prima galerie, lista se deschide din pastila „Primii pași X / 7” de pe pagina Galerii; poate fi ascunsă și dispare când toți pașii sunt gata.
 - O galerie nouă se creează din Galerii → Adaugă galerie.
+- Fiecare galerie poate avea o categorie (ex. Nunți, Botezuri, Cununii civile, Majorate, Corporate, Portret, Familie, Altele). Se alege la Adaugă galerie sau oricând din Setări galerie → Principal → Categorie. Implicit e „Alege…”; dacă nu alegi, galeria rămâne fără categorie.
+- Lista de categorii e a fiecărui fotograf: link-ul „Editează categoriile” de lângă câmpul Categorie permite adăugare, redenumire, ordonare (săgeți sus/jos) și ștergere. La redenumire, galeriile din acea categorie trec automat la numele nou; la ștergere rămân fără categorie, nu se șterge nimic altceva.
+- În Galerii → Active, filtrul de categorii arată lista fotografului, plus „Fără categorie”. Galeriile create înainte de 9 decembrie 2026 au primit automat categoria Nunți; se poate schimba din setările galeriei.
 - Fotografii suplimentare se încarcă din interiorul galeriei cu Adaugă poze.
 - Fotografiile se pot și trage din Finder/Explorer direct în galeria deschisă; se încarcă în folderul deschis. O nuntă întreagă (peste 1000 de fotografii) se poate încărca dintr-o dată; pagina trebuie lăsată deschisă până se termină. Dacă unele fotografii nu reușesc, Mina le sare, continuă cu restul și la final spune care au rămas, ca să fie reîncărcate doar acelea.
 - O încărcare întreruptă se reia selectând din nou toate fotografiile: Mina recunoaște fotografiile deja urcate (după nume și data fișierului), întreabă și le urcă doar pe cele lipsă, fără dubluri.

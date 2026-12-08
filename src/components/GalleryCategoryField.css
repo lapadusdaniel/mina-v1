@@ -1,0 +1,137 @@
+.gcat-field {
+  margin: 0;
+}
+
+.gcat-field .gcat-row-input,
+.gcat-field .gcat-add .gallery-config-input {
+  margin: 0;
+}
+
+.gcat-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gcat-edit-link {
+  border: 0;
+  background: none;
+  padding: 0 0 6px;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  color: #a8895a;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.gcat-edit-link:hover {
+  color: #2b2a28;
+}
+
+.gcat-editor {
+  margin: -4px 0 16px;
+  padding: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 10px;
+  background: #f7f5f1;
+}
+
+.gcat-editor .gallery-config-sub-label {
+  margin-top: 0;
+}
+
+.gcat-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gcat-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gcat-row .gcat-row-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.gcat-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #7d776f;
+  cursor: pointer;
+}
+
+.gcat-icon:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.05);
+  color: #2b2a28;
+}
+
+.gcat-icon--danger:hover:not(:disabled) {
+  color: #a33a2a;
+}
+
+.gcat-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.gcat-add {
+  display: flex;
+  gap: 8px;
+}
+
+.gcat-add .gallery-config-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.gcat-add-btn {
+  flex: none;
+  border: 1px solid #a8895a;
+  border-radius: 4px;
+  background: none;
+  color: #a8895a;
+  padding: 0 14px;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gcat-add-btn:hover:not(:disabled) {
+  background: #a8895a;
+  color: #fff;
+}
+
+.gcat-add-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gcat-error {
+  margin: 8px 0 0;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  color: #a33a2a;
+}

@@ -13,6 +13,14 @@ import {
   Heart,
 } from 'lucide-react'
 import GallerySettingsModal from './GallerySettingsModal'
+import { useGalleryCategories } from '../hooks/useGalleryCategories'
+import {
+  CATEGORY_FILTER_ALL,
+  CATEGORY_FILTER_NONE,
+  categoryLabel,
+  categoryOptions,
+  matchesCategoryFilter,
+} from '../modules/galleries/gallery-categories'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { formatBytes, formatDateRO, CATEGORII_FILTRU } from '../utils/galleryUtils'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
@@ -440,7 +448,8 @@ export default function AdminGalleryTable({
   firstSteps = null,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('Toate categoriile')
+  const [categoryFilter, setCategoryFilter] = useState(CATEGORY_FILTER_ALL)
+  const { categories: galleryCategories } = useGalleryCategories(user?.uid)
   const [statusFilter, setStatusFilter] = useState('active')
   const [sortOrder, setSortOrder] = useState('recent')
   const [createModalOpen, setCreateModalOpen] = useState(false)
@@ -533,6 +542,17 @@ export default function AdminGalleryTable({
     setCreateModalFiles([])
   }
 
+  // The photographer's list, plus any category still used by a gallery but no longer in the list.
+  const categoryFilterOptions = useMemo(
+    () => (galerii || []).reduce((options, g) => categoryOptions(options, g?.categoria), galleryCategories),
+    [galerii, galleryCategories],
+  )
+
+  useEffect(() => {
+    if (categoryFilter === CATEGORY_FILTER_ALL || categoryFilter === CATEGORY_FILTER_NONE) return
+    if (!categoryFilterOptions.includes(categoryFilter)) setCategoryFilter(CATEGORY_FILTER_ALL)
+  }, [categoryFilter, categoryFilterOptions])
+
   const filteredGalerii = useMemo(() => {
     let list = galerii
     if (activeTab === 'trash') {
@@ -552,8 +572,8 @@ export default function AdminGalleryTable({
       const term = searchTerm.toLowerCase().trim()
       list = list.filter(g => (g?.nume || '').toLowerCase().includes(term))
     }
-    if (activeTab === 'galerii' && statusFilter === 'active' && categoryFilter && categoryFilter !== 'Toate categoriile') {
-      list = list.filter(g => g?.categoria === categoryFilter)
+    if (activeTab === 'galerii' && statusFilter === 'active' && categoryFilter !== CATEGORY_FILTER_ALL) {
+      list = list.filter(g => matchesCategoryFilter(g, categoryFilter))
     }
     const sorted = [...list]
     // Expiring soon: the one that ends first comes first.
@@ -692,9 +712,11 @@ export default function AdminGalleryTable({
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="dashboard-category-select"
             >
-              {CATEGORII_FILTRU.map((cat) => (
-                <option key={cat} value={cat}>{tt(`category.${cat}`) || cat}</option>
+              <option value={CATEGORY_FILTER_ALL}>{tt('category.Toate categoriile')}</option>
+              {categoryFilterOptions.map((cat) => (
+                <option key={cat} value={cat}>{categoryLabel(cat, tt)}</option>
               ))}
+              <option value={CATEGORY_FILTER_NONE}>{tt('gcategories.none')}</option>
             </select>
           )}
           {activeTab === 'galerii' && (
@@ -743,14 +765,14 @@ export default function AdminGalleryTable({
           {loading ? (
             <div className="gallery-list-loading"><p>{tt('galleries.se_incarca_galeriile')}</p></div>
           ) : filteredGalerii.length === 0 ? (
-            activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' && firstSteps && galerii.length === 0 ? (
+            activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === CATEGORY_FILTER_ALL && firstSteps && galerii.length === 0 ? (
               <FirstStepsWelcome
                 steps={firstSteps.steps}
                 nextId={firstSteps.nextId}
                 actions={{ ...firstSteps.actions, gallery: () => openCreateModal() }}
                 onCreateGallery={() => openCreateModal()}
               />
-            ) : activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === 'Toate categoriile' ? (
+            ) : activeTab === 'galerii' && statusFilter === 'active' && !searchTerm.trim() && categoryFilter === CATEGORY_FILTER_ALL ? (
               <div className="gallery-empty-state">
                 <ImagePlus size={48} className="gallery-empty-icon" />
                 <p className="gallery-empty-text">
