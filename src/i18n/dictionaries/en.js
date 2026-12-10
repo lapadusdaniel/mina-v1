@@ -529,7 +529,7 @@ export default {
   "settings.tab_uri_setari": "Settings tabs",
   "settings.cont": "Account",
   "settings.securitate": "Security",
-  "settings.esti_sigur_toate_galeriile_si": "Are you sure? All your galleries and photos will be deleted permanently. This cannot be undone.",
+  "settings.esti_sigur_toate_galeriile_si": "Are you sure? Your subscription ends immediately (no automatic refund) and all your galleries and photos will be deleted permanently. This cannot be undone.",
   "settings.pentru_securitate_te_rog_sa": "For security, please sign out and sign back in before deleting your account.",
   "settings.nu_am_putut_sterge_contul": "We couldn't delete your account. Please try again.",
   "settings.se_sterge_contul": "Deleting account...",

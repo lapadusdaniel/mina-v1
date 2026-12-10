@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { tt } from '../i18n'
 import { useNavigate } from 'react-router-dom'
-import { auth } from '../firebase'
+import { auth, functions } from '../firebase'
+import { httpsCallable } from 'firebase/functions'
 import SubscriptionSection from '../components/SubscriptionSection'
 import BillingSettings from '../components/BillingSettings'
 import BillingHistory from '../components/BillingHistory'
@@ -33,11 +34,16 @@ export default function Settings({ user, userPlan, storageLimit, checkAccess, se
         navigate('/')
         return
       }
-      await auth.currentUser.delete()
+      // The server cancels the subscription, deletes galleries, photos and data,
+      // then the login itself (see functions deleteMyAccount).
+      await httpsCallable(functions, 'deleteMyAccount', { timeout: 540000 })()
+      await auth.signOut().catch(() => {})
       navigate('/')
     } catch (error) {
       console.error(error)
-      if (error?.code === 'auth/requires-recent-login') {
+      const needsRecentLogin = error?.code === 'auth/requires-recent-login'
+        || String(error?.message || '').includes('requires-recent-login')
+      if (needsRecentLogin) {
         alert(tt('settings.pentru_securitate_te_rog_sa'))
       } else {
         alert(tt('settings.nu_am_putut_sterge_contul'))

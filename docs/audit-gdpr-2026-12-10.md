@@ -20,6 +20,8 @@ Rămân: galeriile, **pozele din B2**, `users/{uid}`, profilul, selecțiile și,
 Mesajul de confirmare promite: „Toate galeriile și pozele tale vor fi șterse permanent”.
 
 - GDPR: art. 17 (dreptul la ștergere) + informare înșelătoare; consumator: încasare după ștergerea contului.
+**✅ Reparat și publicat pe 10 dec 2026** (commit `c2e0a53`). Rămâne de făcut o ștergere reală pe un cont de test.
+
 - Reparație: funcție `deleteMyAccount` (server) care anulează abonamentul Stripe, mută galeriile la ștergere (B2 + Firestore), șterge `users`, `profiles`, `subscriptions`, apoi contul de login. Facturile se păstrează (obligație legală contabilă, 10 ani).
 
 ## 🟠 Important

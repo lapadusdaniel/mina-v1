@@ -25,6 +25,11 @@ const {
   previewPlanChange,
 } = require('./src/services/plan-change.service')
 const {
+  AccountDeletionError,
+  deleteAccount,
+  isRecentLogin,
+} = require('./src/services/account-deletion.service')
+const {
   DEFAULT_GALLERY_STORAGE_MONTHS,
   addMonths: addMonthsMs,
   galleryExpiryMs,
@@ -3836,6 +3841,47 @@ exports.createCheckoutSession = onCall(
 
 // Change plan on an active Start / Nelimitat subscription (Cont → Plan).
 // { planId: 'nelimitat_yearly', preview: true } only shows what it would cost.
+// Cont → Securitate → Șterge contul. Cancels Stripe, deletes galleries (B2 + Firestore),
+// the photographer's data and finally the login. See account-deletion.service.js.
+exports.deleteMyAccount = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 5,
+    timeoutSeconds: 540,
+    memory: '512MiB',
+    secrets: [STRIPE_EXTENSION_API_KEY, STRIPE_SECRET_KEY, B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME],
+  },
+  async (request) => {
+    const uid = String(request.auth?.uid || '').trim()
+    if (!uid) throw new HttpsError('unauthenticated', 'Trebuie să fii autentificat.')
+    if (!isRecentLogin(request.auth?.token?.auth_time, Date.now())) {
+      throw new HttpsError('failed-precondition', 'requires-recent-login')
+    }
+
+    try {
+      const { stripeCustomerId } = await getCheckoutCustomerContext(uid)
+      const stripeKey = getCheckoutStripeKey()
+      const stripe = stripeKey ? new Stripe(stripeKey, { apiVersion: '2024-06-20' }) : null
+      const b2Session = await openB2Session()
+      const summary = await deleteAccount({
+        uid,
+        db,
+        stripe,
+        stripeCustomerId,
+        deleteB2Prefix: (prefix) => deleteB2Prefix(prefix, b2Session),
+        deleteAuthUser: (targetUid) => admin.auth().deleteUser(targetUid),
+        serverTimestamp,
+        logger,
+      })
+      return { ok: true, ...summary }
+    } catch (error) {
+      logger.error('deleteMyAccount failed', { uid, code: error?.code, message: error?.message || String(error) })
+      if (error instanceof AccountDeletionError) throw new HttpsError('failed-precondition', error.code)
+      throw new HttpsError('internal', 'Nu am putut șterge contul. Încearcă din nou.')
+    }
+  }
+)
+
 exports.changeSubscriptionPlan = onCall(
   {
     region: 'us-central1',
@@ -4253,6 +4299,18 @@ exports.onStripeWebhook = onRequest(
     }
 
     try {
+      // Accounts deleted by their owner: their Stripe subscriptions were cancelled on
+      // deletion, so late events for that customer are acknowledged and skipped.
+      const eventCustomerId = String(event.data?.object?.customer || '').trim()
+      if (eventCustomerId) {
+        const deletedSnap = await db.collection('deletedAccounts')
+          .where('stripeCustomerId', '==', eventCustomerId).limit(1).get()
+        if (!deletedSnap.empty) {
+          res.status(200).json({ received: true, ok: true, skipped: true, reason: 'account_deleted' })
+          return
+        }
+      }
+
       let result
       if (event.type === 'checkout.session.completed') {
         result = await handleCheckoutSessionCompleted(event)

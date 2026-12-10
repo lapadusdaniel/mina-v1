@@ -529,7 +529,7 @@ export default {
   "settings.tab_uri_setari": "Tab-uri setări",
   "settings.cont": "Cont",
   "settings.securitate": "Securitate",
-  "settings.esti_sigur_toate_galeriile_si": "Ești sigur? Toate galeriile și pozele tale vor fi șterse permanent. Această acțiune nu poate fi anulată.",
+  "settings.esti_sigur_toate_galeriile_si": "Ești sigur? Abonamentul se anulează imediat (fără rambursare automată), iar toate galeriile și pozele tale vor fi șterse permanent. Această acțiune nu poate fi anulată.",
   "settings.pentru_securitate_te_rog_sa": "Pentru securitate, te rog să te deconectezi și să te reconectezi înainte de a șterge contul.",
   "settings.nu_am_putut_sterge_contul": "Nu am putut șterge contul. Încearcă din nou.",
   "settings.se_sterge_contul": "Se șterge contul...",
