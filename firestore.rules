@@ -299,7 +299,8 @@ service cloud.firestore {
 
     // Public branding profile used by gallery/site pages
     match /profiles/{userId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow create, update, delete: if isOwner(userId) || isAdmin();
     }
 
@@ -316,7 +317,8 @@ service cloud.firestore {
 
     // Public gallery slug registry for /g/:slug links
     match /slugs/{slug} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow create: if isAdmin()
         || (
           signedIn()
@@ -343,9 +345,13 @@ service cloud.firestore {
 
     // Galleries: owner/admin full control, public read only when explicitly public and not expired.
     match /galerii/{galerieId} {
-      allow read: if isAdmin()
+      // Anyone with the link can open one public gallery; listing is owner/admin only,
+      // so nobody can enumerate every gallery on the platform.
+      allow get: if isAdmin()
         || isOwner(resource.data.userId)
         || isGalleryPublic(resource.data);
+      allow list: if isAdmin()
+        || isOwner(resource.data.userId);
       // Gallery creation goes through createGallery so Free limits are enforced server-side.
       allow create: if isAdmin();
       allow update: if isAdmin()
