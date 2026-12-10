@@ -266,10 +266,17 @@ export function createGalleriesModule({ db }) {
         if (galleryId) return galleryId
       }
 
-      const q = query(collection(db, 'galerii'), where('slug', '==', normalizedSlug), limitQuery(1))
-      const snapshot = await getDocs(q)
-      if (snapshot.empty) return null
-      return snapshot.docs[0].id
+      // Fallback for galleries without a slug registry entry. Only the owner/admin may
+      // query the galleries collection, so visitors get null here instead of an error.
+      try {
+        const q = query(collection(db, 'galerii'), where('slug', '==', normalizedSlug), limitQuery(1))
+        const snapshot = await getDocs(q)
+        if (snapshot.empty) return null
+        return snapshot.docs[0].id
+      } catch (error) {
+        if (error?.code === 'permission-denied') return null
+        throw error
+      }
     },
 
     async getGalleryBySlug(slug) {

@@ -21,14 +21,15 @@ export function createSitesModule({ db }) {
       if (!siteSnap.empty) return 'site'
 
       try {
-        const galleryQ = query(
-          collection(db, 'galerii'),
-          where('slug', '==', slug),
-          where('status', '==', 'active'),
-          where('statusActiv', '==', true)
-        )
-        const gallerySnap = await getDocs(galleryQ)
-        if (!gallerySnap.empty) return 'gallery'
+        // Galleries are resolved through the public slug registry: visitors may open
+        // one gallery by its link, but cannot list the galleries collection.
+        const slugSnap = await getDoc(doc(db, 'slugs', String(slug).trim().toLowerCase()))
+        const galleryId = String(slugSnap.exists() ? slugSnap.data()?.galleryId || '' : '').trim()
+        if (galleryId) {
+          const gallerySnap = await getDoc(doc(db, 'galerii', galleryId))
+          const gallery = gallerySnap.exists() ? gallerySnap.data() : null
+          if (gallery && gallery.status === 'active' && gallery.statusActiv === true) return 'gallery'
+        }
       } catch (_) {
         return 'notfound'
       }

@@ -816,3 +816,9 @@
 
 - `25193b7` — câmp „Categorie” la Adaugă galerie și în Setări galerie → Principal („Alege…” implicit; fără alegere, galeria rămâne fără categorie). Lista e a fiecărui fotograf (`users/{uid}.galleryCategories`, implicit Nunți, Botezuri, Cununii civile, Majorate, Corporate, Portret, Familie, Altele), editabilă din „Editează categoriile”: adăugare, redenumire (mută și galeriile), ordonare, ștergere (galeriile rămân fără categorie). Filtrul din dashboard folosește lista proprie + „Fără categorie”. `createGallery` și formularul nu mai pun „Nunți” din oficiu; galeriile existente rămân „Nunți”.
 - Publicat `functions:createGallery`, hosting, `functions:askMinaAssistant` (ghid actualizat). Verificat pe localhost logat: filtrul, câmpul și editorul la creare, câmpul în setări (fără salvare). Live: codul nou în bundle-ul de pe site. 188/188 teste (7 noi). Neverificat: salvarea/redenumirea reală a unei categorii.
+
+### 2026-12-10 — Galeriile nu mai pot fi listate fără login (audit GDPR, punctul 1)
+
+- `b2912d1` — `firestore.rules`: `galerii`, `slugs`, `profiles` au `get` public (linkul merge) și `list` doar pentru proprietar/admin. Înainte, oricine putea lista fără login toate cele 8 galerii active (nume, date, listă fișiere; pozele rămâneau protejate de tokenul `?st=` din Worker). Căutarea după slug (`site.service.js`, `galleries.service.js`) folosește registrul `slugs/{slug}`.
+- Publicat hosting, apoi `firestore:rules`. Verificat live: listarea anonimă `galerii`/`slugs`/`profiles` → PERMISSION_DENIED; galeria Rotary se deschide anonim cu linkul trimis clientului (45/45 poze încărcate); dashboard-ul logat listează galeriile normal. 188/188 teste. Galeria de test „99” (fără înregistrare în `slugs`) nu se mai deschide pentru vizitatori.
+- Auditul complet: `docs/audit-gdpr-2026-12-10.md` (urmează: ștergerea contului completă, politica de confidențialitate, fonturi locale).
