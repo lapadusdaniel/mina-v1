@@ -8,7 +8,7 @@ const COMPANY = 'LAPADUS S.R.L., registered office at str. Victoriei nr. 17, sc.
 
 export function TermsEn() {
   return (
-    <LegalPage title="Terms and Conditions" updatedAt="1 December 2026">
+    <LegalPage title="Terms and Conditions" updatedAt="10 December 2026">
       <section>
         <h2>1. Definitions</h2>
         <p>
@@ -69,9 +69,15 @@ export function TermsEn() {
       </section>
 
       <section>
-        <h2>6. Content and copyright</h2>
+        <h2>6. Content, copyright and the Mina platform</h2>
         <p>
-          You keep all intellectual property rights in the photos and content you upload. By using the platform, you grant Mina a limited, non-exclusive licence to store and display the content solely to provide the services. Mina does not use your photos for marketing or advertising without your explicit consent.
+          <strong>6.1. Your content:</strong> You keep all intellectual property rights in the photos and content you upload. By using the platform, you grant Mina a limited, non-exclusive licence to store and display the content solely to provide the services. Mina does not use your photos for marketing or advertising without your explicit consent.
+        </p>
+        <p>
+          <strong>6.2. The Mina platform:</strong> The Mina platform, including its source code, design, interface, texts, logo and the name "Mina", belongs to LAPADUS S.R.L. and is protected by copyright and intellectual property law. Using Mina does not transfer any of these rights to you.
+        </p>
+        <p>
+          <strong>6.3. Prohibited uses:</strong> You may not (a) copy, reproduce or imitate the platform or parts of it, including its interface and design; (b) decompile, disassemble or try to obtain the source code or server logic, except where the law expressly allows it; (c) extract data automatically (scraping, bots, crawlers) or access other users' galleries without a link legitimately received; (d) circumvent security measures, access controls or plan limits; (e) resell, sublicense or offer the service to third parties as your own. Breaching these rules may lead to the account being closed and to legal action.
         </p>
       </section>
 
@@ -134,7 +140,7 @@ export function TermsEn() {
 
 export function PrivacyEn() {
   return (
-    <LegalPage title="Privacy Policy" updatedAt="29 November 2026">
+    <LegalPage title="Privacy Policy" updatedAt="10 December 2026">
       <section>
         <h2>1. Data controller</h2>
         <p>
@@ -148,10 +154,13 @@ export function PrivacyEn() {
       <section>
         <h2>2. Data we collect</h2>
         <p>
-          <strong>2.1. Data you provide:</strong> your name and email address (at registration), billing details (processed through Stripe — not stored directly by Mina), photos and content uploaded to the platform, and messages sent through the contact form.
+          <strong>2.1. Data you provide:</strong> your name and email address (at registration), billing details (name or company name, address and tax ID, saved in your account to issue invoices; card details are processed only by Stripe and never reach Mina), photos and content uploaded to the platform, and messages sent through the contact form.
         </p>
         <p>
-          <strong>2.2. Technical and usage data:</strong> our infrastructure providers may process your IP address, browser and device information and technical logs needed for security and for the service to work. Mina processes operational data such as the number of galleries and the storage used. With your consent, Google Analytics collects statistics about the pages and features used, the device type and the general source of the visit. We never send names, email addresses, photos, gallery names, passwords or private links to Analytics.
+          <strong>2.2. Technical and usage data:</strong> our infrastructure providers may process your IP address, browser and device information and technical logs needed for security and for the service to work. Mina processes operational data such as the number of galleries and the storage used. With your consent, Google Analytics collects statistics about the pages and features used, the device type and the general source of the visit. We never send names, email addresses, photos, gallery names, passwords or private links to Analytics. To limit abuse (for example, repeated password attempts), we use IP addresses only in irreversibly encrypted (hashed) form. For each gallery we count client views and downloads, without linking them to identified people.
+        </p>
+        <p>
+          <strong>2.3. The Help assistant:</strong> when you use the Help button in your account, the text of your question (and of the current conversation), the page you are on and your plan are sent to OpenAI to generate the answer. We do not send your name, email address or photos. Conversations are not kept by OpenAI as history and are not used to train models, under the API service terms. Please do not write your clients' personal data in questions.
         </p>
       </section>
 
@@ -172,21 +181,24 @@ export function PrivacyEn() {
       <section>
         <h2>5. Recipients and data transfers</h2>
         <p>
-          Your data may be processed by: Stripe — payment processing; Google Firebase — authentication, backend functions and database; Google Analytics — usage statistics, only after consent; Backblaze B2 — file and photo storage; Cloudflare — secure file delivery, protection and edge infrastructure; Resend — sending transactional emails. These providers may process data in the European Economic Area and in other jurisdictions, under the applicable legal transfer mechanisms. We do not sell or rent your data for advertising.
+          Your data may be processed by: Stripe — payment processing; Google Firebase — authentication, backend functions and database; Google Analytics — usage statistics, only after consent; Backblaze B2 — file and photo storage; Cloudflare — secure file delivery, protection and edge infrastructure; Resend — sending transactional emails; SmartBill — issuing invoices and submitting them to the Romanian tax authority's e-Factura system (SPV); OpenAI — answers from the Help assistant; Google Fonts — the site's fonts, loaded from Google's servers, which receive your browser's IP address.
+        </p>
+        <p>
+          The database (Google Firebase) and photo storage (Backblaze B2) are hosted in the United States, and some of the providers above also process data there. Transfers outside the European Economic Area rely on the EU-U.S. Data Privacy Framework adequacy decision, for certified providers, or on standard contractual clauses approved by the European Commission. We do not sell or rent your data for advertising.
         </p>
       </section>
 
       <section>
         <h2>6. How long we keep data</h2>
         <p>
-          Account data and photos are kept while the account or gallery is active and then for the time needed to delete them, handle requests and meet legal obligations. Galleries sent to the trash are scheduled for deletion after 30 days. Financial and accounting records are kept for the periods required by law. Some technical copies or logs may remain temporarily in providers' systems, under their retention and backup policies.
+          Account data and photos are kept while the account or gallery is active and then for the time needed to delete them, handle requests and meet legal obligations. Galleries expire after 3 months by default (up to 12, as the photographer chooses), then move to the trash, where they are kept for 30 days and then permanently deleted, photos included. When you delete your account from Account → Security, your subscription is cancelled and your galleries, photos and account data are permanently deleted; we keep only the account and Stripe customer identifiers, to close payments correctly, and the financial and accounting records. Financial and accounting records are kept for the periods required by law. Some technical copies or logs may remain temporarily in providers' systems, under their retention and backup policies.
         </p>
       </section>
 
       <section>
         <h2>7. Your rights (GDPR)</h2>
         <p>
-          You have the right of access, rectification, erasure, data portability, objection and restriction of processing. To exercise these rights, contact us at hello@cloudbymina.com. We will reply within 30 days. You have the right to lodge a complaint with the Romanian data protection authority (ANSPDCP, www.dataprotection.ro) or with the supervisory authority in your country of residence.
+          You have the right of access, rectification, erasure, data portability, objection and restriction of processing. You can delete your account and all its data yourself from Account → Security → "Delete account". For the other rights, including a copy of your data, contact us at hello@cloudbymina.com. We will reply within 30 days. You have the right to lodge a complaint with the Romanian data protection authority (ANSPDCP, www.dataprotection.ro) or with the supervisory authority in your country of residence.
         </p>
       </section>
 
@@ -203,7 +215,7 @@ export function PrivacyEn() {
       <section>
         <h2>9. Data security</h2>
         <p>
-          We apply appropriate technical and organisational measures to protect your data, including encryption in transit (HTTPS), secure authentication and restricted access to data.
+          We apply appropriate technical and organisational measures to protect your data, including encryption in transit (HTTPS), secure authentication, restricted access to data, gallery passwords stored only in irreversibly encrypted (hashed) form, photo access through links with a share key, and limits on repeated attempts.
         </p>
       </section>
 

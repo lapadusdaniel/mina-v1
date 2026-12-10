@@ -7,7 +7,7 @@ export default function Confidentialitate() {
   const { lang } = useLocale()
   if (lang === 'en') return <PrivacyEn />
   return (
-    <LegalPage title="Politică de Confidențialitate" updatedAt="29 noiembrie 2026">
+    <LegalPage title="Politică de Confidențialitate" updatedAt="10 decembrie 2026">
       <section>
         <h2>1. Operator de date</h2>
         <p>
@@ -21,10 +21,13 @@ export default function Confidentialitate() {
       <section>
         <h2>2. Date colectate</h2>
         <p>
-          <strong>2.1. Date furnizate de dumneavoastră:</strong> nume și adresă de email (la înregistrare), date de facturare (procesate prin Stripe — nu stocate direct de Mina), fotografii și conținut încărcat pe platformă, mesaje trimise prin formularul de contact.
+          <strong>2.1. Date furnizate de dumneavoastră:</strong> nume și adresă de email (la înregistrare), date de facturare (nume sau denumirea firmei, adresă, CUI, salvate în cont pentru emiterea facturilor; datele cardului sunt procesate exclusiv de Stripe și nu ajung la Mina), fotografii și conținut încărcat pe platformă, mesaje trimise prin formularul de contact.
         </p>
         <p>
-          <strong>2.2. Date tehnice și de utilizare:</strong> furnizorii de infrastructură pot prelucra adresa IP, informații despre browser și dispozitiv și loguri tehnice necesare securității și funcționării serviciului. Mina prelucrează date operaționale precum numărul de galerii și spațiul de stocare utilizat. Cu acordul dumneavoastră, Google Analytics colectează statistici despre paginile și funcțiile utilizate, tipul dispozitivului și sursa generală a vizitei. Nu trimitem către Analytics nume, adrese de email, fotografii, denumiri de galerii, parole sau linkuri private.
+          <strong>2.2. Date tehnice și de utilizare:</strong> furnizorii de infrastructură pot prelucra adresa IP, informații despre browser și dispozitiv și loguri tehnice necesare securității și funcționării serviciului. Mina prelucrează date operaționale precum numărul de galerii și spațiul de stocare utilizat. Cu acordul dumneavoastră, Google Analytics colectează statistici despre paginile și funcțiile utilizate, tipul dispozitivului și sursa generală a vizitei. Nu trimitem către Analytics nume, adrese de email, fotografii, denumiri de galerii, parole sau linkuri private. Pentru limitarea abuzurilor (de exemplu, încercări repetate de parolă), folosim adresa IP doar sub formă criptată ireversibil (hash). Pentru fiecare galerie numărăm vizualizările și descărcările clienților, fără a le asocia cu persoane identificate.
+        </p>
+        <p>
+          <strong>2.3. Asistentul „Ajutor”:</strong> când folosiți butonul „Ajutor” din cont, textul întrebării (și al conversației curente), pagina pe care vă aflați și planul sunt trimise către OpenAI pentru a genera răspunsul. Nu trimitem numele, adresa de email sau fotografiile dumneavoastră. Conversațiile nu sunt păstrate de OpenAI pentru istoric și nu sunt folosite pentru antrenarea modelelor, conform condițiilor serviciului API. Vă rugăm să nu scrieți date personale ale clienților în întrebări.
         </p>
       </section>
 
@@ -45,21 +48,24 @@ export default function Confidentialitate() {
       <section>
         <h2>5. Destinatari și transferuri de date</h2>
         <p>
-          Datele dumneavoastră pot fi prelucrate de: Stripe — procesarea plăților; Google Firebase — autentificare, funcții backend și bază de date; Google Analytics — statistici de utilizare numai după consimțământ; Backblaze B2 — stocarea fișierelor și fotografiilor; Cloudflare — livrarea securizată a fișierelor, protecție și infrastructură edge; Resend — trimiterea emailurilor tranzacționale. Acești furnizori pot prelucra date în Spațiul Economic European și în alte jurisdicții, pe baza mecanismelor legale aplicabile. Nu vindem și nu închiriem datele dumneavoastră în scop publicitar.
+          Datele dumneavoastră pot fi prelucrate de: Stripe — procesarea plăților; Google Firebase — autentificare, funcții backend și bază de date; Google Analytics — statistici de utilizare numai după consimțământ; Backblaze B2 — stocarea fișierelor și fotografiilor; Cloudflare — livrarea securizată a fișierelor, protecție și infrastructură edge; Resend — trimiterea emailurilor tranzacționale; SmartBill — emiterea facturilor și transmiterea lor în sistemul e-Factura (SPV) al ANAF; OpenAI — răspunsurile asistentului „Ajutor”; Google Fonts — fonturile site-ului, încărcate de pe serverele Google, care primesc adresa IP a browserului.
+        </p>
+        <p>
+          Baza de date (Google Firebase) și stocarea fotografiilor (Backblaze B2) sunt găzduite în Statele Unite ale Americii, iar unii dintre furnizorii de mai sus prelucrează date tot acolo. Transferurile în afara Spațiului Economic European se fac pe baza deciziei de adecvare UE–SUA (EU-U.S. Data Privacy Framework), pentru furnizorii certificați, sau a clauzelor contractuale standard aprobate de Comisia Europeană. Nu vindem și nu închiriem datele dumneavoastră în scop publicitar.
         </p>
       </section>
 
       <section>
         <h2>6. Durata stocării</h2>
         <p>
-          Datele contului și fotografiile sunt păstrate cât timp contul sau galeria sunt active și apoi pentru perioada necesară ștergerii, soluționării solicitărilor și respectării obligațiilor legale. Galeriile trimise în coș sunt programate pentru ștergere după 30 de zile. Documentele financiar-contabile se păstrează conform termenelor impuse de lege. Unele copii tehnice sau loguri pot rămâne temporar în sistemele furnizorilor, potrivit politicilor lor de retenție și backup.
+          Datele contului și fotografiile sunt păstrate cât timp contul sau galeria sunt active și apoi pentru perioada necesară ștergerii, soluționării solicitărilor și respectării obligațiilor legale. Galeriile expiră implicit după 3 luni (maximum 12, la alegerea fotografului), apoi trec în coș, unde sunt păstrate 30 de zile și apoi șterse definitiv, inclusiv fotografiile. La ștergerea contului din Cont → Securitate, abonamentul se anulează, iar galeriile, fotografiile și datele contului se șterg definitiv; păstrăm doar identificatorul contului și al clientului Stripe, pentru a închide corect plățile, și documentele financiar-contabile. Documentele financiar-contabile se păstrează conform termenelor impuse de lege. Unele copii tehnice sau loguri pot rămâne temporar în sistemele furnizorilor, potrivit politicilor lor de retenție și backup.
         </p>
       </section>
 
       <section>
         <h2>7. Drepturile dumneavoastră (GDPR)</h2>
         <p>
-          Dreptul de acces, dreptul de rectificare, dreptul de ștergere, dreptul de portabilitate, dreptul de opoziție, dreptul la restricționarea prelucrării. Pentru exercitarea acestor drepturi, contactați-ne la hello@cloudbymina.com. Vom răspunde în maximum 30 de zile. Aveți dreptul să depuneți o plângere la ANSPDCP, www.dataprotection.ro.
+          Dreptul de acces, dreptul de rectificare, dreptul de ștergere, dreptul de portabilitate, dreptul de opoziție, dreptul la restricționarea prelucrării. Vă puteți șterge singur contul și toate datele din Cont → Securitate → „Șterge contul”. Pentru celelalte drepturi, inclusiv o copie a datelor, contactați-ne la hello@cloudbymina.com. Vom răspunde în maximum 30 de zile. Aveți dreptul să depuneți o plângere la ANSPDCP, www.dataprotection.ro.
         </p>
       </section>
 
@@ -76,7 +82,7 @@ export default function Confidentialitate() {
       <section>
         <h2>9. Securitatea datelor</h2>
         <p>
-          Implementăm măsuri tehnice și organizatorice adecvate pentru protejarea datelor, inclusiv: criptare în tranzit (HTTPS), autentificare securizată, acces restricționat la date.
+          Implementăm măsuri tehnice și organizatorice adecvate pentru protejarea datelor, inclusiv: criptare în tranzit (HTTPS), autentificare securizată, acces restricționat la date, parole de galerie stocate doar sub formă criptată ireversibil (hash), acces la fotografii prin linkuri cu cheie de partajare și limitarea încercărilor repetate.
         </p>
       </section>
 
