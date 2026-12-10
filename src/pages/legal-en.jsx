@@ -181,7 +181,7 @@ export function PrivacyEn() {
       <section>
         <h2>5. Recipients and data transfers</h2>
         <p>
-          Your data may be processed by: Stripe — payment processing; Google Firebase — authentication, backend functions and database; Google Analytics — usage statistics, only after consent; Backblaze B2 — file and photo storage; Cloudflare — secure file delivery, protection and edge infrastructure; Resend — sending transactional emails; SmartBill — issuing invoices and submitting them to the Romanian tax authority's e-Factura system (SPV); OpenAI — answers from the Help assistant; Google Fonts — the site's fonts, loaded from Google's servers, which receive your browser's IP address.
+          Your data may be processed by: Stripe — payment processing; Google Firebase — authentication, backend functions and database; Google Analytics — usage statistics, only after consent; Backblaze B2 — file and photo storage; Cloudflare — secure file delivery, protection and edge infrastructure; Resend — sending transactional emails; SmartBill — issuing invoices and submitting them to the Romanian tax authority's e-Factura system (SPV); OpenAI — answers from the Help assistant. The site's fonts are hosted on cloudbymina.com, with no requests to Google's servers.
         </p>
         <p>
           The database (Google Firebase) and photo storage (Backblaze B2) are hosted in the United States, and some of the providers above also process data there. Transfers outside the European Economic Area rely on the EU-U.S. Data Privacy Framework adequacy decision, for certified providers, or on standard contractual clauses approved by the European Commission. We do not sell or rent your data for advertising.
