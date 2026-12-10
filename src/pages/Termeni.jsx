@@ -6,7 +6,7 @@ export default function Termeni() {
   const { lang } = useLocale()
   if (lang === 'en') return <TermsEn />
   return (
-    <LegalPage title="Termeni și Condiții" updatedAt="1 decembrie 2026">
+    <LegalPage title="Termeni și Condiții" updatedAt="10 decembrie 2026">
       <section>
         <h2>1. Definiții</h2>
         <p>
@@ -67,9 +67,15 @@ export default function Termeni() {
       </section>
 
       <section>
-        <h2>6. Conținut și drepturi de autor</h2>
+        <h2>6. Conținut, drepturi de autor și platforma Mina</h2>
         <p>
-          Dumneavoastră păstrați toate drepturile de proprietate intelectuală asupra fotografiilor și conținutului încărcat. Prin utilizarea platformei, acordați Mina o licență limitată, neexclusivă, pentru stocarea și afișarea conținutului exclusiv în scopul furnizării serviciilor. Mina nu utilizează fotografiile dumneavoastră în scopuri de marketing sau publicitate fără consimțământul explicit.
+          <strong>6.1. Conținutul dumneavoastră:</strong> Dumneavoastră păstrați toate drepturile de proprietate intelectuală asupra fotografiilor și conținutului încărcat. Prin utilizarea platformei, acordați Mina o licență limitată, neexclusivă, pentru stocarea și afișarea conținutului exclusiv în scopul furnizării serviciilor. Mina nu utilizează fotografiile dumneavoastră în scopuri de marketing sau publicitate fără consimțământul explicit.
+        </p>
+        <p>
+          <strong>6.2. Platforma Mina:</strong> Platforma Mina, inclusiv codul sursă, designul, interfața, textele, logo-ul și denumirea „Mina”, aparține LAPADUS S.R.L. și este protejată de legislația privind dreptul de autor și proprietatea intelectuală. Utilizarea Mina nu vă transferă niciunul dintre aceste drepturi.
+        </p>
+        <p>
+          <strong>6.3. Utilizări interzise:</strong> Nu este permis: (a) copierea, reproducerea sau imitarea platformei ori a unor părți din ea, inclusiv a interfeței și designului; (b) decompilarea, dezasamblarea sau încercarea de a obține codul sursă ori logica serverelor, cu excepția cazurilor permise expres de lege; (c) extragerea automată a datelor (scraping, roboți, crawlere) sau accesarea galeriilor altor utilizatori fără un link primit legitim; (d) ocolirea măsurilor de securitate, a controlului accesului sau a limitelor de plan; (e) revânzarea, sublicențierea sau oferirea serviciului către terți ca serviciu propriu. Încălcarea acestor reguli poate duce la închiderea contului și la acțiuni în justiție.
         </p>
       </section>
 

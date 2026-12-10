@@ -27,6 +27,8 @@ Mesajul de confirmare promite: „Toate galeriile și pozele tale vor fi șterse
 ## 🟠 Important
 
 ### 3. Politica de confidențialitate nu-i numește pe toți furnizorii
+**✅ Reparat și publicat pe 10 dec 2026** (commit `768d861`), împreună cu clauza anti-copiere din Termeni (6.2, 6.3).
+
 Lipsesc **OpenAI** (butonul „Ajutor” trimite întrebările fotografului la OpenAI, SUA) și **SmartBill** (date de facturare). Transferul în SUA e descris vag („alte jurisdicții”); de numit cadrul UE–SUA (Data Privacy Framework) / clauzele contractuale standard.
 
 ### 4. Fonturi Google încărcate de pe serverele Google
