@@ -32,6 +32,8 @@ Mesajul de confirmare promite: „Toate galeriile și pozele tale vor fi șterse
 Lipsesc **OpenAI** (butonul „Ajutor” trimite întrebările fotografului la OpenAI, SUA) și **SmartBill** (date de facturare). Transferul în SUA e descris vag („alte jurisdicții”); de numit cadrul UE–SUA (Data Privacy Framework) / clauzele contractuale standard.
 
 ### 4. Fonturi Google încărcate de pe serverele Google
+**✅ Reparat pe 10 dec 2026:** fonturile sunt găzduite pe site (@fontsource), iar CSP-ul blochează orice cerere rămasă către Google (importurile din fișierele protejate `ClientGallery.jsx` și `PhotographerSite.css`).
+
 `index.html` (și CSS-uri) încarcă fonturile de la `fonts.googleapis.com`: IP-ul fiecărui vizitator ajunge la Google fără consimțământ. În Germania a dus la amenzi (LG München, 2022). Reparație: fonturile găzduite pe cloudbymina.com (rapid și mai repede la încărcare). Atinge `LandingPage.css` (protejat) — cere OK.
 
 ### 5. Date care rămân după ștergerea galeriei

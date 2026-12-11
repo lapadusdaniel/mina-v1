@@ -832,3 +832,8 @@
 
 - `768d861` — Confidențialitate (RO + EN): furnizori noi în listă (OpenAI pentru „Ajutor”, SmartBill, Google Fonts), găzduirea în SUA (Firestore nam5, B2 us-east) cu transfer pe baza Data Privacy Framework / clauze standard, asistentul „Ajutor” (ce se trimite la OpenAI), IP-uri doar ca hash, expirarea galeriilor, ștergerea contului din Cont → Securitate. Termeni (RO + EN): 6.2 platforma aparține LAPADUS S.R.L., 6.3 utilizări interzise (copiere, decompilare, scraping, ocolirea limitelor, revânzare). Data actualizării: 10 decembrie 2026.
 - Publicat hosting. Verificat live, în română și engleză: secțiunile noi apar pe /confidentialitate și /termeni. 194/194 teste. De făcut: citire de un avocat; Google Fonts scos din politică după găzduirea locală a fonturilor.
+
+### 2026-12-10 — Fonturi găzduite pe site (audit GDPR, punctul 4)
+
+- `bb6ec5f` — Cormorant Garamond, Jost, DM Sans, DM Serif Display din `@fontsource` (`src/styles/fonts.css`, legat din `index.html`); scoase linkurile Google din `index.html`, `App.css`, `AdminPanel.css`, `LandingPage.css`, `LandingPageLight.css` (cu OK-ul lui Daniel), `SubscriptionSection.css`. CSP: fără `fonts.googleapis.com` / `fonts.gstatic.com`, ceea ce blochează și importurile rămase în fișierele protejate `ClientGallery.jsx` și `PhotographerSite.css`. Politica de confidențialitate nu mai listează Google Fonts.
+- Publicat hosting. Verificat live: landing fără nicio cerere către Google Fonts, 14 fonturi încărcate de pe cloudbymina.com; galeria Rotary afișează Cormorant/Jost locale, 41/41 poze OK, cererea către fonts.googleapis.com blocată de CSP (avertisment doar în consolă). 194/194 teste.

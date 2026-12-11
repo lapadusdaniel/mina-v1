@@ -30,6 +30,10 @@
     "deploy:hosting": "test -n \"$FIREBASE_PROJECT_ID\" || (echo \"ERROR: seteaza FIREBASE_PROJECT_ID\" && exit 1); npx --yes firebase-tools deploy --only hosting --project \"$FIREBASE_PROJECT_ID\""
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/jost": "^5.3.1",
     "browser-image-compression": "^2.0.2",
     "fflate": "^0.8.2",
     "firebase": "^12.17.1",
