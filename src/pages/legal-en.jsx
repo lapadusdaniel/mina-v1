@@ -140,7 +140,7 @@ export function TermsEn() {
 
 export function PrivacyEn() {
   return (
-    <LegalPage title="Privacy Policy" updatedAt="10 December 2026">
+    <LegalPage title="Privacy Policy" updatedAt="11 December 2026">
       <section>
         <h2>1. Data controller</h2>
         <p>
@@ -191,7 +191,7 @@ export function PrivacyEn() {
       <section>
         <h2>6. How long we keep data</h2>
         <p>
-          Account data and photos are kept while the account or gallery is active and then for the time needed to delete them, handle requests and meet legal obligations. Galleries expire after 3 months by default (up to 12, as the photographer chooses), then move to the trash, where they are kept for 30 days and then permanently deleted, photos included. When you delete your account from Account → Security, your subscription is cancelled and your galleries, photos and account data are permanently deleted; we keep only the account and Stripe customer identifiers, to close payments correctly, and the financial and accounting records. Financial and accounting records are kept for the periods required by law. Some technical copies or logs may remain temporarily in providers' systems, under their retention and backup policies.
+          Account data and photos are kept while the account or gallery is active and then for the time needed to delete them, handle requests and meet legal obligations. Galleries expire after 3 months by default (up to 12, as the photographer chooses), then move to the trash, where they are kept for 30 days and then permanently deleted, together with the photos and the clients' selections and reviews. Messages sent through the contact form are kept for 24 months. When you delete your account from Account → Security, your subscription is cancelled and your galleries, photos and account data are permanently deleted; we keep only the account and Stripe customer identifiers, to close payments correctly, and the financial and accounting records. Financial and accounting records are kept for the periods required by law. Some technical copies or logs may remain temporarily in providers' systems, under their retention and backup policies.
         </p>
       </section>
 
