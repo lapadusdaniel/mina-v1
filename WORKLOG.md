@@ -837,3 +837,13 @@
 
 - `bb6ec5f` — Cormorant Garamond, Jost, DM Sans, DM Serif Display din `@fontsource` (`src/styles/fonts.css`, legat din `index.html`); scoase linkurile Google din `index.html`, `App.css`, `AdminPanel.css`, `LandingPage.css`, `LandingPageLight.css` (cu OK-ul lui Daniel), `SubscriptionSection.css`. CSP: fără `fonts.googleapis.com` / `fonts.gstatic.com`, ceea ce blochează și importurile rămase în fișierele protejate `ClientGallery.jsx` și `PhotographerSite.css`. Politica de confidențialitate nu mai listează Google Fonts.
 - Publicat hosting. Verificat live: landing fără nicio cerere către Google Fonts, 14 fonturi încărcate de pe cloudbymina.com; galeria Rotary afișează Cormorant/Jost locale, 41/41 poze OK, cererea către fonts.googleapis.com blocată de CSP (avertisment doar în consolă). 194/194 teste.
+
+### 2026-12-11 — Păstrarea datelor: selecții, recenzii și mesaje de contact (publicat)
+
+- Commit `7c4ad70`, branch `feature/data-retention`
+- Curățarea de noapte (`reconcileStorageUsage`) șterge acum, odată cu galeria din coș, și selecțiile, recenziile, parola și subcolecțiile (`data-retention.service.js`)
+- Resturile rămase de la galerii șterse înainte se curăță treptat, max 200 pe noapte, cu verificare că galeria nu mai există
+- Mesajele de contact mai vechi de 24 de luni se șterg; raportul are `orphanDocsDeleted` și `contactMessagesDeleted`
+- Confidențialitate RO/EN actualizată (11 decembrie 2026)
+- Publicat: `functions:reconcileStorageUsage` (europe-west1) + hosting
+- Verificare: teste 200/200, build PASS; live, pagina de confidențialitate arată data nouă, „24 de luni” și ștergerea selecțiilor și recenziilor; prima rulare de noapte de verificat în raport
