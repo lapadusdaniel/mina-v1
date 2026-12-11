@@ -7,7 +7,7 @@ export default function Confidentialitate() {
   const { lang } = useLocale()
   if (lang === 'en') return <PrivacyEn />
   return (
-    <LegalPage title="Politică de Confidențialitate" updatedAt="10 decembrie 2026">
+    <LegalPage title="Politică de Confidențialitate" updatedAt="11 decembrie 2026">
       <section>
         <h2>1. Operator de date</h2>
         <p>
@@ -58,7 +58,7 @@ export default function Confidentialitate() {
       <section>
         <h2>6. Durata stocării</h2>
         <p>
-          Datele contului și fotografiile sunt păstrate cât timp contul sau galeria sunt active și apoi pentru perioada necesară ștergerii, soluționării solicitărilor și respectării obligațiilor legale. Galeriile expiră implicit după 3 luni (maximum 12, la alegerea fotografului), apoi trec în coș, unde sunt păstrate 30 de zile și apoi șterse definitiv, inclusiv fotografiile. La ștergerea contului din Cont → Securitate, abonamentul se anulează, iar galeriile, fotografiile și datele contului se șterg definitiv; păstrăm doar identificatorul contului și al clientului Stripe, pentru a închide corect plățile, și documentele financiar-contabile. Documentele financiar-contabile se păstrează conform termenelor impuse de lege. Unele copii tehnice sau loguri pot rămâne temporar în sistemele furnizorilor, potrivit politicilor lor de retenție și backup.
+          Datele contului și fotografiile sunt păstrate cât timp contul sau galeria sunt active și apoi pentru perioada necesară ștergerii, soluționării solicitărilor și respectării obligațiilor legale. Galeriile expiră implicit după 3 luni (maximum 12, la alegerea fotografului), apoi trec în coș, unde sunt păstrate 30 de zile și apoi șterse definitiv, împreună cu fotografiile, selecțiile și recenziile clienților. Mesajele trimise prin formularul de contact se păstrează 24 de luni. La ștergerea contului din Cont → Securitate, abonamentul se anulează, iar galeriile, fotografiile și datele contului se șterg definitiv; păstrăm doar identificatorul contului și al clientului Stripe, pentru a închide corect plățile, și documentele financiar-contabile. Documentele financiar-contabile se păstrează conform termenelor impuse de lege. Unele copii tehnice sau loguri pot rămâne temporar în sistemele furnizorilor, potrivit politicilor lor de retenție și backup.
         </p>
       </section>
 

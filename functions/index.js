@@ -30,6 +30,11 @@ const {
   isRecentLogin,
 } = require('./src/services/account-deletion.service')
 const {
+  deleteGalleryFirestoreData,
+  purgeOldContactMessages,
+  sweepOrphanGalleryData,
+} = require('./src/services/data-retention.service')
+const {
   DEFAULT_GALLERY_STORAGE_MONTHS,
   addMonths: addMonthsMs,
   galleryExpiryMs,
@@ -4576,12 +4581,8 @@ exports.reconcileStorageUsage = onSchedule(
     for (const gallery of expiredTrash) {
       try {
         await deleteB2Prefix(`galerii/${gallery.id}/`, session)
-        const batch = db.batch()
-        const slug = String(gallery.slug || '').trim().toLowerCase()
-        if (slug) batch.delete(db.collection('slugs').doc(slug))
-        batch.delete(db.collection('galleryPrivate').doc(gallery.id))
-        batch.delete(db.collection('galerii').doc(gallery.id))
-        await batch.commit()
+        // Also removes client selections (names), reviews, secrets and subcollections.
+        await deleteGalleryFirestoreData(db, gallery)
         purged.push(gallery.id)
       } catch (error) {
         logger.error('reconcileStorageUsage trash purge failed', {
@@ -4592,6 +4593,19 @@ exports.reconcileStorageUsage = onSchedule(
     }
     const purgedSet = new Set(purged)
     const liveGalleries = galleries.filter((gallery) => !purgedSet.has(gallery.id))
+
+    // 1b) Data retention: leftovers of galleries purged earlier, old contact messages.
+    let orphanDocsDeleted = []
+    let contactMessagesDeleted = 0
+    try {
+      orphanDocsDeleted = await sweepOrphanGalleryData({
+        db,
+        liveGalleryIds: new Set(liveGalleries.map((gallery) => gallery.id)),
+      })
+      contactMessagesDeleted = await purgeOldContactMessages({ db, nowMs: startedAt })
+    } catch (error) {
+      logger.error('reconcileStorageUsage data retention failed', { error: error?.message || String(error) })
+    }
 
     // 2) Measure the bucket.
     const accumulator = createVersionAccumulator()
@@ -4681,6 +4695,8 @@ exports.reconcileStorageUsage = onSchedule(
       usersCorrected: result.userUpdates.filter((update) => existingUsers.has(update.uid)).length,
       largestDrifts: result.userUpdates.slice(0, 25),
       trashPurged: purged,
+      orphanDocsDeleted: orphanDocsDeleted.length,
+      contactMessagesDeleted,
       galleriesScanned: galleries.length,
       lifecycle,
       // Real photos and bytes in storage per gallery, for the admin Galleries tab.
@@ -4698,6 +4714,8 @@ exports.reconcileStorageUsage = onSchedule(
       orphanBytes: report.orphanBytes,
       usersCorrected: report.usersCorrected,
       trashPurged: purged.length,
+      orphanDocsDeleted: orphanDocsDeleted.length,
+      contactMessagesDeleted,
     })
   }
 )

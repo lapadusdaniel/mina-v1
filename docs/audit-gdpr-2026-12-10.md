@@ -37,9 +37,13 @@ Lipsesc **OpenAI** (butonul „Ajutor” trimite întrebările fotografului la O
 `index.html` (și CSS-uri) încarcă fonturile de la `fonts.googleapis.com`: IP-ul fiecărui vizitator ajunge la Google fără consimțământ. În Germania a dus la amenzi (LG München, 2022). Reparație: fonturile găzduite pe cloudbymina.com (rapid și mai repede la încărcare). Atinge `LandingPage.css` (protejat) — cere OK.
 
 ### 5. Date care rămân după ștergerea galeriei
+**✅ Reparat pe 11 dec 2026** (curățarea de noapte, `data-retention.service.js`).
+
 La curățarea automată (după 30 de zile în coș) se șterg pozele și documentul galeriei, dar rămân `gallerySelections` (numele clienților), `galleryReviews`, `gallerySecrets`.
 
 ### 6. Mesajele din formularul de contact se păstrează la nesfârșit
+**✅ Reparat pe 11 dec 2026** (curățarea de noapte, `data-retention.service.js`).
+
 `contactMessages` (nume, email, telefon). De stabilit o perioadă (ex. 24 luni) și o curățare automată.
 
 ## 🟡 De făcut, mai mic
