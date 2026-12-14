@@ -865,3 +865,11 @@
 - Publicat: hosting + `functions:askMinaAssistant`
 - Verificare: teste 200/200, build PASS; local (lat și îngust) și live în Chrome pe galeria „Botez Theo”: câmpul apare și se închide cu Esc, fără foldere create
 - Notă: tab-urile Hostinger/ImprovMX din 14 dec — înregistrările MX + SPF pentru ImprovMX sunt adăugate în DNS; contul ImprovMX încă nu e creat
+
+### 2026-12-14 — Panoul de încărcare în stilul fin (publicat)
+
+- Commit `866651a`, branch `feature/upload-panel-fine-art`
+- Panou cu colțuri drepte și linie fină; eticheta „Se încarcă în {folder}” (folderul de la început), „37 din 216” în Cormorant, bară subțire aurie, procent + viteză + timp rămas, „Oprește” vizibil; RO și EN
+- Butonul „Adaugă poze” nu mai afișează procentul în timpul încărcării
+- Publicat: hosting, după ce Daniel a terminat de urcat „Botez Theo” (ca să nu-i rupă pagina deschisă)
+- Verificare: teste 200/200, build PASS; previzualizare locală a panoului (pagină de probă cu aceleași stiluri, cifre fictive); live: dashboard fără erori, codul nou servit de site. Panoul n-a fost văzut într-o încărcare reală
