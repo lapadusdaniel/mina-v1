@@ -1,0 +1,44 @@
+.gfolders-field .gallery-config-input {
+  margin-bottom: 0;
+}
+
+.gfolders-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.gfolders-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid rgba(43, 42, 40, 0.18);
+  border-radius: 2px;
+  background: #fcfbf9;
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2b2a28;
+}
+
+.gfolders-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7d776f;
+  cursor: pointer;
+}
+
+.gfolders-chip button:hover:not(:disabled) {
+  color: #a8895a;
+}
