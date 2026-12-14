@@ -1228,7 +1228,13 @@ export default function GalleryDetailView({
           )}
 
           {creatingFolder ? (
-            <div className="dashboard-folder-tab is-editing">
+            <div
+              className="dashboard-folder-tab is-editing"
+              ref={(node) => {
+                // On narrow screens the folder bar scrolls sideways: bring the field and its buttons into view.
+                if (node) node.scrollIntoView({ block: 'nearest', inline: 'end' })
+              }}
+            >
               <div
                 className="dashboard-folder-rename"
                 onBlur={(event) => {
