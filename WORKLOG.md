@@ -906,3 +906,13 @@
 - Folderele trase peste galerie merg în folderul cu același nume (fără majuscule/diacritice), create dacă lipsesc; folderul unui eveniment întreg (cu foldere în el) se împarte pe folderele din interior; un singur folder cu poze merge în cel cu același nume sau în cel deschis; fișierele care nu sunt poze sunt sărite, iar dacă nu e nicio poză apare un mesaj
 - Logica în `src/modules/media/dropped-folders.js`, legată în `useFileDrop` (`onFolders`) și `Dashboard.handleDropFolders` (folosește coada existentă)
 - Verificare: teste 213/213, build PASS; live pe galeria „Test tragere foldere” (folder „Pregătiri”): am tras „Botez Test” cu Pregatiri/Petrecere + o poză liberă → Pregătiri 3, Petrecere 1 (creat automat); galeria mutată apoi în coș
+
+### 2026-12-15 — Galeria clientului: fotografiile încep imediat sub bară (publicat)
+
+- Commit `84207f2`, branch `feature/client-gallery-calmer-top` (`ClientGallery.jsx` cu acordul lui Daniel); hosting publicat
+- Scos blocul cu titlul de sub foldere (coperta îl arată deja); numele galeriei stă mereu în bara de sus
+- Fără titlu mare deasupra primului folder; între foldere, o linie subțire cu numele; numărul de poze stă lângă fiecare folder din bară
+- Data expirării apare doar în ultimele 14 zile (auriu); bara se subțiază la derulare și rămâne doar cu iconițe
+- Pe telefon, o regulă globală `section { padding: 40px 20px !important }` din `App.css` lăsa un gol deasupra pozelor; anulat doar pentru folderele galeriei
+- Verificare: teste 213/213, build PASS, previzualizare locală (calculator + telefon); live pe Botez Theo: fără bloc de titlu, poze la 28 px sub bară, foldere „Pregatiri 216 / Ceremonie botez 403 / Petrecere 214”, bara compactă la derulare, fără erori în consolă
+- Observat după publicare: la lățimi între 769 și 1100 px numele galeriei stă strâns lângă FAVORITE; corecția (doar iconițe la aceste lățimi) așteaptă publicarea

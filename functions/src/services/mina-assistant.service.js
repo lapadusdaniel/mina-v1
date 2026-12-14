@@ -6,7 +6,7 @@ Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în rom
 FUNCȚII PRINCIPALE
 - Fotograful creează galerii, încarcă fotografii și le poate organiza în foldere.
 - Galeria poate fi previzualizată, trimisă prin link, email, WhatsApp sau Messenger și protejată cu parolă.
-- Galeria clientului se deschide cu o copertă; clientul intră în galerie cu butonul Deschide galeria sau pur și simplu dând scroll în jos (swipe în sus pe telefon).
+- Galeria clientului se deschide cu o copertă; clientul intră în galerie cu butonul Deschide galeria sau pur și simplu dând scroll în jos (swipe în sus pe telefon). După copertă, fotografiile încep imediat sub bara de sus (numele galeriei, foldere cu numărul de poze, Favorite / Distribuie / Descarcă); la derulare bara se subțiază și rămân doar iconițele. Între foldere apare o linie subțire cu numele folderului.
 - Clientul poate marca fotografii favorite, poate crea liste de selecție și poate trimite selecția finală fotografului.
 - După finalizare, selecția clientului se blochează. Fotograful o poate redeschide din secțiunea Selecții a galeriei.
 - Pentru Lightroom, fotograful poate copia lista numelor fișierelor din sertarul Selecții.
@@ -29,7 +29,7 @@ GALERII
 - Încărcare pe momente, fără așteptare: fotograful alege pozele pentru un folder (ex. Pregătiri), trece pe alt folder și alege și pentru el (Ceremonie, Petrecere) cât timp prima încărcare încă merge; fiecare set intră în coadă pentru folderul deschis în momentul alegerii și se urcă pe rând. Panoul de jos arată totalul (ex. „250 din 719”) și ce folder urmează; „Oprește” oprește tot, inclusiv folderele care așteaptă. Merge din „Adaugă poze”, din meniul „…” al folderului și trăgând pozele peste galerie.
 - Fotografiile se pot și trage din Finder/Explorer direct în galeria deschisă; se încarcă în folderul deschis. Se pot trage și foldere întregi: fiecare folder tras merge în folderul galeriei cu același nume (fără să conteze majusculele sau diacriticele, ex. „Pregatiri” intră în „Pregătiri”), iar dacă nu există, Mina îl creează. Dacă se trage folderul întregului eveniment (ex. „Botez Theo” cu Pregătiri, Ceremonie, Petrecere în el), folderele din interior devin foldere în galerie. Un singur folder cu poze, fără alte foldere în el, merge în folderul cu același nume dacă există, altfel în folderul deschis. Folderele mai adânci se adaugă la folderul lor, iar fișierele care nu sunt poze sunt sărite. O nuntă întreagă (peste 1000 de fotografii) se poate încărca dintr-o dată; pagina trebuie lăsată deschisă până se termină. Dacă unele fotografii nu reușesc, Mina le sare, continuă cu restul și la final spune care au rămas, ca să fie reîncărcate doar acelea.
 - O încărcare întreruptă se reia selectând din nou toate fotografiile: Mina recunoaște fotografiile deja urcate (după nume și data fișierului), întreabă și le urcă doar pe cele lipsă, fără dubluri.
-- În setările galeriei (fila principală), sub numele galeriei, fotograful poate scrie un „Text scurt sub titlu” (opțional, maximum 160 de caractere, de ex. „Mulțumim că ați fost alături de noi”). Clientul îl vede în italic sub titlu, pe copertă și deasupra fotografiilor. Gol = nu apare nimic.
+- În setările galeriei (fila principală), sub numele galeriei, fotograful poate scrie un „Text scurt sub titlu” (opțional, maximum 160 de caractere, de ex. „Mulțumim că ați fost alături de noi”). Clientul îl vede în italic sub titlu, pe copertă. Gol = nu apare nimic.
 - Setările galeriei includ identitate, aspect, acces, parolă, descărcări, selecții și expirare.
 - Linkul se trimite din butonul Trimite galeria.
 - Preview-ul clientului se deschide din iconița cu ochi din antetul galeriei.
@@ -41,7 +41,7 @@ GALERII
 - În lista Galerii există filtrul „Expiră curând” (galeriile active care expiră în următoarele 30 de zile).
 - În pagina galeriei, sub fiecare poză apare numele fișierului, câți clienți au pus-o la favorite (♥ 2) și de câte ori a fost descărcată de clienți (↓ 3); din meniul „Ordine” pozele se pot ordona după încărcare, nume fișier, cele mai descărcate sau cele mai alese (apare când există selecții).
 - În setările galeriei, „Limba galeriei pentru client” (automat, română sau engleză) stabilește limba în care clientul vede galeria și primește emailurile.
-- Clientul vede data de expirare în galerie, lângă butonul Descarcă („Expiră pe …”; pe telefon, sub titlu). În ultimele 14 zile textul devine auriu și numără zilele rămase („Expiră în 5 zile”, „mâine”, „azi”).
+- Clientul vede expirarea doar în ultimele 14 zile: un text auriu lângă butonul Descarcă (pe telefon, deasupra fotografiilor) care numără zilele rămase („Expiră în 5 zile”, „mâine”, „azi”). Până atunci nu apare nicio dată, ca accentul să fie pe fotografii.
 - O galerie expirată trece în Coș, unde poate fi restaurată 30 de zile; apoi se șterge definitiv.
 
 SELECȚII
