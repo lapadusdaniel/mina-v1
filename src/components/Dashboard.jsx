@@ -34,6 +34,7 @@ import { pickStepGallery } from '../modules/onboarding/first-steps'
 import { useFileDrop } from '../hooks/useFileDrop'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
 import { queueProgressPercent, waitingFolderNames, withoutQueuedFiles } from '../modules/media/upload-queue'
+import { findFolderByName } from '../modules/media/dropped-folders'
 import {
   COMPRESSION_CONCURRENCY,
   UPLOAD_CONCURRENCY,
@@ -971,6 +972,116 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     processUploadQueue()
   }
 
+  // Folders dragged from Finder (planned in dropped-folders.js). Each group goes
+  // to the gallery folder with the same name, created when missing; a group
+  // without a name goes to the folder open right now, like picked photos.
+  const handleDropFolders = async (groups) => {
+    const gallery = galerieActiva
+    if (!gallery) return
+    if (!groups?.length) {
+      alert(tt('dash.drop_no_photos'))
+      return
+    }
+    if (!emailVerified) {
+      alert(tt('dash.confirma_adresa_de_email_inainte'))
+      return
+    }
+    const defaultName = String(gallery?.defaultFolderName || '').trim()
+    const openFolderIds = galleryFolders.map((folder) => folder.id)
+    const openFolderId = openFolderIds.length > 0
+      ? ((activeFolderId === DEFAULT_FOLDER_ID || openFolderIds.includes(activeFolderId))
+        ? activeFolderId
+        : (galleryFolders[0]?.id || DEFAULT_FOLDER_ID))
+      : DEFAULT_FOLDER_ID
+    const openFolderName = openFolderId === DEFAULT_FOLDER_ID
+      ? (defaultName || tt('gallery.default_folder'))
+      : (galleryFolders.find((folder) => folder.id === openFolderId)?.name || '')
+    // The first folder only matches by name once the photographer has named it.
+    const knownFolders = defaultName
+      ? [{ id: DEFAULT_FOLDER_ID, name: defaultName }, ...galleryFolders]
+      : [...galleryFolders]
+
+    // Where each group goes (folders still to create have no id yet).
+    const planned = groups.map((group) => {
+      if (!group.folderName) return { ...group, folderId: openFolderId, targetName: openFolderName }
+      const match = findFolderByName(group.folderName, knownFolders)
+      if (match) return { ...group, folderId: match.id, targetName: match.name }
+      if (group.exactOnly) return { ...group, folderId: openFolderId, targetName: openFolderName }
+      return { ...group, folderId: null, targetName: String(group.folderName).trim() }
+    })
+
+    // Same rule as picked photos: photos already in the gallery or in the queue are skipped.
+    const existingPhotos = await galleriesService.listPhotoMetadata(gallery.id).catch(() => [])
+    const pendingJobs = [...uploadQueueRef.current]
+    let skipped = 0
+    let freshTotal = 0
+    for (const group of planned) {
+      const { fresh: notStored, duplicates } = splitAlreadyUploaded(group.files, existingPhotos)
+      const { fresh, repeated } = withoutQueuedFiles(notStored, pendingJobs)
+      group.files = fresh
+      skipped += duplicates.length + repeated.length
+      freshTotal += fresh.length
+      pendingJobs.push({ files: fresh })
+    }
+    if (skipped > 0) {
+      if (freshTotal === 0) {
+        alert(tt('dash.upload_all_already_there', { n: skipped }))
+        return
+      }
+      if (!window.confirm(tt('dash.upload_skip_already_there', { dup: skipped, fresh: freshTotal }))) {
+        return
+      }
+    }
+
+    // Missing folders are created now, in the order they were dropped.
+    let folders = [...galleryFolders]
+    const createdByName = new Map()
+    for (const group of planned) {
+      if (group.folderId || group.files.length === 0) continue
+      const key = group.targetName.toLowerCase()
+      if (createdByName.has(key)) {
+        group.folderId = createdByName.get(key).id
+        continue
+      }
+      try {
+        const created = await galleriesService.createFolder(gallery.id, { name: group.targetName })
+        const folder = { ...created, photoCount: 0 }
+        folders = [...folders, folder]
+        createdByName.set(key, folder)
+        group.folderId = folder.id
+        group.targetName = folder.name
+        if (galerieActivaRef.current?.id === gallery.id) {
+          setGalleryFolders((prev) => [...prev, folder])
+        }
+      } catch (error) {
+        console.error('Error creating dropped folder:', error)
+        alert(tt('dash.drop_folder_failed', { name: group.targetName }))
+      }
+    }
+
+    const explicitFolderIds = folders.map((folder) => folder.id)
+    let queued = 0
+    for (const group of planned) {
+      if (!group.folderId || group.files.length === 0) continue
+      uploadQueueRef.current.push({
+        gallery,
+        folderId: group.folderId,
+        folderName: group.targetName,
+        explicitFolderIds,
+        files: group.files,
+      })
+      queued += group.files.length
+    }
+    if (queued === 0) return
+    uploadQueueTotalRef.current += queued
+    setUploadTotalCount(uploadQueueTotalRef.current)
+    if (uploadQueueRunningRef.current) {
+      refreshUploadLabel()
+      return
+    }
+    processUploadQueue()
+  }
+
   const handleCancelUpload = () => {
     cancelUploadRef.current = true
     // Stop also drops the folders still waiting; the photo in progress finishes or is cleaned up.
@@ -1618,6 +1729,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             onReorderFolders={handleReorderFolders}
             onDeleteFolder={handleDeleteFolder}
             onUploadPoze={handleUploadPoze}
+            onDropFolders={handleDropFolders}
             onCancelUpload={handleCancelUpload}
             onDeletePoza={handleDeletePoza}
             onBatchDeletePoza={handleBatchDeletePoza}

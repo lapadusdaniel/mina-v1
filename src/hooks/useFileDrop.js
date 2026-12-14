@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { planDroppedGroups, readEntryTree, takeDroppedEntries } from '../modules/media/dropped-folders.js'
 
 // Files dragged from Finder/Explorer and dropped on a page the browser does not
 // expect them on are opened by the browser itself, one tab per file. This hook
 // stops that while it is mounted and, when onFiles is given, hands the dropped
-// images over (for example to upload them).
+// images over (for example to upload them). When onFolders is given too, a drop
+// holding folders is read whole and handed over as groups (see dropped-folders.js).
 // Returns true while files are being dragged over the page.
 
 function draggingFiles(event) {
@@ -14,14 +16,26 @@ export function imageFilesFrom(fileList) {
   return Array.from(fileList || []).filter((file) => String(file?.type || '').startsWith('image/'))
 }
 
-export function useFileDrop({ onFiles, enabled = true } = {}) {
+async function readDroppedFolders(entries) {
+  const trees = await Promise.all(entries.map((entry) => readEntryTree(entry)))
+  const dirs = trees.filter((tree) => !tree.file)
+  const looseFiles = trees.map((tree) => tree.file).filter(Boolean)
+  return planDroppedGroups(dirs, looseFiles)
+}
+
+export function useFileDrop({ onFiles, onFolders, enabled = true } = {}) {
   const [dragActive, setDragActive] = useState(false)
   const depthRef = useRef(0)
   const onFilesRef = useRef(onFiles)
+  const onFoldersRef = useRef(onFolders)
 
   useEffect(() => {
     onFilesRef.current = onFiles
   }, [onFiles])
+
+  useEffect(() => {
+    onFoldersRef.current = onFolders
+  }, [onFolders])
 
   useEffect(() => {
     if (!enabled) return undefined
@@ -50,6 +64,19 @@ export function useFileDrop({ onFiles, enabled = true } = {}) {
       event.preventDefault()
       depthRef.current = 0
       setDragActive(false)
+      if (!tracksDrag()) return
+      const entries = typeof onFoldersRef.current === 'function'
+        ? takeDroppedEntries(event.dataTransfer)
+        : null
+      if (entries) {
+        readDroppedFolders(entries)
+          .then((groups) => onFoldersRef.current?.(groups))
+          .catch((error) => {
+            console.error('Error reading dropped folders:', error)
+            onFoldersRef.current?.([])
+          })
+        return
+      }
       const images = imageFilesFrom(event.dataTransfer?.files)
       if (images.length && tracksDrag()) onFilesRef.current(images)
     }
