@@ -464,6 +464,9 @@ export default function GalleryDetailView({
   const [draggedFolderId, setDraggedFolderId] = useState(null)
   const [dragOverDropIndex, setDragOverDropIndex] = useState(null)
   const [folderMenuId, setFolderMenuId] = useState(null)
+  const [creatingFolder, setCreatingFolder] = useState(false)
+  const [newFolderName, setNewFolderName] = useState('')
+  const [savingNewFolder, setSavingNewFolder] = useState(false)
   const [photoSort, setPhotoSort] = useState('upload')
   const [folderMenuPosition, setFolderMenuPosition] = useState(null)
   const [selectedKeys, setSelectedKeys] = useState(new Set())
@@ -904,6 +907,23 @@ export default function GalleryDetailView({
     }
   }
 
+  const cancelNewFolder = () => {
+    setCreatingFolder(false)
+    setNewFolderName('')
+  }
+
+  const saveNewFolder = async () => {
+    const name = String(newFolderName || '').trim()
+    if (!name || savingNewFolder) return
+    setSavingNewFolder(true)
+    try {
+      const created = await onCreateFolder?.(name)
+      if (created) cancelNewFolder()
+    } finally {
+      setSavingNewFolder(false)
+    }
+  }
+
   const saveFolderRename = async (folder) => {
     const nextName = String(editingFolderName || '').trim()
     if (!folder?.id) return
@@ -1207,14 +1227,77 @@ export default function GalleryDetailView({
             </>
           )}
 
-          <button
-            type="button"
-            className="dashboard-folder-add-btn"
-            onClick={() => onCreateFolder?.()}
-          >
-            <FolderPlus size={15} />
-            <span>{tt('gallery.folder_nou')}</span>
-          </button>
+          {creatingFolder ? (
+            <div className="dashboard-folder-tab is-editing">
+              <div
+                className="dashboard-folder-rename"
+                onBlur={(event) => {
+                  if (savingNewFolder) return
+                  if (!event.currentTarget.contains(event.relatedTarget) && !newFolderName.trim()) cancelNewFolder()
+                }}
+              >
+                <input
+                  type="text"
+                  value={newFolderName}
+                  autoFocus
+                  maxLength={80}
+                  disabled={savingNewFolder}
+                  placeholder={tt('gallery.folder_nou_placeholder')}
+                  onChange={(event) => setNewFolderName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      saveNewFolder()
+                    }
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      cancelNewFolder()
+                    }
+                  }}
+                  className="dashboard-folder-rename-input"
+                  aria-label={tt('gallery.folder_nou')}
+                />
+                <button
+                  type="button"
+                  className="dashboard-folder-rename-action is-save"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    saveNewFolder()
+                  }}
+                  disabled={savingNewFolder || !newFolderName.trim()}
+                  aria-label={tt('gallery.creeaza_folderul')}
+                >
+                  <Check size={13} />
+                </button>
+                <button
+                  type="button"
+                  className="dashboard-folder-rename-action"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    cancelNewFolder()
+                  }}
+                  disabled={savingNewFolder}
+                  aria-label={tt('gallery.anuleaza_folderul_nou')}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="dashboard-folder-add-btn"
+              onClick={() => {
+                setNewFolderName('')
+                setCreatingFolder(true)
+              }}
+            >
+              <FolderPlus size={15} />
+              <span>{tt('gallery.folder_nou')}</span>
+            </button>
+          )}
 
           {loadingFolders && (
             <span className="dashboard-folder-loading">{tt('gallery.se_incarca_foldere')}</span>
