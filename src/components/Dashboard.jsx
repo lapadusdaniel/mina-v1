@@ -33,6 +33,7 @@ import { markFirstStep, useFirstSteps } from '../hooks/useFirstSteps'
 import { pickStepGallery } from '../modules/onboarding/first-steps'
 import { useFileDrop } from '../hooks/useFileDrop'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
+import { queueProgressPercent, waitingFolderNames, withoutQueuedFiles } from '../modules/media/upload-queue'
 import {
   COMPRESSION_CONCURRENCY,
   UPLOAD_CONCURRENCY,
@@ -219,6 +220,16 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const suppressAutoReopenRef = useRef(false)
   const cancelUploadRef = useRef(false)
   const uploadSessionRef = useRef(0)
+  // Upload queue (see modules/media/upload-queue.js): one job per pick of photos.
+  const uploadQueueRef = useRef([])
+  const uploadQueueRunningRef = useRef(false)
+  const uploadQueueTotalRef = useRef(0)
+  const [uploadFolderLabel, setUploadFolderLabel] = useState({ current: '', next: [], toDefault: false })
+  const galerieActivaRef = useRef(null)
+  const activeFolderIdRef = useRef(DEFAULT_FOLDER_ID)
+  // Latest values for the upload queue, which runs across many renders.
+  galerieActivaRef.current = galerieActiva
+  activeFolderIdRef.current = activeFolderId
 
   const persistActiveGalleryId = useCallback((galleryId) => {
     try {
@@ -530,39 +541,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   ])
 
   // Logica Upload (Original + Medium + Thumb)
-  const handleUploadPoze = async (e) => {
-    let files = Array.from(e.target.files)
-    if (!files.length || !galerieActiva) return
-    if (!emailVerified) {
-      alert(tt('dash.confirma_adresa_de_email_inainte'))
-      e.target.value = ''
-      return
-    }
-    // Resuming an interrupted upload: photos already in the gallery (same name
-    // and modification time) are skipped, so nothing is uploaded twice.
-    const existingPhotos = await galleriesService.listPhotoMetadata(galerieActiva.id).catch(() => [])
-    const { fresh, duplicates } = splitAlreadyUploaded(files, existingPhotos)
-    if (duplicates.length > 0) {
-      if (fresh.length === 0) {
-        alert(tt('dash.upload_all_already_there', { n: duplicates.length }))
-        e.target.value = ''
-        return
-      }
-      if (!window.confirm(tt('dash.upload_skip_already_there', { dup: duplicates.length, fresh: fresh.length }))) {
-        e.target.value = ''
-        return
-      }
-      files = fresh
-    }
-    cancelUploadRef.current = false
-    const sessionId = ++uploadSessionRef.current
-    setUploading(true)
-    setUploadProgress(0)
-    setUploadedCount(0)
-    setUploadTotalCount(files.length)
-    setUploadedBytes(0)
-    setUploadStartedAt(Date.now())
-
+  // Uploads one job (photos picked for one folder). Progress is reported against
+  // the whole queue; failures are collected and shown once the queue is done.
+  const runUploadJob = async (job, queueState) => {
+    const files = job.files
+    const jobGallery = job.gallery
     const progressPerFile = Array(files.length).fill(0)
     const uploadPartsPerFile = Array.from({ length: files.length }, () => [0, 0, 0])
     const uploadedBytesPerFile = Array.from({ length: files.length }, () => [0, 0, 0])
@@ -570,7 +553,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
     const syncUploadProgress = () => {
       const totalProgress = progressPerFile.reduce((sum, value) => sum + value, 0)
-      setUploadProgress(Math.round(totalProgress / files.length))
+      setUploadProgress(queueProgressPercent(queueState.doneFiles, totalProgress, uploadQueueTotalRef.current))
     }
 
     const reportProgress = (fileIndex, variantIndex, percent, variantSize = 0) => {
@@ -586,7 +569,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       const previousTransferredBytes = uploadedBytesPerFile[fileIndex][variantIndex]
       uploadedBytesPerFile[fileIndex][variantIndex] = nextTransferredBytes
       totalTransferredBytes += nextTransferredBytes - previousTransferredBytes
-      setUploadedBytes(Math.round(totalTransferredBytes))
+      setUploadedBytes(Math.round(queueState.doneBytes + totalTransferredBytes))
     }
 
     const markFileUploaded = (fileIndex, variantSizes) => {
@@ -601,25 +584,20 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       })
 
       syncUploadProgress()
-      setUploadedBytes(Math.round(totalTransferredBytes))
+      setUploadedBytes(Math.round(queueState.doneBytes + totalTransferredBytes))
       // Guard: only increment if this closure's session is still the active one.
       // This prevents stale markFileUploaded calls from a cancelled/superseded
       // upload from inflating the counter (e.g. "160/100" display bug).
-      if (uploadSessionRef.current === sessionId) {
-        setUploadedCount((count) => Math.min(count + 1, files.length))
+      if (uploadSessionRef.current === queueState.sessionId) {
+        setUploadedCount((count) => Math.min(count + 1, uploadQueueTotalRef.current))
       }
     }
     try {
       // Refreshed before every batch: a whole wedding can take longer than the
       // one hour an ID token (and a presigned URL) stays valid.
       let idToken = await authService.getCurrentIdToken()
-      const explicitFolderIds = new Set(galleryFolders.map((folder) => folder.id))
-      const hasExplicitFolders = explicitFolderIds.size > 0
-      const uploadFolderId = hasExplicitFolders
-        ? ((activeFolderId === DEFAULT_FOLDER_ID || explicitFolderIds.has(activeFolderId))
-          ? activeFolderId
-          : (galleryFolders[0]?.id || DEFAULT_FOLDER_ID))
-        : DEFAULT_FOLDER_ID
+      const uploadFolderId = job.folderId
+      const explicitFolderIds = new Set(job.explicitFolderIds)
       let uploadedStorageBytes = 0
       let firstUploadedOriginal = ''
       const uploadPlans = files.map((file, fileIndex) => {
@@ -628,9 +606,9 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         return {
           file,
           fileIndex,
-          origPath: `galerii/${galerieActiva.id}/originals/${baseName}`,
-          mediumPath: `galerii/${galerieActiva.id}/medium/${baseNameNoExt}.webp`,
-          thumbPath: `galerii/${galerieActiva.id}/thumbnails/${baseNameNoExt}.webp`,
+          origPath: `galerii/${jobGallery.id}/originals/${baseName}`,
+          mediumPath: `galerii/${jobGallery.id}/medium/${baseNameNoExt}.webp`,
+          thumbPath: `galerii/${jobGallery.id}/thumbnails/${baseNameNoExt}.webp`,
         }
       })
       const presignedUrlByKey = new Map()
@@ -656,7 +634,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
               Authorization: `Bearer ${idToken}`,
             },
             body: JSON.stringify({
-              galleryId: galerieActiva.id,
+              galleryId: jobGallery.id,
               files: presignFiles,
             }),
           }))
@@ -794,7 +772,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
               return mediaService.uploadPhoto(
                 variantFile,
-                galerieActiva.id,
+                jobGallery.id,
                 user.uid,
                 (p) => reportProgress(fileIndex, variantIndex, p, variantSizes[variantIndex]),
                 targetPath,
@@ -809,7 +787,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             ])
             markFileUploaded(fileIndex, variantSizes)
 
-            await galleriesService.upsertPhotoMetadata(galerieActiva.id, origPath, {
+            await galleriesService.upsertPhotoMetadata(jobGallery.id, origPath, {
               folderId: uploadFolderId,
               size: variantSizes.reduce((sum, value) => sum + Number(value || 0), 0),
               lastModified: file.lastModified ? new Date(file.lastModified) : null,
@@ -817,7 +795,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             })
             // Several photos finish at once; a busy gallery document must not fail a
             // photo that is already stored. Missed counts are added at the end.
-            await galleriesService.updateGallery(galerieActiva.id, { poze: increment(1) })
+            await galleriesService.updateGallery(jobGallery.id, { poze: increment(1) })
               .catch(() => { missedPhotoCountUpdates += 1 })
 
             return {
@@ -835,18 +813,20 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         }
       }, { shouldStop: () => cancelUploadRef.current })
       if (missedPhotoCountUpdates > 0) {
-        await galleriesService.updateGallery(galerieActiva.id, { poze: increment(missedPhotoCountUpdates) }).catch(() => {})
+        await galleriesService.updateGallery(jobGallery.id, { poze: increment(missedPhotoCountUpdates) }).catch(() => {})
       }
 
       if (explicitFolderIds.has(uploadFolderId)) {
-        await galleriesService.incrementFolderPhotoCount(galerieActiva.id, uploadFolderId, uploadedFileCount).catch(() => {})
+        await galleriesService.incrementFolderPhotoCount(jobGallery.id, uploadFolderId, uploadedFileCount).catch(() => {})
       }
 
-      const currentBytes = Number(galerieActiva?.storageBytes || 0)
-      await galleriesService.updateGallery(galerieActiva.id, {
-        storageBytes: currentBytes + uploadedStorageBytes,
-        coverKey: galerieActiva?.coverKey || firstUploadedOriginal || '',
-      })
+      // increment(): several jobs in a row must add up, not overwrite each other.
+      const galleryUpdate = { storageBytes: increment(uploadedStorageBytes) }
+      if (!jobGallery?.coverKey && !queueState.coverSet.has(jobGallery.id) && firstUploadedOriginal) {
+        galleryUpdate.coverKey = firstUploadedOriginal
+        queueState.coverSet.add(jobGallery.id)
+      }
+      await galleriesService.updateGallery(jobGallery.id, galleryUpdate)
       if (uploadedStorageBytes > 0 && !cancelUploadRef.current) {
         trackEvent('photos_uploaded', {
           photo_count: files.length,
@@ -854,26 +834,74 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           folder_type: uploadFolderId === DEFAULT_FOLDER_ID ? 'default' : 'custom',
         })
       }
-      await handleDeschideGalerie(galerieActiva)
-      if (uploadFolderId) {
-        setActiveFolderId(uploadFolderId)
-      }
-      if (failedUploads.length > 0) {
-        const { shown, rest } = summarizeFailedNames(failedUploads)
-        alert(tt('dash.upload_partial', {
-          ok: uploadedFileCount,
-          total: files.length,
-          failed: failedUploads.length,
-          names: rest > 0 ? tt('dash.upload_partial_names_more', { names: shown, rest }) : shown,
-        }))
-      }
+      return { uploadedFileCount, uploadedBytes: totalTransferredBytes, failedUploads }
     } catch (error) {
       console.error('Error uploading:', error)
-      alert(tt('dash.eroare_la_upload'))
+      return { uploadedFileCount: 0, uploadedBytes: totalTransferredBytes, failedUploads: [], error }
+    }
+  }
+
+  // Panel text (current folder, folders waiting) and whether any queued photos go
+  // to the first folder, which only then needs its tab while uploading.
+  const refreshUploadLabel = () => {
+    const [current, ...waiting] = uploadQueueRef.current
+    setUploadFolderLabel({
+      current: current?.folderName || '',
+      next: waitingFolderNames(waiting, current?.folderName || ''),
+      toDefault: uploadQueueRef.current.some((job) => job.folderId === DEFAULT_FOLDER_ID),
+    })
+  }
+
+  // Runs queued jobs one after another until the queue is empty or Stop is pressed.
+  const processUploadQueue = async () => {
+    if (uploadQueueRunningRef.current) return
+    uploadQueueRunningRef.current = true
+    cancelUploadRef.current = false
+    const sessionId = ++uploadSessionRef.current
+    const queueState = { sessionId, doneFiles: 0, doneBytes: 0, coverSet: new Set() }
+    const allFailed = []
+    let okCount = 0
+    let hadError = false
+    setUploading(true)
+    setUploadProgress(0)
+    setUploadedCount(0)
+    setUploadedBytes(0)
+    setUploadStartedAt(Date.now())
+    try {
+      while (uploadQueueRef.current.length > 0 && !cancelUploadRef.current) {
+        const job = uploadQueueRef.current[0]
+        refreshUploadLabel()
+        const result = await runUploadJob(job, queueState)
+        uploadQueueRef.current.shift()
+        queueState.doneFiles += job.files.length
+        queueState.doneBytes += Number(result.uploadedBytes || 0)
+        okCount += result.uploadedFileCount
+        allFailed.push(...result.failedUploads)
+        if (result.error) hadError = true
+        // Show the finished folder's photos right away, keeping the folder the
+        // photographer is looking at now.
+        const openGallery = galerieActivaRef.current
+        if (openGallery?.id === job.gallery.id) {
+          const keepFolderId = activeFolderIdRef.current
+          await handleDeschideGalerie(openGallery)
+          setActiveFolderId(keepFolderId)
+        }
+      }
+      if (allFailed.length > 0) {
+        const { shown, rest } = summarizeFailedNames(allFailed)
+        alert(tt('dash.upload_partial', {
+          ok: okCount,
+          total: okCount + allFailed.length,
+          failed: allFailed.length,
+          names: rest > 0 ? tt('dash.upload_partial_names_more', { names: shown, rest }) : shown,
+        }))
+      } else if (hadError) {
+        alert(tt('dash.eroare_la_upload'))
+      }
     } finally {
-      // Only the most-recent upload session resets the overlay state.
-      // This prevents a stale finally block from hiding the overlay
-      // when a new upload has already started (e.g. rapid re-trigger).
+      uploadQueueRef.current = []
+      uploadQueueTotalRef.current = 0
+      uploadQueueRunningRef.current = false
       if (uploadSessionRef.current === sessionId) {
         setUploading(false)
         setUploadProgress(0)
@@ -881,13 +909,72 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         setUploadTotalCount(0)
         setUploadedBytes(0)
         setUploadStartedAt(null)
+        setUploadFolderLabel({ current: '', next: [], toDefault: false })
       }
-      if (fileInputRef.current) fileInputRef.current.value = ''
     }
+  }
+
+  // Picking photos (button, folder menu or drag and drop) adds a job to the
+  // queue for the folder open right now; the queue starts if it is idle.
+  const handleUploadPoze = async (e) => {
+    const input = e?.target
+    let files = Array.from(input?.files || [])
+    if (input) input.value = ''
+    if (!files.length || !galerieActiva) return
+    if (!emailVerified) {
+      alert(tt('dash.confirma_adresa_de_email_inainte'))
+      return
+    }
+    // The folder is fixed now, at the moment of picking.
+    const explicitFolderIds = galleryFolders.map((folder) => folder.id)
+    const hasExplicitFolders = explicitFolderIds.length > 0
+    const folderId = hasExplicitFolders
+      ? ((activeFolderId === DEFAULT_FOLDER_ID || explicitFolderIds.includes(activeFolderId))
+        ? activeFolderId
+        : (galleryFolders[0]?.id || DEFAULT_FOLDER_ID))
+      : DEFAULT_FOLDER_ID
+    const folderName = folderId === DEFAULT_FOLDER_ID
+      ? (String(galerieActiva?.defaultFolderName || '').trim() || tt('gallery.default_folder'))
+      : (galleryFolders.find((folder) => folder.id === folderId)?.name || '')
+
+    // Resuming an interrupted upload: photos already in the gallery (same name
+    // and modification time) are skipped, so nothing is uploaded twice. Photos
+    // already waiting in the queue are skipped as well.
+    const existingPhotos = await galleriesService.listPhotoMetadata(galerieActiva.id).catch(() => [])
+    const { fresh: notStored, duplicates } = splitAlreadyUploaded(files, existingPhotos)
+    const { fresh, repeated } = withoutQueuedFiles(notStored, uploadQueueRef.current)
+    const skipped = duplicates.length + repeated.length
+    if (skipped > 0) {
+      if (fresh.length === 0) {
+        alert(tt('dash.upload_all_already_there', { n: skipped }))
+        return
+      }
+      if (!window.confirm(tt('dash.upload_skip_already_there', { dup: skipped, fresh: fresh.length }))) {
+        return
+      }
+    }
+    files = fresh
+
+    uploadQueueRef.current.push({
+      gallery: galerieActiva,
+      folderId,
+      folderName,
+      explicitFolderIds,
+      files,
+    })
+    uploadQueueTotalRef.current += files.length
+    setUploadTotalCount(uploadQueueTotalRef.current)
+    if (uploadQueueRunningRef.current) {
+      refreshUploadLabel()
+      return
+    }
+    processUploadQueue()
   }
 
   const handleCancelUpload = () => {
     cancelUploadRef.current = true
+    // Stop also drops the folders still waiting; the photo in progress finishes or is cleaned up.
+    uploadQueueRef.current = uploadQueueRef.current.slice(0, 1)
   }
 
   const handleDeletePoza = async (pozaKey) => {
@@ -1521,6 +1608,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             totalCount={uploadTotalCount}
             uploadedBytes={uploadedBytes}
             uploadStartedAt={uploadStartedAt}
+            uploadFolderLabel={uploadFolderLabel}
             fileInputRef={fileInputRef}
             onBack={closeActiveGallery}
             onPreview={handlePreview}

@@ -402,6 +402,7 @@ export default {
   "gallery.galeria_este_protejata_cu_parola": "This gallery has a password, so the email and the WhatsApp message will include it.",
   "gallery.anuleaza": "Cancel",
   "gallery.upload_into": "Uploading to {name}",
+  "gallery.upload_then": "then {names}",
   "gallery.upload_uploading": "Uploading",
   "gallery.upload_count": "{done} of {total}",
   "gallery.upload_stop": "Stop",

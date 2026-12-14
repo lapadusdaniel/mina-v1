@@ -402,6 +402,7 @@ export default {
   "gallery.galeria_este_protejata_cu_parola": "Galeria este protejată cu parolă, deci emailul și mesajul WhatsApp vor include și această parolă.",
   "gallery.anuleaza": "Anulează",
   "gallery.upload_into": "Se încarcă în {name}",
+  "gallery.upload_then": "apoi {names}",
   "gallery.upload_uploading": "Se încarcă",
   "gallery.upload_count": "{done} din {total}",
   "gallery.upload_stop": "Oprește",
