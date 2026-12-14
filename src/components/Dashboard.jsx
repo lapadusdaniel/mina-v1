@@ -224,7 +224,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const uploadQueueRef = useRef([])
   const uploadQueueRunningRef = useRef(false)
   const uploadQueueTotalRef = useRef(0)
-  const [uploadFolderLabel, setUploadFolderLabel] = useState({ current: '', next: [] })
+  const [uploadFolderLabel, setUploadFolderLabel] = useState({ current: '', next: [], toDefault: false })
   const galerieActivaRef = useRef(null)
   const activeFolderIdRef = useRef(DEFAULT_FOLDER_ID)
   // Latest values for the upload queue, which runs across many renders.
@@ -841,6 +841,17 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     }
   }
 
+  // Panel text (current folder, folders waiting) and whether any queued photos go
+  // to the first folder, which only then needs its tab while uploading.
+  const refreshUploadLabel = () => {
+    const [current, ...waiting] = uploadQueueRef.current
+    setUploadFolderLabel({
+      current: current?.folderName || '',
+      next: waitingFolderNames(waiting, current?.folderName || ''),
+      toDefault: uploadQueueRef.current.some((job) => job.folderId === DEFAULT_FOLDER_ID),
+    })
+  }
+
   // Runs queued jobs one after another until the queue is empty or Stop is pressed.
   const processUploadQueue = async () => {
     if (uploadQueueRunningRef.current) return
@@ -859,10 +870,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     try {
       while (uploadQueueRef.current.length > 0 && !cancelUploadRef.current) {
         const job = uploadQueueRef.current[0]
-        setUploadFolderLabel({
-          current: job.folderName,
-          next: waitingFolderNames(uploadQueueRef.current.slice(1), job.folderName),
-        })
+        refreshUploadLabel()
         const result = await runUploadJob(job, queueState)
         uploadQueueRef.current.shift()
         queueState.doneFiles += job.files.length
@@ -901,7 +909,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         setUploadTotalCount(0)
         setUploadedBytes(0)
         setUploadStartedAt(null)
-        setUploadFolderLabel({ current: '', next: [] })
+        setUploadFolderLabel({ current: '', next: [], toDefault: false })
       }
     }
   }
@@ -957,11 +965,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     uploadQueueTotalRef.current += files.length
     setUploadTotalCount(uploadQueueTotalRef.current)
     if (uploadQueueRunningRef.current) {
-      const [current, ...waiting] = uploadQueueRef.current
-      setUploadFolderLabel({
-        current: current?.folderName || '',
-        next: waitingFolderNames(waiting, current?.folderName || ''),
-      })
+      refreshUploadLabel()
       return
     }
     processUploadQueue()

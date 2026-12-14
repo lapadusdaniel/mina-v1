@@ -577,7 +577,9 @@ export default function GalleryDetailView({
     gallery: galerie,
     hasExplicitFolders,
     defaultPhotosCount,
-    uploading,
+    // Only when photos are going to the first folder: otherwise its tab would
+    // appear mid-upload and push the other folders sideways under the cursor.
+    uploading: uploading && Boolean(uploadFolderLabel?.toDefault),
   })
   const defaultFolder = useMemo(
     () => ({ id: DEFAULT_FOLDER_ID, name: defaultFolderName, photoCount: defaultPhotosCount }),
