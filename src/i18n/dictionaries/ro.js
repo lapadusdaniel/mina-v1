@@ -201,6 +201,8 @@ export default {
   "dash.eroare_la_upload": "Eroare la upload!",
   "dash.upload_all_already_there": "Toate cele {n} poze sunt deja în galerie. Nu am urcat nimic din nou.",
   "dash.upload_skip_already_there": "{dup} dintre poze sunt deja în galerie. Le sar și urc doar cele {fresh} noi?",
+  "dash.drop_no_photos": "În ce ai tras nu am găsit fotografii (JPG, PNG…). Nu am urcat nimic.",
+  "dash.drop_folder_failed": "Nu am putut crea folderul „{name}”, așa că pozele din el nu s-au urcat. Încearcă din nou.",
   "dash.upload_partial": "S-au urcat {ok} din {total} poze. {failed} nu au mers: {names}. Încearcă din nou doar cu acestea.",
   "dash.upload_partial_names_more": "{names} și încă {rest}",
   "dash.stergi_aceasta_poza": "Ștergi această poză?",

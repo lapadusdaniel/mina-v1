@@ -462,6 +462,7 @@ export default function GalleryDetailView({
   onReorderFolders,
   onDeleteFolder,
   onUploadPoze,
+  onDropFolders,
   onCancelUpload,
   onDeletePoza,
   onBatchDeletePoza,
@@ -602,6 +603,8 @@ export default function GalleryDetailView({
     onFiles: (files) => {
       onUploadPoze?.({ target: { files, value: '' } })
     },
+    // Folders from Finder: each to the gallery folder with its name (created when missing).
+    onFolders: onDropFolders ? (groups) => { onDropFolders(groups) } : undefined,
   })
   const subtitle = activeFolderId === DEFAULT_FOLDER_ID
     ? (hasExplicitFolders

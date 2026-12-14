@@ -201,6 +201,8 @@ export default {
   "dash.eroare_la_upload": "Upload failed.",
   "dash.upload_all_already_there": "All {n} photos are already in the gallery. Nothing was uploaded again.",
   "dash.upload_skip_already_there": "{dup} of these photos are already in the gallery. Skip them and upload just the {fresh} new ones?",
+  "dash.drop_no_photos": "No photos (JPG, PNG…) found in what you dropped. Nothing was uploaded.",
+  "dash.drop_folder_failed": "Could not create the folder “{name}”, so its photos were not uploaded. Please try again.",
   "dash.upload_partial": "{ok} of {total} photos were uploaded. {failed} did not go through: {names}. Try again with just those.",
   "dash.upload_partial_names_more": "{names} and {rest} more",
   "dash.stergi_aceasta_poza": "Delete this photo?",
