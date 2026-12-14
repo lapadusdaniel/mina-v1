@@ -899,3 +899,10 @@
 - Ghidul Ajutor explică câmpul
 - Publicat: hosting + `functions:askMinaAssistant`
 - Verificare: teste 206/206, build PASS; local cu contul lui Daniel: galeria „Test foldere” creată cu Pregatiri/Ceremonie/Petrecere (ultimul nume luat fără Enter), apoi mutată în coș; live: formularul arată „FOLDERE”
+
+### 2026-12-15 — Foldere trase din Finder (publicat)
+
+- Commit `74b7282`, branch `feature/drop-folders`; hosting + `askMinaAssistant` publicate
+- Folderele trase peste galerie merg în folderul cu același nume (fără majuscule/diacritice), create dacă lipsesc; folderul unui eveniment întreg (cu foldere în el) se împarte pe folderele din interior; un singur folder cu poze merge în cel cu același nume sau în cel deschis; fișierele care nu sunt poze sunt sărite, iar dacă nu e nicio poză apare un mesaj
+- Logica în `src/modules/media/dropped-folders.js`, legată în `useFileDrop` (`onFolders`) și `Dashboard.handleDropFolders` (folosește coada existentă)
+- Verificare: teste 213/213, build PASS; live pe galeria „Test tragere foldere” (folder „Pregătiri”): am tras „Botez Test” cu Pregatiri/Petrecere + o poză liberă → Pregătiri 3, Petrecere 1 (creat automat); galeria mutată apoi în coș
