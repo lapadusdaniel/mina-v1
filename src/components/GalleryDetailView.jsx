@@ -27,80 +27,90 @@ const DEFAULT_FOLDER_NAME = 'Galeria mea'
 const uploadProgressOverlayCss = `
   .gallery-upload-progress-overlay {
     position: fixed;
-    bottom: 32px;
+    bottom: 28px;
     left: 50%;
     transform: translateX(-50%);
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-    padding: 20px 32px;
-    min-width: 360px;
+    width: min(420px, calc(100vw - 32px));
+    background: #fcfbf9;
+    border: 1px solid rgba(43, 42, 40, 0.14);
+    border-radius: 2px;
+    box-shadow: 0 6px 24px rgba(43, 42, 40, 0.06);
+    padding: 20px 24px 18px;
     z-index: 1000;
     box-sizing: border-box;
+    font-family: 'Jost', sans-serif;
+    color: #2b2a28;
   }
 
-  .gallery-upload-progress-overlay__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 12px;
+  .gallery-upload-progress-overlay__label {
+    margin: 0 0 6px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #7d776f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .gallery-upload-progress-overlay__count {
+    margin: 0 0 14px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.1;
     color: #2b2a28;
-    font-size: 16px;
-    font-weight: 700;
   }
 
-  .gallery-upload-progress-overlay__speed {
-    color: #857f77;
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .gallery-upload-progress-overlay__bar {
-    display: block;
-    width: 100%;
-    height: 6px;
-    border: none;
-    border-radius: 3px;
+  .gallery-upload-progress-overlay__track {
+    position: relative;
+    height: 2px;
+    background: rgba(43, 42, 40, 0.1);
     overflow: hidden;
-    background: #f0f0f0;
-    appearance: none;
-    -webkit-appearance: none;
   }
 
-  .gallery-upload-progress-overlay__bar::-webkit-progress-bar {
-    background: #f0f0f0;
-    border-radius: 3px;
+  .gallery-upload-progress-overlay__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #a8895a;
+    transition: width 0.4s ease;
   }
 
-  .gallery-upload-progress-overlay__bar::-webkit-progress-value {
-    background: #2b2a28;
-    border-radius: 3px;
-  }
-
-  .gallery-upload-progress-overlay__bar::-moz-progress-bar {
-    background: #2b2a28;
-    border-radius: 3px;
-  }
-
-  .gallery-upload-progress-overlay__percent {
-    margin-top: 10px;
-    color: #857f77;
+  .gallery-upload-progress-overlay__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 12px;
     font-size: 12px;
-    text-align: center;
+    color: #7d776f;
+    letter-spacing: 0.02em;
+  }
+
+  .gallery-upload-progress-overlay__stop {
+    flex: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #2b2a28;
+    border-bottom: 1px solid rgba(43, 42, 40, 0.35);
+    cursor: pointer;
+  }
+
+  .gallery-upload-progress-overlay__stop:hover {
+    color: #a8895a;
+    border-bottom-color: #a8895a;
   }
 
   @media (max-width: 440px) {
     .gallery-upload-progress-overlay {
-      right: 16px;
       bottom: 16px;
-      left: 16px;
-      transform: none;
-      min-width: 0;
-      padding: 18px 20px;
+      padding: 16px 18px 14px;
     }
   }
 `
@@ -601,6 +611,19 @@ export default function GalleryDetailView({
   const uploadSpeedMbPerSecond = elapsedSeconds > 0
     ? uploadedBytes / (1024 * 1024) / elapsedSeconds
     : 0
+  // Time left, estimated from progress so far; shown once the estimate is meaningful.
+  const uploadEtaText = (() => {
+    if (!uploading || uploadProgress < 2 || uploadProgress >= 100 || elapsedSeconds < 8) return ''
+    const secondsLeft = elapsedSeconds * (100 - uploadProgress) / uploadProgress
+    if (secondsLeft < 60) return tt('gallery.upload_eta_under_minute')
+    return tt('gallery.upload_eta_minutes', { n: Math.round(secondsLeft / 60) })
+  })()
+  // The folder the upload started in (it keeps going there even if another folder is opened).
+  const [uploadFolderName, setUploadFolderName] = useState('')
+  useEffect(() => {
+    if (uploading) setUploadFolderName((prev) => prev || dropFolderName)
+    else setUploadFolderName('')
+  }, [uploading, dropFolderName])
 
   useEffect(() => {
     if (!editingFolderId) return
@@ -1161,7 +1184,7 @@ export default function GalleryDetailView({
             disabled={uploading}
             className="btn-primary dashboard-add-poze-btn"
           >
-            {uploading ? `${uploadProgress}%` : tt('gallery.adauga_poze')}
+            {tt('gallery.adauga_poze')}
           </button>
           <AdminSelections galerie={galerie} userId={user?.uid} />
           <button
@@ -1545,32 +1568,33 @@ export default function GalleryDetailView({
         <>
           <style>{uploadProgressOverlayCss}</style>
           <div className="gallery-upload-progress-overlay" role="status" aria-live="polite">
-            <div className="gallery-upload-progress-overlay__row">
-              <span className="gallery-upload-progress-overlay__speed">
-                {uploadSpeedMbPerSecond.toFixed(1)} MB/s
-              </span>
-              <span className="gallery-upload-progress-overlay__count">
-                {uploadedCount} / {totalCount} poze
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <progress
-                className="gallery-upload-progress-overlay__bar"
-                max="100"
-                value={uploadProgress}
+            <p className="gallery-upload-progress-overlay__label">
+              {uploadFolderName
+                ? tt('gallery.upload_into', { name: uploadFolderName })
+                : tt('gallery.upload_uploading')}
+            </p>
+            <p className="gallery-upload-progress-overlay__count">
+              {tt('gallery.upload_count', { done: uploadedCount, total: totalCount })}
+            </p>
+            <div className="gallery-upload-progress-overlay__track">
+              <div
+                className="gallery-upload-progress-overlay__fill"
+                style={{ width: `${Math.min(100, Math.max(0, uploadProgress))}%` }}
               />
-              {uploading && (
-                <button
-                  type="button"
-                  onClick={() => onCancelUpload?.()}
-                  style={{ background: 'transparent', color: '#857f77', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontSize: 11, letterSpacing: '0.02em' }}
-                >
-                  {tt('gallery.opreste')}
-                </button>
-              )}
             </div>
-            <div className="gallery-upload-progress-overlay__percent">
-              {uploadProgress}%
+            <div className="gallery-upload-progress-overlay__meta">
+              <span>
+                {[`${uploadProgress}%`, `${uploadSpeedMbPerSecond.toFixed(1)} MB/s`, uploadEtaText]
+                  .filter(Boolean)
+                  .join('  ·  ')}
+              </span>
+              <button
+                type="button"
+                className="gallery-upload-progress-overlay__stop"
+                onClick={() => onCancelUpload?.()}
+              >
+                {tt('gallery.upload_stop')}
+              </button>
             </div>
           </div>
         </>
