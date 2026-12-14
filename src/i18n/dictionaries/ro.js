@@ -481,7 +481,7 @@ export default {
   "gsettings.ex_nunta_ana_si_mihai": "Ex: Nuntă Ana și Mihai",
   "gsettings.permite_descarcarea_fisierelor_originale": "Permite descărcarea fișierelor originale",
   "gsettings.se_salveaza": "Se salvează...",
-  "gsettings.foldere_label": "Foldere (opțional)",
+  "gsettings.foldere_label": "Foldere",
   "gsettings.foldere_placeholder": "Scrie un nume și apasă Enter",
   "gsettings.foldere_hint": "Împarte pozele pe părți ale evenimentului. Le poți schimba oricând din galerie.",
   "gsettings.foldere_scoate": "Scoate {name}",
