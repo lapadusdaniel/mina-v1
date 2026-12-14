@@ -880,3 +880,13 @@
 - Primul folder („Galeria mea”) redenumit în dashboard apărea tot „Galeria mea” la client; `ClientGallery.jsx` (protejat, cerut de Daniel) folosește acum `defaultFolderName`
 - Publicat: hosting
 - Verificare: teste 200/200, build PASS; local și live pe „Botez Theo”: filele sunt Pregatiri · Ceremonie Botez · Petrecere, fără „Galeria mea”
+
+### 2026-12-14 — Coadă de încărcare pe foldere (publicat)
+
+- Commits `59c5179`, `9160c9a`, branch `fix/upload-queue-folders`
+- Bug: în timpul unei încărcări se mai puteau porni altele (din „Adaugă prima poză” / meniul folderului), care rulau în paralel și se încurcau; la final vederea sărea pe alt folder, iar fila „Galeria mea” apărea și împingea celelalte file sub cursor. Pozele de la Petrecere (Botez Theo) nu s-au urcat din cauza asta
+- Acum: fiecare alegere de poze (buton, meniu folder, drag & drop) intră în coadă pentru folderul deschis atunci; joburile rulează pe rând; panoul arată totalul și „Se încarcă în X · apoi Y”; „Oprește” golește și coada; poze alese de două ori se sar; `storageBytes` cu `increment()`; coperta se pune o singură dată; vederea rămâne pe folderul deschis; fila primului folder apare la upload doar dacă se urcă în el
+- Nou: `src/modules/media/upload-queue.js` + 3 teste
+- Ghidul Ajutor explică încărcarea pe momente
+- Publicat: hosting + `functions:askMinaAssistant`
+- Verificare: teste 203/203, build PASS; local (fără upload real: Backblaze nu acceptă CORS de pe localhost); live în Chrome pe galeria „Test coadă”: 4 poze în „Unu” + 3 în „Doi” trase una după alta, panoul „Unu · apoi Doi”, „0 din 7” → „7”, fiecare set în folderul lui, 36,1 MB, vederea a rămas pe „Doi”. „Test coadă” mutată în coș
