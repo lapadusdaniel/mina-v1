@@ -14,7 +14,6 @@ import { trackEvent } from '../services/analytics';
 import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
-import { useIsOnScreen } from '../hooks/useIsOnScreen';
 import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
 import PhotoSaveSheet from './PhotoSaveSheet';
@@ -626,10 +625,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const loadMoreRef = useRef(null);
 
   const [coverVisible, setCoverVisible] = useState(true);
-  // The gallery name shows big at the top; the sticky bar shows it only once
-  // that title has scrolled away, so it never appears twice.
-  const [introTitleEl, setIntroTitleEl] = useState(null);
-  const introTitleOnScreen = useIsOnScreen(introTitleEl, { topOffset: 64 });
+  // The cover already shows the title, date and count, so the page goes straight
+  // to the photos; the bar keeps the gallery name and turns slimmer (icons only)
+  // once the client scrolls.
+  const [toolbarCompact, setToolbarCompact] = useState(false);
   const [showNameModal, setShowNameModal] = useState(false);
   const [nameInputValue, setNameInputValue] = useState('');
   const [emailInputValue, setEmailInputValue] = useState('');
@@ -1511,6 +1510,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollTopButton(window.scrollY > 400);
+      setToolbarCompact(window.scrollY > 80);
     };
 
     handleScroll();
@@ -2122,13 +2122,6 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
   const coverImageUrl = galerie.coverUrl || coverMediumUrl || coverThumbUrl;
   const coverIsBlurred = !galerie.coverUrl && coverThumbUrl && !coverMediumUrl;
-  const eventDateLabel = (() => {
-    const raw = galerie?.dataEveniment || galerie?.data;
-    if (!raw) return '';
-    const d = raw?.toDate ? raw.toDate() : new Date(raw);
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
-  })();
   // When the gallery stops being available, shown to the client under the title.
   const expiryInfo = galleryExpiryInfo(galerie?.expiryDate ?? galerie?.dataExpirare);
   const expiryLabel = !expiryInfo
@@ -2160,6 +2153,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const selectionFinalizedLabel = selectionFinalizedDate && !Number.isNaN(selectionFinalizedDate.getTime())
     ? selectionFinalizedDate.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
+  // Photo count per folder, shown small next to each folder tab.
+  // Counts what is shown (all photos, or the favorites when only those are on).
+  const folderPhotoCounts = new Map();
+  if (clientFolders.length > 1) {
+    clientFolders.forEach((folder) => folderPhotoCounts.set(folder.id, 0));
+    pozeAfisate.forEach((photo) => {
+      if (folderPhotoCounts.has(photo?.folderId)) {
+        folderPhotoCounts.set(photo.folderId, folderPhotoCounts.get(photo.folderId) + 1);
+      }
+    });
+  }
   const activeClientFolder = clientFolders.find((folder) => folder.id === effectiveActiveClientFolderId) || null;
   const activeClientFolderName = activeClientFolder?.name || '';
   const isArchived = galerie?.status === 'archived';
@@ -2240,10 +2244,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         <>
         {/* Sticky Toolbar */}
-        <div className={`cg-toolbar cg-toolbar--fine${introTitleOnScreen ? '' : ' is-title-shown'}`}>
+        <div className={`cg-toolbar cg-toolbar--fine is-title-shown${toolbarCompact ? ' is-compact' : ''}`}>
           <div className="cg-toolbar-row">
             <div className="cg-toolbar-studio">{profile.brandName || ''}</div>
-            <div className="cg-toolbar-title" aria-hidden={introTitleOnScreen}>{galerie.nume}</div>
+            <div className="cg-toolbar-title">{galerie.nume}</div>
             <div className="cg-toolbar-right">
               {visibleClientName && (
                 <div className="cg-client-name-indicator">
@@ -2288,7 +2292,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 </button>
               )}
 
-              {expiryLabel && (
+              {expiryLabel && expiryInfo.soon && (
                 <span className={`cg-toolbar-expiry${expiryInfo.soon ? ' is-soon' : ''}`}>{expiryLabel}</span>
               )}
 
@@ -2321,6 +2325,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                       aria-pressed={effectiveActiveClientFolderId === folder.id}
                     >
                       {folder.name}
+                      {folderPhotoCounts.has(folder.id) && (
+                        <span className="cg-tab-count">{folderPhotoCounts.get(folder.id)}</span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -2328,17 +2335,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           )}
         </div>
 
-        {/* Title of the gallery, once; the bar repeats it only after it scrolls away. */}
-        <header className="cg-intro">
-          {eventDateLabel && <div className="cg-intro-eyebrow">{eventDateLabel}</div>}
-          <h2 className="cg-intro-title" ref={setIntroTitleEl}>{galerie.nume}</h2>
-          {subtitleText && <p className="cg-intro-subtitle">{subtitleText}</p>}
-          <div className="cg-intro-rule" aria-hidden="true" />
-          <p className="cg-intro-count">
-            {coverPhotoCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: coverPhotoCount })}
-            {expiryLabel && <span className={`cg-intro-expiry${expiryInfo.soon ? ' is-soon' : ''}`}> · {expiryLabel}</span>}
-          </p>
-        </header>
+        {/* The expiry shows only in the last days; on phones, under the bar. */}
+        {expiryLabel && expiryInfo.soon && (
+          <p className="cg-expiry-note">{expiryLabel}</p>
+        )}
 
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (
           <div className="cg-favorite-lists-bar" role="tablist" aria-label={tt('cg.liste_favorite')}>
@@ -2444,7 +2444,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             </div>
           ) : (
             <>
-              {clientGallerySections.map((section) => (
+              {clientGallerySections.map((section, sectionIndex) => (
                 <section
                   key={section.id}
                   ref={(node) => {
@@ -2454,10 +2454,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   className="cg-folder-section"
                   data-folder-id={section.id}
                 >
-                  {section.id !== 'all' && clientGallerySections.length > 1 && (
-                    <div className="cg-folder-section-header">
+                  {/* The first folder's name is right above, in the tabs; the next
+                      ones get a slim divider so the client sees where they start. */}
+                  {section.id !== 'all' && clientGallerySections.length > 1 && sectionIndex > 0 && (
+                    <div className="cg-folder-section-header cg-folder-divider">
                       <h2>{section.name}</h2>
-                      <span>{section.totalCount === 1 ? tt('cg.n_photos_one') : tt('cg.n_photos', { n: section.totalCount })}</span>
                     </div>
                   )}
 
