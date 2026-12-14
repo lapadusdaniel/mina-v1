@@ -967,19 +967,22 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     }
   }
 
-  const handleCreateFolder = async () => {
-    if (!galerieActiva?.id) return
-    const rawName = window.prompt('Nume folder nou:')
+  // The name comes from the inline field in GalleryDetailView (no browser prompt).
+  // Returns true when the folder was created, so the field can close.
+  const handleCreateFolder = async (rawName) => {
+    if (!galerieActiva?.id) return false
     const name = String(rawName || '').trim()
-    if (!name) return
+    if (!name) return false
 
     try {
       const createdFolder = await galleriesService.createFolder(galerieActiva.id, { name })
       setGalleryFolders((prev) => [...prev, { ...createdFolder, photoCount: 0 }])
       setActiveFolderId(createdFolder.id)
+      return true
     } catch (error) {
       console.error('Error creating folder:', error)
       alert(tt('dash.nu_am_putut_crea_folderul'))
+      return false
     }
   }
 

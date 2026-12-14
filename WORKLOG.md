@@ -855,3 +855,13 @@
 - Publicat: hosting
 - Verificare: teste 200/200, build PASS, niciun `@import` în CSS-ul construit; live în Chrome cu cont: dashboard OK (fără erori), admin OK, galeria Rotary OK (fonturi locale, 26/26 poze încărcate)
 - De reținut: după schimbări de CSP se verifică și dashboard-ul cu cont deschis, nu doar paginile publice
+
+### 2026-12-14 — „Folder nou” fără fereastra browserului (publicat)
+
+- Commits `cd565d2`, `1da068e`, plus ghidul Ajutor; branch `feature/inline-folder-create`
+- „Folder nou” devine un câmp în bara cu foldere (placeholder „ex. Ceremonie”, Enter/✓ creează, Esc/✕ renunță), în loc de `window.prompt` din Chrome; textele în RO și EN
+- Pe ecran îngust bara se derulează singură până la câmp, ca butoanele să rămână vizibile
+- Ghidul Ajutor (`MINA_KNOWLEDGE`) explică crearea și meniul „…” al folderelor
+- Publicat: hosting + `functions:askMinaAssistant`
+- Verificare: teste 200/200, build PASS; local (lat și îngust) și live în Chrome pe galeria „Botez Theo”: câmpul apare și se închide cu Esc, fără foldere create
+- Notă: tab-urile Hostinger/ImprovMX din 14 dec — înregistrările MX + SPF pentru ImprovMX sunt adăugate în DNS; contul ImprovMX încă nu e creat
