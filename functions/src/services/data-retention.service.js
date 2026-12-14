@@ -10,6 +10,9 @@ const { galleryPaths } = require('./account-deletion.service')
 
 const CONTACT_MESSAGE_RETENTION_MONTHS = 24
 const GALLERY_LINKED_COLLECTIONS = ['gallerySelections', 'galleryReviews', 'gallerySecrets', 'galleryPrivate']
+// A deleted gallery document can leave its photos/folders subcollections behind
+// (deletions before Dec 2026 removed only the document itself).
+const SWEPT_COLLECTIONS = [...GALLERY_LINKED_COLLECTIONS, 'galerii']
 const MAX_ORPHAN_DELETES_PER_RUN = 200
 const MAX_CONTACT_DELETES_PER_RUN = 200
 
@@ -37,13 +40,14 @@ async function deleteGalleryFirestoreData(db, gallery) {
  */
 async function sweepOrphanGalleryData({ db, liveGalleryIds, limit = MAX_ORPHAN_DELETES_PER_RUN }) {
   const deleted = []
-  for (const collectionName of GALLERY_LINKED_COLLECTIONS) {
+  for (const collectionName of SWEPT_COLLECTIONS) {
     if (deleted.length >= limit) break
     const refs = await db.collection(collectionName).listDocuments()
     for (const id of orphanIds(refs.map((ref) => ref.id), liveGalleryIds)) {
       if (deleted.length >= limit) break
       const gallerySnap = await db.doc(`galerii/${id}`).get()
       if (gallerySnap.exists) continue
+      // For `galerii`, the id only shows up here because subcollections remain.
       await db.recursiveDelete(db.doc(`${collectionName}/${id}`))
       deleted.push(`${collectionName}/${id}`)
     }

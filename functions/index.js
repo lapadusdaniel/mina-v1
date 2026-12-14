@@ -4086,6 +4086,9 @@ exports.deleteGalleryAssets = onRequest(
   {
     region: 'us-central1',
     maxInstances: 20,
+    // A big wedding is several thousand files in B2 (originals, medium, thumbnails);
+    // the default 60 s stopped the deletion halfway (Dec 2026).
+    timeoutSeconds: 540,
     cors: true,
     secrets: [B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME],
   },
@@ -4133,18 +4136,13 @@ exports.deleteGalleryAssets = onRequest(
       const prefix = `galerii/${galleryId}/`
       const { deletedObjects, deletedBytes } = await deleteB2Prefix(prefix)
 
-      const gallerySlug = String(galleryData.slug || '').trim().toLowerCase()
       // Real bytes from B2: galerii.storageBytes is writable by the owner and must not
       // drive the quota counter.
       const removedBytes = Math.max(0, Number(deletedBytes || 0))
-      const batch = db.batch()
 
-      if (gallerySlug) {
-        batch.delete(db.collection('slugs').doc(gallerySlug))
-      }
-      batch.delete(galleryRef)
-
-      await batch.commit()
+      // Everything else the gallery had: photo list, folders, client selections,
+      // reviews, password secret, private data and the slug.
+      await deleteGalleryFirestoreData(db, { id: galleryId, slug: galleryData.slug })
 
       if (removedBytes > 0) {
         await applyUserStorageDelta(ownerUid, -removedBytes)

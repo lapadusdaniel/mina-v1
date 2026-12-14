@@ -79,12 +79,18 @@ test('orphan sweep deletes leftovers of missing galleries, never those of existi
     'galleryReviews/gone/items/r1': { name: 'Ion' },
     'gallerySecrets/gone': {},
     'galleryPrivate/gone': {},
+    // Gallery document deleted, its photo list and folders left behind.
+    'galerii/gone/photos/p1': { key: 'x' },
+    'galerii/gone/folders/f1': { name: 'Ceremonie' },
+    'galerii/live/photos/p2': { key: 'y' },
     // Created after the gallery list was read: re-check finds it and keeps its data.
     'galerii/brandnew': {},
     'gallerySecrets/brandnew': { passwordHash: 'y' },
   })
   const deleted = await sweepOrphanGalleryData({ db, liveGalleryIds: new Set(['live']) })
-  assert.deepEqual(deleted.sort(), ['galleryPrivate/gone', 'galleryReviews/gone', 'gallerySecrets/gone', 'gallerySelections/gone'])
+  assert.deepEqual(deleted.sort(), ['galerii/gone', 'galleryPrivate/gone', 'galleryReviews/gone', 'gallerySecrets/gone', 'gallerySelections/gone'])
+  assert.ok(!db.docs.has('galerii/gone/photos/p1'))
+  assert.ok(db.docs.has('galerii/live/photos/p2'))
   assert.ok(db.docs.has('gallerySelections/live/clients/c1'))
   assert.ok(db.docs.has('gallerySecrets/brandnew'))
 })
