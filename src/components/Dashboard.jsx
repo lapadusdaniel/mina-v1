@@ -33,7 +33,7 @@ import { markFirstStep, useFirstSteps } from '../hooks/useFirstSteps'
 import { pickStepGallery } from '../modules/onboarding/first-steps'
 import { useFileDrop } from '../hooks/useFileDrop'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
-import { queueProgressPercent, waitingFolderNames, withoutQueuedFiles } from '../modules/media/upload-queue'
+import { orderForUpload, queueProgressPercent, uploadBaseName, waitingFolderNames, withoutQueuedFiles } from '../modules/media/upload-queue'
 import { findFolderByName } from '../modules/media/dropped-folders'
 import {
   COMPRESSION_CONCURRENCY,
@@ -545,7 +545,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   // Uploads one job (photos picked for one folder). Progress is reported against
   // the whole queue; failures are collected and shown once the queue is done.
   const runUploadJob = async (job, queueState) => {
-    const files = job.files
+    // In file-name order, so the gallery shows them in the order they were taken.
+    const files = orderForUpload(job.files)
     const jobGallery = job.gallery
     const progressPerFile = Array(files.length).fill(0)
     const uploadPartsPerFile = Array.from({ length: files.length }, () => [0, 0, 0])
@@ -601,8 +602,9 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       const explicitFolderIds = new Set(job.explicitFolderIds)
       let uploadedStorageBytes = 0
       let firstUploadedOriginal = ''
+      const uploadStamp = Date.now()
       const uploadPlans = files.map((file, fileIndex) => {
-        const baseName = `${Date.now()}-${fileIndex}-${(file.name || 'image').replace(/[^a-zA-Z0-9.-]/g, '_')}`
+        const baseName = uploadBaseName(uploadStamp, fileIndex, (file.name || 'image').replace(/[^a-zA-Z0-9.-]/g, '_'))
         const baseNameNoExt = baseName.replace(/\.[^.]+$/, '')
         return {
           file,

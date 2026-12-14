@@ -243,6 +243,8 @@ div.cg-root {
   .cg-toolbar--fine .cg-toolbar-row,
   .cg-root .cg-toolbar--fine .cg-toolbar-left { padding-left: 40px; padding-right: 40px; }
   .cg-root .cg-gallery { padding: 28px 40px 0; }
+  /* The name sits in the middle of the bar, so on narrower screens the actions are icons only. */
+  .cg-root .cg-toolbar--fine .cg-toolbar-btn span:not(.cg-toolbar-fav-badge) { display: none; }
 }
 
 /* ── Phone: name on the left, icons only, photos edge to edge ── */

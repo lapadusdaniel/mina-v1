@@ -39,3 +39,24 @@ export function waitingFolderNames(queuedJobs = [], currentFolderName = '') {
   })
   return names
 }
+
+/**
+ * Photos go up in file-name order (2 before 10), whatever order the browser
+ * handed them over in: Finder drags and the file picker can give them reversed.
+ * Camera and Lightroom names follow the order the photos were taken.
+ */
+export function orderForUpload(files = []) {
+  return Array.from(files || []).sort((a, b) => String(a?.name || '').localeCompare(
+    String(b?.name || ''),
+    undefined,
+    { numeric: true, sensitivity: 'base' },
+  ))
+}
+
+/**
+ * Stored file name: {timestamp}-{position}-{name}. The gallery lists photos in
+ * the order of these names, so the position is padded (00002 before 00010).
+ */
+export function uploadBaseName(stamp, position, safeName) {
+  return `${stamp}-${String(Math.max(0, Number(position) || 0)).padStart(5, '0')}-${safeName}`
+}
