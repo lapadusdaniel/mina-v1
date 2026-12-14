@@ -924,3 +924,11 @@
 - Acum fiecare job se ordonează după numele fișierului (numere în ordine naturală, `orderForUpload`) și poziția are 5 cifre (`uploadBaseName`); galeriile deja urcate rămân cum sunt
 - Galeria clientului: între 769 și 1100 px acțiunile din bară sunt doar iconițe
 - Verificare: teste 215/215, build PASS; live pe galeria „Test ordine poze”: 7 poze trase în ordinea IMG_12 → IMG_1 au intrat IMG_1, 2, 3, 9, 10, 11, 12; galeria mutată apoi în coș
+
+### 2026-12-15 — Ștergerea definitivă a galeriilor mari (publicat)
+
+- Commit `2b1d1d1`, branch `fix/gallery-delete-timeout`; funcții `deleteGalleryAssets` + `reconcileStorageUsage` publicate (cu aprobarea lui Daniel în chat)
+- Problema: la „Golește coșul”, `deleteGalleryAssets` se oprea după 60 s (limita implicită); „Nunta Nicoleta si Marian” (20,3 GB, ~5.100 de fișiere în B2) nu se putea șterge, iar galeria rămânea în coș cu o parte din fișiere șterse
+- Acum: `timeoutSeconds: 540`; după B2, funcția șterge tot ce ține de galerie în Firestore (`deleteGalleryFirestoreData`: subcolecțiile photos/folders, selecții, recenzii, secrete, date private, slug); înainte rămâneau subcolecțiile
+- Verificarea de noapte curăță și subcolecțiile rămase de la galeriile șterse înainte (`galerii` adăugat în sweep)
+- Verificare: teste 215/215; „Golește coșul” rerulat → Nunta Nicoleta si Marian, Botez Theo și Test coadă șterse, fără erori în jurnalul funcției; spațiul folosit a scăzut de la 23,1 GB la 1,3 GB; linkul vechi al botezului duce acum la pagina principală. Contorul poate rămâne ușor peste realitate din cauza fișierelor șterse în încercările oprite; reconcilierea de noapte cu B2 îl corectează
