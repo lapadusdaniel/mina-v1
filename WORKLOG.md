@@ -890,3 +890,12 @@
 - Ghidul Ajutor explică încărcarea pe momente
 - Publicat: hosting + `functions:askMinaAssistant`
 - Verificare: teste 203/203, build PASS; local (fără upload real: Backblaze nu acceptă CORS de pe localhost); live în Chrome pe galeria „Test coadă”: 4 poze în „Unu” + 3 în „Doi” trase una după alta, panoul „Unu · apoi Doi”, „0 din 7” → „7”, fiecare set în folderul lui, 36,1 MB, vederea a rămas pe „Doi”. „Test coadă” mutată în coș
+
+### 2026-12-14 — Folderele se scriu la crearea galeriei (publicat)
+
+- Commits `4cebcf8` + eticheta „Foldere”, branch `feature/folders-on-create`
+- Formularul „Galerie nouă” are câmpul „Foldere”: nume + Enter sau virgulă, etichete cu ✕, nimic precompletat (Daniel nu vrea șabloane); galeria se creează cu folderele în ordine și se deschide pe primul, fără „Galeria mea”; gol = un singur folder, ca înainte
+- Nou: `GalleryFoldersField.jsx/.css`, `src/modules/galleries/new-gallery-folders.js` + 3 teste
+- Ghidul Ajutor explică câmpul
+- Publicat: hosting + `functions:askMinaAssistant`
+- Verificare: teste 206/206, build PASS; local cu contul lui Daniel: galeria „Test foldere” creată cu Pregatiri/Ceremonie/Petrecere (ultimul nume luat fără Enter), apoi mutată în coș; live: formularul arată „FOLDERE”

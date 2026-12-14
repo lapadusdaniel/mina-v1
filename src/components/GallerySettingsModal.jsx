@@ -13,6 +13,7 @@ import {
   STORAGE_RULES_HINT,
   getExpiryDateBounds,
 } from '../utils/gallerySettings'
+import GalleryFoldersField from './GalleryFoldersField'
 import GalleryCategoryField from './GalleryCategoryField'
 
 const {
@@ -236,6 +237,7 @@ export default function GallerySettingsModal({
   const [activeTab, setActiveTab] = useState('main')
   const [formState, setFormState] = useState(() => buildGalleryFormState(galerie || null))
   const [pendingFiles, setPendingFiles] = useState(initialFiles)
+  const [newFolderNames, setNewFolderNames] = useState([])
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -398,6 +400,15 @@ export default function GallerySettingsModal({
         const createdGalleryId = created.id
         if (payload.settings?.privacy?.passwordProtected && privacyPassword) {
           await galleriesService.saveGalleryPassword(createdGalleryId, privacyPassword)
+        }
+
+        // Folders typed in the form, created in order; the first one opens first.
+        for (const name of newFolderNames) {
+          try {
+            await galleriesService.createFolder(createdGalleryId, { name })
+          } catch (folderError) {
+            console.error('Error creating folder:', name, folderError)
+          }
         }
 
         trackEvent('gallery_created', {
@@ -583,6 +594,12 @@ export default function GallerySettingsModal({
                 uid={user?.uid}
                 value={formState.category}
                 onChange={(value) => setField('category', value)}
+              />
+
+              <GalleryFoldersField
+                value={newFolderNames}
+                onChange={setNewFolderNames}
+                disabled={saving}
               />
 
               <label className="gallery-config-label">{tt('gsettings.timp_de_stocare')}</label>
