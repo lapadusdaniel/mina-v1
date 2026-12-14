@@ -873,3 +873,10 @@
 - Butonul „Adaugă poze” nu mai afișează procentul în timpul încărcării
 - Publicat: hosting, după ce Daniel a terminat de urcat „Botez Theo” (ca să nu-i rupă pagina deschisă)
 - Verificare: teste 200/200, build PASS; previzualizare locală a panoului (pagină de probă cu aceleași stiluri, cifre fictive); live: dashboard fără erori, codul nou servit de site. Panoul n-a fost văzut într-o încărcare reală
+
+### 2026-12-14 — Galeria clientului arată numele dat primului folder (publicat)
+
+- Commit `a807847`, branch `fix/client-default-folder-name`
+- Primul folder („Galeria mea”) redenumit în dashboard apărea tot „Galeria mea” la client; `ClientGallery.jsx` (protejat, cerut de Daniel) folosește acum `defaultFolderName`
+- Publicat: hosting
+- Verificare: teste 200/200, build PASS; local și live pe „Botez Theo”: filele sunt Pregatiri · Ceremonie Botez · Petrecere, fără „Galeria mea”

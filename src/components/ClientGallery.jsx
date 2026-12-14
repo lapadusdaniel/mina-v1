@@ -1020,7 +1020,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       .filter((p) => p?.key);
     const hasDefaultFolder = pozeKeys.some((photo) => photo.folderId === DEFAULT_FOLDER_ID);
     const nextFolders = hasDefaultFolder
-      ? [{ id: DEFAULT_FOLDER_ID, name: tt('gallery.default_folder') || DEFAULT_FOLDER_NAME }, ...explicitFolders]
+      ? [{ id: DEFAULT_FOLDER_ID, name: String(galleryData?.defaultFolderName || '').trim() || tt('gallery.default_folder') || DEFAULT_FOLDER_NAME }, ...explicitFolders]
       : explicitFolders;
 
     setClientFolders(nextFolders);
