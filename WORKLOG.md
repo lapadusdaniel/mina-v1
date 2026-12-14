@@ -847,3 +847,11 @@
 - Confidențialitate RO/EN actualizată (11 decembrie 2026)
 - Publicat: `functions:reconcileStorageUsage` (europe-west1) + hosting
 - Verificare: teste 200/200, build PASS; live, pagina de confidențialitate arată data nouă, „24 de luni” și ștergerea selecțiilor și recenziilor; prima rulare de noapte de verificat în raport
+
+### 2026-12-14 — Reparat ecranul alb din dashboard (publicat)
+
+- Cauza: de la mutarea fonturilor (10 dec), CSP-ul permite doar fonturi locale; `PhotographerSite.css` încă importa Google Fonts, Chrome respingea stilul, iar dashboard-ul (care îl preîncarcă prin editorul de site) nu mai pornea
+- Scos importul Google din `PhotographerSite.css` și din `ClientGallery.jsx` (fișiere protejate, cu OK-ul lui Daniel); fonturile sunt deja servite local din `src/styles/fonts.css`
+- Publicat: hosting
+- Verificare: teste 200/200, build PASS, niciun `@import` în CSS-ul construit; live în Chrome cu cont: dashboard OK (fără erori), admin OK, galeria Rotary OK (fonturi locale, 26/26 poze încărcate)
+- De reținut: după schimbări de CSP se verifică și dashboard-ul cu cont deschis, nu doar paginile publice
