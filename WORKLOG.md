@@ -915,4 +915,12 @@
 - Data expirării apare doar în ultimele 14 zile (auriu); bara se subțiază la derulare și rămâne doar cu iconițe
 - Pe telefon, o regulă globală `section { padding: 40px 20px !important }` din `App.css` lăsa un gol deasupra pozelor; anulat doar pentru folderele galeriei
 - Verificare: teste 213/213, build PASS, previzualizare locală (calculator + telefon); live pe Botez Theo: fără bloc de titlu, poze la 28 px sub bară, foldere „Pregatiri 216 / Ceremonie botez 403 / Petrecere 214”, bara compactă la derulare, fără erori în consolă
-- Observat după publicare: la lățimi între 769 și 1100 px numele galeriei stă strâns lângă FAVORITE; corecția (doar iconițe la aceste lățimi) așteaptă publicarea
+- Observat după publicare: la lățimi între 769 și 1100 px numele galeriei stă strâns lângă FAVORITE; corectat în publicarea următoare
+
+### 2026-12-15 — Pozele se urcă în ordinea numelui (publicat)
+
+- Commit `f711f85`, branch `fix/upload-order-narrow-bar`; hosting publicat
+- Cauze: fișierele erau urcate în ordinea dată de browser (Chrome pe Mac le dă uneori inversat la tragere din Finder), iar poziția din numele salvat (`{timestamp}-{index}-{nume}`) se sorta ca text (10 înaintea lui 2)
+- Acum fiecare job se ordonează după numele fișierului (numere în ordine naturală, `orderForUpload`) și poziția are 5 cifre (`uploadBaseName`); galeriile deja urcate rămân cum sunt
+- Galeria clientului: între 769 și 1100 px acțiunile din bară sunt doar iconițe
+- Verificare: teste 215/215, build PASS; live pe galeria „Test ordine poze”: 7 poze trase în ordinea IMG_12 → IMG_1 au intrat IMG_1, 2, 3, 9, 10, 11, 12; galeria mutată apoi în coș
