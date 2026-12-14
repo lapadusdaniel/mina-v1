@@ -452,6 +452,7 @@ export default function GalleryDetailView({
   totalCount = 0,
   uploadedBytes = 0,
   uploadStartedAt = null,
+  uploadFolderLabel = null,
   fileInputRef,
   onBack,
   onPreview,
@@ -595,8 +596,8 @@ export default function GalleryDetailView({
     || (hasExplicitFolders ? galleryFolders[0]?.name : defaultFolderName)
     || ''
   const fileDragActive = useFileDrop({
+    // While an upload runs, dropped photos join the queue for the open folder.
     onFiles: (files) => {
-      if (uploading) return
       onUploadPoze?.({ target: { files, value: '' } })
     },
   })
@@ -1156,7 +1157,7 @@ export default function GalleryDetailView({
 
   return (
     <div className="dashboard-root">
-      <GalleryDropOverlay visible={fileDragActive} folderName={dropFolderName} busy={uploading} />
+      <GalleryDropOverlay visible={fileDragActive} folderName={dropFolderName} busy={false} />
       <div className="dashboard-gallery-header dashboard-gallery-header--fine">
         <button onClick={onBack} className="dashboard-back-btn">
           {tt('gallery.inapoi')}
@@ -1181,7 +1182,6 @@ export default function GalleryDetailView({
           />
           <button
             onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
             className="btn-primary dashboard-add-poze-btn"
           >
             {tt('gallery.adauga_poze')}
@@ -1569,9 +1569,12 @@ export default function GalleryDetailView({
           <style>{uploadProgressOverlayCss}</style>
           <div className="gallery-upload-progress-overlay" role="status" aria-live="polite">
             <p className="gallery-upload-progress-overlay__label">
-              {uploadFolderName
-                ? tt('gallery.upload_into', { name: uploadFolderName })
+              {(uploadFolderLabel?.current || uploadFolderName)
+                ? tt('gallery.upload_into', { name: uploadFolderLabel?.current || uploadFolderName })
                 : tt('gallery.upload_uploading')}
+              {uploadFolderLabel?.next?.length > 0 && (
+                <> · {tt('gallery.upload_then', { names: uploadFolderLabel.next.join(', ') })}</>
+              )}
             </p>
             <p className="gallery-upload-progress-overlay__count">
               {tt('gallery.upload_count', { done: uploadedCount, total: totalCount })}
