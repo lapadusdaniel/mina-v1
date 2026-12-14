@@ -29,3 +29,17 @@ test('waiting folders are listed once, in order, without the current one', () =>
   assert.deepEqual(waitingFolderNames(jobs, 'Pregătiri'), ['Ceremonie', 'Petrecere'])
   assert.deepEqual(waitingFolderNames([], 'x'), [])
 })
+
+test('photos upload in file-name order, numbers in natural order', async () => {
+  const { orderForUpload } = await import('../../src/modules/media/upload-queue.js')
+  const picked = [file('IMG_0010.jpg'), file('IMG_0002.jpg'), file('img_0001.jpg'), file('DSC_9.jpg'), file('DSC_10.jpg')]
+  assert.deepEqual(orderForUpload(picked).map((f) => f.name), ['DSC_9.jpg', 'DSC_10.jpg', 'img_0001.jpg', 'IMG_0002.jpg', 'IMG_0010.jpg'])
+})
+
+test('stored names keep upload order when listed alphabetically', async () => {
+  const { uploadBaseName } = await import('../../src/modules/media/upload-queue.js')
+  const { uploadedNameFromKey } = await import('../../src/modules/media/upload-dedupe.js')
+  const names = [0, 1, 2, 9, 10, 11, 100, 215].map((i) => uploadBaseName(1765800000000, i, `p${i}.jpg`))
+  assert.deepEqual([...names].sort(), names)
+  assert.equal(uploadedNameFromKey(`galerii/g/originals/${names[4]}`), 'p10.jpg')
+})
