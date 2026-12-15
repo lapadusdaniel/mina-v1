@@ -960,3 +960,13 @@
 - Commit `e65d38d`, branch `perf/client-gallery-wider-range`; hosting publicat după „Da, publică”
 - Măsurat pe telefon simulat (Botez Theo), versiunea de dinainte de fixurile de azi vs. nouă vs. live: coperta și primele poze la fel (~1–2 s, 1,2 s); derularea normală fără gri în toate; derularea foarte rapidă (4 ecrane/s) arăta gri pe 2–5 din 8 ecrane cu raza de 1500 px
 - Acum raza e 3200 px (~4 ecrane în jur): local 0 din 8 ecrane gri în două ture, live 1 din 8; ~24 de poze în memorie (versiunea veche ajungea la 691); saltul la Petrecere tot exact sub bară
+
+### 2026-12-15 — Favorite pentru clienți: o apăsare salvează (publicat)
+
+- Commit `c90676a`, branch `feature/client-favorites-one-tap`; hosting publicat după „Da, publică”; ghidul „Ajutor” actualizat
+- Înainte: după nume, poza nu era salvată; apărea o listă mică („Favorite · 0 poze” / „+ Listă nouă”) și Daniel a crezut că trebuie creat un folder. Inima plină folosea culoarea de brand (#1d1d1f) pe butonul închis, deci părea goală; în vizualizarea mare fereastra pentru nume se deschidea în spatele pozei
+- Acum: inima salvează direct în „Favorite” (alegerea listei doar dacă există mai multe liste), se umple auriu instant (revine dacă salvarea eșuează), mesaj „Salvată în Favorite (n)” + „Anulează”; în Favorite: „Favoritele tale · n fotografii”, „+ Listă nouă”, doar folderele cu poze alese, indiciu când lista e goală; fereastra pentru nume și mesajul apar peste vizualizarea mare (portal în body)
+- Reparat în timpul testului: prima apăsare imediat după nume nu salva nimic (numele nu ajunsese în state) — salvarea primește acum numele direct
+- Verificare: teste 216/216, build PASS; local și live, telefon simulat și calculator, cu salvările interceptate în pagină (nicio selecție de test scrisă în Botez Theo): nume → salvată (1), scoatere + Anulează, Favorite cu titlu și un singur folder, listă „Album” → inima întreabă lista, salvare în Album; inima din vizualizarea mare
+- De știut: vizualizările Botez Theo din dashboard sunt ușor umflate de testele din 15 dec (galeria se numără la deschidere)
+- Amânat: email automat către fotograf pentru selecțiile netrimise după 24 h

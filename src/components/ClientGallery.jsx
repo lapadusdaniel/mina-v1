@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { tt, getLocale, useLocale, setGalleryLanguage } from '../i18n'
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Lightbox, { useLightboxState } from 'yet-another-react-lightbox';
@@ -395,7 +396,8 @@ function LazyGalleryImage({
                 aria-label={isFav ? tt('cg.elimina_din_selectie') : tt('cg.adauga_la_selectie')}
                 style={{ color: isFav ? (accentColor || '#a8895a') : 'rgba(255,255,255,0.9)' }}
               >
-                <Heart size={20} fill={isFav ? (accentColor || '#a8895a') : 'none'} strokeWidth={1.5} />
+                {/* Filled with the same gold as its outline (a dark brand colour vanished on the dark button). */}
+                <Heart size={20} fill={isFav ? 'currentColor' : 'none'} strokeWidth={1.5} />
               </button>
             )}
             {allowOriginalDownloads && (
@@ -530,11 +532,12 @@ function isGalleryExpired(galleryData) {
   return new Date() > expiryDate;
 }
 
-function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInteract, accentColor }) {
+function LightboxFavoriteButton({ galerie, pozeAfisate, onFavoriteClick, onInteract }) {
   const { currentIndex } = useLightboxState();
   const poza = pozeAfisate[currentIndex];
   const isFav = poza && galerie?.favorite?.includes(poza.key);
-  const heartColor = accentColor || '#a8895a';
+  // Gold, like the hearts in the grid (a dark brand colour vanished on the dark view).
+  const heartColor = '#a8895a';
   if (!poza) return null;
   return (
     <button
@@ -687,6 +690,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [lightboxDownloading, setLightboxDownloading] = useState(false);
   const [lightboxControlsVisible, setLightboxControlsVisible] = useState(true);
   const [countPop, setCountPop] = useState(false);
+  // Short message after a heart tap: "Saved to Favourites · 3 photos" + Undo.
+  const [favToast, setFavToast] = useState(null);
+  const favToastTimerRef = useRef(null);
   const [privacyUnlocked, setPrivacyUnlocked] = useState(true);
   const [privacyPasswordInput, setPrivacyPasswordInput] = useState('');
   const [privacyError, setPrivacyError] = useState('');
@@ -868,13 +874,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   }), [additionalInfoInputValue, commentInputValue, emailInputValue, phoneInputValue]);
 
   const saveSelectionLists = useCallback(async (lists, metaOverride = null, options = {}) => {
-    if (!galerie?.id || !numeSelectie) return null;
+    // options.clientName: the name just typed, before the state has caught up.
+    const clientName = options.clientName || numeSelectie;
+    if (!galerie?.id || !clientName) return null;
 
-    const latestSelection = await galleriesService.getClientSelection(galerie.id, numeSelectie).catch(() => null);
+    const latestSelection = await galleriesService.getClientSelection(galerie.id, clientName).catch(() => null);
     const normalizedLists = normalizeSelectionLists(lists, latestSelection?.keys || []);
     const savedSelection = await galleriesService.saveClientSelectionLists(
       galerie.id,
-      numeSelectie,
+      clientName,
       normalizedLists,
       selectionTitle,
       buildClientSelectionMeta(latestSelection, metaOverride)
@@ -1615,7 +1623,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setShowNameModal(true);
       return;
     }
-    openFavoriteMenu(pozaKey, source);
+    // Several lists: ask which one. Otherwise the tap itself saves the photo.
+    if (normalizedSelectionLists.length > 1) {
+      openFavoriteMenu(pozaKey, source);
+      return;
+    }
+    void toggleFavoriteWithFeedback(pozaKey, numeSelectie);
   };
 
   const handleSaveName = async () => {
@@ -1642,7 +1655,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     }
     setSelectionTitleInputValue('');
     if (pendingFavAction) {
-      openFavoriteMenu(pendingFavAction.photoKey, pendingFavAction.source || 'grid');
+      // The photo they tapped is saved right away, no extra step.
+      if (normalizedSelectionLists.length > 1) {
+        openFavoriteMenu(pendingFavAction.photoKey, pendingFavAction.source || 'grid');
+      } else {
+        void toggleFavoriteWithFeedback(pendingFavAction.photoKey, cleanName);
+      }
       setPendingFavAction(null);
     }
   };
@@ -1717,7 +1735,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             ? { ...list, keys: sanitizeSelectionKeys(list.keys.filter((key) => key !== pozaKey)) }
             : list
         ));
-        await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId });
+        const saved = await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId, clientName: numeClient });
+        if (!saved) return null;
+        closeFavoriteMenus();
+        return { action: 'removed', listId: nextListId, listName: targetList?.name || '', count: aggregateSelectionKeys(nextLists).length };
       } else {
         if (limit != null && Number(limit) > 0 && !currentFav.includes(pozaKey) && currentFav.length >= Number(limit)) {
           alert(tt('cg.ai_atins_limita_de_limit', { v0: limit }));
@@ -1729,14 +1750,66 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             : list
         ));
         const nextFavoriteKeys = aggregateSelectionKeys(nextLists);
-        await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId });
+        const saved = await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId, clientName: numeClient });
+        if (!saved) return null;
         if (nextFavoriteKeys.length > currentFav.length) {
           setCountPop(true);
           setTimeout(() => setCountPop(false), 450);
         }
+        closeFavoriteMenus();
+        return { action: 'added', listId: nextListId, listName: targetList?.name || '', count: nextFavoriteKeys.length };
       }
-      closeFavoriteMenus();
     } catch (e) { console.error(e); }
+    return null;
+  };
+
+  const showFavToast = (toast) => {
+    window.clearTimeout(favToastTimerRef.current);
+    setFavToast(toast);
+    favToastTimerRef.current = window.setTimeout(() => setFavToast(null), 4000);
+  };
+
+  // One tap on the heart saves the photo (or takes it out) and says so.
+  const currentClientMeta = () => ({
+    clientEmail: emailInputValue,
+    clientPhone: phoneInputValue,
+    clientAdditionalInfo: additionalInfoInputValue,
+    clientComment: commentInputValue,
+  });
+
+  const toggleFavoriteWithFeedback = async (pozaKey, numeClient, listId = activeSelectionListId) => {
+    // The heart changes at once; saving takes a moment. If saving does not
+    // happen (limit reached, missing details, error), it goes back.
+    const listsBefore = normalizedSelectionLists;
+    const targetList = listsBefore.find((list) => list.id === listId) || listsBefore[0];
+    if (targetList) {
+      const hasPhoto = (targetList.keys || []).includes(pozaKey);
+      applySelectionListsLocally(listsBefore.map((list) => (
+        list.id === targetList.id
+          ? { ...list, keys: hasPhoto ? list.keys.filter((key) => key !== pozaKey) : [...(list.keys || []), pozaKey] }
+          : list
+      )), { activeListId: activeSelectionListId });
+    }
+    const result = await executeFavoriteToggle(pozaKey, numeClient, currentClientMeta(), listId);
+    if (!result) {
+      applySelectionListsLocally(listsBefore, { activeListId: activeSelectionListId });
+      return;
+    }
+    const listName = result.listName || DEFAULT_SELECTION_LIST_NAME;
+    showFavToast({
+      text: result.action === 'added'
+        ? tt('cg.fav_saved', { list: listName, n: result.count })
+        : tt('cg.fav_removed', { list: listName }),
+      undo: { photoKey: pozaKey, clientName: numeClient, listId: result.listId },
+    });
+  };
+
+  const handleUndoFavorite = async () => {
+    const undo = favToast?.undo;
+    window.clearTimeout(favToastTimerRef.current);
+    setFavToast(null);
+    if (!undo) return;
+    await executeFavoriteToggle(undo.photoKey, undo.clientName, currentClientMeta(), undo.listId);
   };
 
   const handleCreateFavoriteList = async (photoKey = favoriteMenuState?.photoKey || null, explicitName = '') => {
@@ -2417,6 +2490,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           <p className="cg-expiry-note">{expiryLabel}</p>
         )}
 
+        {allowPhotoSelection && doarFavorite && (
+          <p className="cg-favorites-heading">
+            {favCount === 1 ? tt('cg.your_favorites_one') : tt('cg.your_favorites', { n: favCount })}
+          </p>
+        )}
+
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (
           <div className="cg-favorite-lists-bar" role="tablist" aria-label={tt('cg.liste_favorite')}>
             {normalizedSelectionLists.map((list) => {
@@ -2483,6 +2562,39 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 </div>
               );
             })}
+            {/* Separate lists (e.g. Album, Canvas) are optional, made here. */}
+            {canEditSelection && numeSelectie && (
+              creatingFavoriteList && !favoriteMenuState ? (
+                <input
+                  ref={newFavoriteListInputRef}
+                  autoFocus
+                  type="text"
+                  value={newFavoriteListName}
+                  placeholder={tt('cg.nume_lista')}
+                  className="cg-favorite-list-input"
+                  onChange={(event) => setNewFavoriteListName(event.target.value)}
+                  onBlur={() => handleBlurFavoriteListCreation(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleConfirmFavoriteListCreation(null);
+                    }
+                    if (event.key === 'Escape') {
+                      event.preventDefault();
+                      handleCancelFavoriteListCreation();
+                    }
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="cg-favorite-list-tab cg-favorite-list-new"
+                  onClick={() => { setFavoriteMenuState(null); handleStartFavoriteListCreation(); }}
+                >
+                  {tt('cg.lista_noua')}
+                </button>
+              )
+            )}
           </div>
         )}
 
@@ -2514,14 +2626,19 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           {pozeAfisate.length === 0 ? (
             <div className="cg-empty">
               {photosLoading ? tt('cg.se_incarca_fotografiile') : doarFavorite
-                ? tt('cg.list_empty', { name: activeSelectionList?.name || DEFAULT_SELECTION_LIST_NAME })
+                ? (favCount === 0
+                    ? tt('cg.favorites_empty_hint')
+                    : tt('cg.list_empty', { name: activeSelectionList?.name || DEFAULT_SELECTION_LIST_NAME }))
                 : (!clientFolders.length
                     ? tt('cg.galeria_este_goala')
                     : tt('cg.folder_empty', { name: activeClientFolderName || '' }))}
             </div>
           ) : (
             <>
-              {clientGallerySections.map((section, sectionIndex) => (
+              {/* In Favourites, folders without chosen photos are left out. */}
+              {clientGallerySections
+                .filter((section) => !doarFavorite || section.photos.length > 0)
+                .map((section, sectionIndex) => (
                 <section
                   key={section.id}
                   ref={(node) => {
@@ -2571,12 +2688,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                             newListName: newFavoriteListName,
                             creatingNewList: creatingFavoriteList,
                             inputRef: newFavoriteListInputRef,
-                            onListClick: (listId) => executeFavoriteToggle(poza.key, numeSelectie, {
-                              clientEmail: emailInputValue,
-                              clientPhone: phoneInputValue,
-                              clientAdditionalInfo: additionalInfoInputValue,
-                              clientComment: commentInputValue,
-                            }, listId),
+                            onListClick: (listId) => toggleFavoriteWithFeedback(poza.key, numeSelectie, listId),
                             onCreateNewListClick: handleStartFavoriteListCreation,
                             onNewListNameChange: setNewFavoriteListName,
                             onNewListConfirm: () => handleConfirmFavoriteListCreation(poza.key),
@@ -2616,12 +2728,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   newListName={newFavoriteListName}
                   creatingNewList={creatingFavoriteList}
                   inputRef={newFavoriteListInputRef}
-                  onListClick={(listId) => executeFavoriteToggle(favoriteMenuState.photoKey, numeSelectie, {
-                    clientEmail: emailInputValue,
-                    clientPhone: phoneInputValue,
-                    clientAdditionalInfo: additionalInfoInputValue,
-                    clientComment: commentInputValue,
-                  }, listId)}
+                  onListClick={(listId) => toggleFavoriteWithFeedback(favoriteMenuState.photoKey, numeSelectie, listId)}
                   onCreateNewListClick={handleStartFavoriteListCreation}
                   onNewListNameChange={setNewFavoriteListName}
                   onNewListConfirm={() => handleConfirmFavoriteListCreation(favoriteMenuState.photoKey)}
@@ -2815,6 +2922,17 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         </footer>
       </div>
 
+      {/* On the page itself, so it also shows above the large photo view. */}
+      {favToast && createPortal(
+        <div className={`cg-fav-toast${lightboxOpen ? ' cg-fav-toast--light' : ''}`} role="status">
+          <span>{favToast.text}</span>
+          {favToast.undo && (
+            <button type="button" onClick={handleUndoFavorite}>{tt('cg.undo')}</button>
+          )}
+        </div>,
+        document.body
+      )}
+
       {showScrollTopButton && (
         <button
           type="button"
@@ -2993,7 +3111,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       )}
 
       {/* ── MODAL NUME ── */}
-      {showNameModal && (
+      {/* Opened on the page itself, so it also shows above the large photo view. */}
+      {showNameModal && createPortal(
         <div className="cg-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) { setShowNameModal(false); setPendingFavAction(null); } }}>
           <div className="cg-modal">
             <h3 className="cg-modal-title">{tt('cg.salveaza_selectia')}</h3>
@@ -3090,7 +3209,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
 
       {/* ── Styles ── */}
       <style>{`
