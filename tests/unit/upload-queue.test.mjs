@@ -43,3 +43,16 @@ test('stored names keep upload order when listed alphabetically', async () => {
   assert.deepEqual([...names].sort(), names)
   assert.equal(uploadedNameFromKey(`galerii/g/originals/${names[4]}`), 'p10.jpg')
 })
+
+test('withUploadedPhoto adds a finished photo in key order, once', async () => {
+  const { withUploadedPhoto } = await import('../../src/modules/media/upload-queue.js')
+  const list = [{ key: 'g/originals/1-00000-a.jpg' }, { key: 'g/originals/1-00002-c.jpg' }]
+  const added = withUploadedPhoto(list, { key: 'g/originals/1-00001-b.jpg' })
+  assert.deepEqual(added.map((p) => p.key), [
+    'g/originals/1-00000-a.jpg',
+    'g/originals/1-00001-b.jpg',
+    'g/originals/1-00002-c.jpg',
+  ])
+  assert.equal(withUploadedPhoto(added, { key: 'g/originals/1-00001-b.jpg' }), added)
+  assert.equal(withUploadedPhoto(added, null), added)
+})
