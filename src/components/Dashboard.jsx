@@ -28,6 +28,7 @@ import MinaHelpAssistant from './MinaHelpAssistant'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
 import './DashboardFineArt.css'
+import BrandPage from './BrandPage'
 import { FirstStepsPill } from './FirstSteps'
 import { markFirstStep, useFirstSteps } from '../hooks/useFirstSteps'
 import { pickStepGallery } from '../modules/onboarding/first-steps'
@@ -1414,6 +1415,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           instagram: cardData?.instagram ?? brandingData?.instagramUrl ?? '',
           email: cardData?.email ?? brandingData?.emailContact ?? '',
           website: cardData?.website ?? brandingData?.websiteUrl ?? '',
+          logoLightUrl: brandingData?.logoLightUrl ?? '',
+          showContactsInGalleries: brandingData?.showContactsInGalleries !== false,
         }
 
         setProfileData(mergedProfile)
@@ -1473,6 +1476,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           emailContact: normalizedProfile.email,
           accentColor: normalizedProfile.accentColor,
           logoUrl: normalizedProfile.logoUrl,
+          logoLightUrl: String(profileData.logoLightUrl || '').trim(),
+          showContactsInGalleries: profileData.showContactsInGalleries !== false,
           updatedAt: new Date(),
         },
         { merge: true }
@@ -1838,137 +1843,19 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
         {/* Tab Branding / Card */}
         {activeTab === 'card' && (
-          <div className="brand-card-container">
-            <div className="brand-card-editor">
-              <h2 className="brand-card-title">{tt('dash.card_fotograf')}</h2>
-              {profileLoading ? (
-                <p>{tt('dash.se_incarca')}</p>
-              ) : (
-                <form onSubmit={saveProfileSettings} className="brand-card-form">
-                  <div className="brand-card-form-group">
-                    <label>{tt('dash.logo')}</label>
-                    <input
-                      ref={cardLogoInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleCardLogoChange}
-                      style={{ display: 'none' }}
-                    />
-                    <div className="brand-card-logo-row">
-                      <button
-                        type="button"
-                        className="btn-secondary brand-card-logo-btn"
-                        onClick={() => cardLogoInputRef.current?.click()}
-                        disabled={cardLogoUploading}
-                      >
-                        {cardLogoUploading ? tt('dash.se_incarca') : tt('dash.incarca_logo')}
-                      </button>
-                      {cardLogoPreview ? (
-                        <img src={cardLogoPreview} alt={tt('dash.logo')} className="brand-card-logo-preview" />
-                      ) : (
-                        <span className="brand-card-logo-placeholder">{tt('dash.fara_logo')}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>{tt('dash.nume_brand')}</label>
-                    <input
-                      className="brand-card-input"
-                      type="text"
-                      value={profileData.numeBrand}
-                      onChange={(e) => setProfileData((p) => ({ ...p, numeBrand: e.target.value }))}
-                      placeholder="Ex: Studio Foto XYZ"
-                    />
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>{tt('dash.slogan')}</label>
-                    <input
-                      className="brand-card-input"
-                      type="text"
-                      value={profileData.slogan}
-                      onChange={(e) => setProfileData((p) => ({ ...p, slogan: e.target.value }))}
-                      placeholder={tt('dash.ex_fotografii_care_spun_povesti')}
-                    />
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>{tt('dash.culoare_accent')}</label>
-                    <div className="brand-card-color-row">
-                      <input
-                        className="brand-card-color-input"
-                        type="color"
-                        value={profileData.accentColor || '#2b2a28'}
-                        onChange={(e) => setProfileData((p) => ({ ...p, accentColor: e.target.value }))}
-                      />
-                      <input
-                        className="brand-card-input brand-card-color-text"
-                        type="text"
-                        value={profileData.accentColor || '#2b2a28'}
-                        onChange={(e) => setProfileData((p) => ({ ...p, accentColor: e.target.value }))}
-                        placeholder="#2b2a28"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>WhatsApp</label>
-                    <input
-                      className="brand-card-input"
-                      type="tel"
-                      value={profileData.whatsapp}
-                      onChange={(e) => setProfileData((p) => ({ ...p, whatsapp: e.target.value }))}
-                      placeholder="+40 712 345 678"
-                    />
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>Instagram</label>
-                    <input
-                      className="brand-card-input"
-                      type="text"
-                      value={profileData.instagram}
-                      onChange={(e) => setProfileData((p) => ({ ...p, instagram: e.target.value }))}
-                      placeholder={tt('dash.username_sau_link_complet')}
-                    />
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>{tt('dash.email_contact')}</label>
-                    <input
-                      className="brand-card-input"
-                      type="email"
-                      value={profileData.email}
-                      onChange={(e) => setProfileData((p) => ({ ...p, email: e.target.value }))}
-                      placeholder="contact@studio.ro"
-                    />
-                  </div>
-
-                  <div className="brand-card-form-group">
-                    <label>Website</label>
-                    <input
-                      className="brand-card-input"
-                      type="text"
-                      inputMode="url"
-                      value={profileData.website}
-                      onChange={(e) => setProfileData((p) => ({ ...p, website: e.target.value }))}
-                      placeholder="https://exemplu.ro"
-                    />
-                  </div>
-
-                  <div className="brand-card-actions">
-                    <button type="submit" className="btn-primary" disabled={profileSaving}>
-                      {profileSaving ? tt('dash.se_salveaza') : tt('dash.salveaza_cardul')}
-                    </button>
-                    <a className="brand-card-copy-link" href={'/card/' + (user?.uid || '')} target="_blank" rel="noreferrer">
-                      {tt('dash.vezi_cardul_public')}
-                    </a>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
+          <BrandPage
+            user={user}
+            profileData={profileData}
+            setProfileData={setProfileData}
+            profileLoading={profileLoading}
+            profileSaving={profileSaving}
+            onSave={saveProfileSettings}
+            logoPreview={cardLogoPreview}
+            logoUploading={cardLogoUploading}
+            onLogoChange={handleCardLogoChange}
+            logoInputRef={cardLogoInputRef}
+            sampleGalleryName={galerii?.find((g) => g?.status !== 'trash')?.nume || ''}
+          />
         )}
 
         {/* Tab Site ── ADĂUGAT */}
