@@ -756,19 +756,21 @@ export default function GallerySettingsModal({
               <section className="gallery-config-card">
                 <label className="gallery-config-label">{tt('gsettings.layout_grila')}</label>
                 <div className="gallery-config-grid-picker">
-                  {GRID_LAYOUTS.map((layout) => (
+                  {/* "Auto" looked the same as 3 columns everywhere, so it is no longer offered. */}
+                  {GRID_LAYOUTS.filter((layout) => layout.key !== 'masonry').map((layout) => (
                     <button
                       key={layout.key}
                       type="button"
-                      className={`gallery-config-grid-opt${formState.gridLayout === layout.key ? ' is-active' : ''}`}
+                      className={`gallery-config-grid-opt${(formState.gridLayout === 'masonry' ? '3col' : formState.gridLayout) === layout.key ? ' is-active' : ''}`}
                       onClick={(e) => { e.stopPropagation(); setField('gridLayout', layout.key) }}
-                      aria-pressed={formState.gridLayout === layout.key}
+                      aria-pressed={(formState.gridLayout === 'masonry' ? '3col' : formState.gridLayout) === layout.key}
                     >
                       <span className="gallery-config-grid-icon">{layout.icon}</span>
                       <span className="gallery-config-grid-label">{tt(`gsettings.grid.${layout.key}`) || layout.label}</span>
                     </button>
                   ))}
                 </div>
+                <p className="gallery-config-toggle-hint">{tt('gsettings.grid_hint')}</p>
               </section>
 
               <section className="gallery-config-card">

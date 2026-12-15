@@ -1,0 +1,178 @@
+/* Full-screen view of one client's chosen photos (photographer's dashboard) */
+.sp-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: flex;
+  flex-direction: column;
+  background: #fcfbf9;
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+}
+.sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 40px;
+  border-bottom: 1px solid #ece8e1;
+}
+.sp-title h2 {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 400;
+}
+.sp-title p {
+  margin: 4px 0 0;
+  color: #7d776f;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.sp-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #d9d3c9;
+  border-radius: 4px;
+  background: #fff;
+  color: #2b2a28;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sp-btn:hover { border-color: #2b2a28; }
+.sp-btn--dark { background: #2b2a28; border-color: #2b2a28; color: #fcfbf9; }
+.sp-btn--dark:hover { background: #000; }
+.sp-btn:disabled { opacity: 0.6; cursor: default; }
+.sp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.sp-icon-btn:hover { background: rgba(43, 42, 40, 0.06); }
+
+.sp-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 28px 22px;
+  align-content: start;
+  padding: 32px 40px 60px;
+}
+.sp-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: zoom-in;
+}
+.sp-tile-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  background: #f4f1ec;
+  overflow: hidden;
+}
+.sp-tile-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+.sp-tile:hover .sp-tile-frame img { transform: scale(1.02); }
+.sp-tile-placeholder { width: 100%; height: 100%; background: #ece8e1; }
+.sp-tile-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #7d776f;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+/* Large view */
+.sp-large {
+  position: fixed;
+  inset: 0;
+  z-index: 10030;
+  display: flex;
+  flex-direction: column;
+  background: rgba(17, 16, 15, 0.96);
+  color: #fcfbf9;
+}
+.sp-large-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.sp-large-bar > span:first-child { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-large-count { color: rgba(252, 251, 249, 0.6); }
+.sp-large .sp-icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.sp-large-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 80px 32px;
+}
+.sp-large-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sp-large-loading {
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #a8895a;
+  border-radius: 50%;
+  animation: spSpin 0.9s linear infinite;
+}
+@keyframes spSpin { to { transform: rotate(360deg); } }
+.sp-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fcfbf9;
+  cursor: pointer;
+}
+.sp-nav:hover { background: rgba(255, 255, 255, 0.18); }
+.sp-nav--prev { left: 14px; }
+.sp-nav--next { right: 14px; }
+
+@media (max-width: 768px) {
+  .sp-header { flex-wrap: wrap; padding: 14px 16px; }
+  .sp-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .sp-actions .sp-icon-btn { position: absolute; top: 10px; right: 10px; }
+  .sp-grid { grid-template-columns: repeat(2, 1fr); gap: 18px 10px; padding: 16px 12px 40px; }
+  .sp-large-stage { padding: 0 8px 24px; }
+  .sp-nav { width: 44px; height: 44px; top: auto; bottom: 18px; transform: none; }
+}
