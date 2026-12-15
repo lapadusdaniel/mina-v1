@@ -319,3 +319,20 @@ div.cg-root {
   max-width: 34em;
   margin: 12px auto 0;
 }
+
+/* Event date under the gallery name in the bar (computer only, hidden when the bar slims down) */
+.cg-toolbar--fine .cg-toolbar-date {
+  display: block;
+  margin-top: 2px;
+  font-family: 'Jost', sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7d776f;
+  line-height: 1.4;
+}
+.cg-toolbar--fine.is-compact .cg-toolbar-date { display: none; }
+@media (max-width: 768px) {
+  .cg-toolbar--fine .cg-toolbar-date { display: none; }
+}
