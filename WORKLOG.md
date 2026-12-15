@@ -939,3 +939,10 @@
 - Încărcare: fiecare poză apare în galeria deschisă imediat ce a urcat (`showUploadedPhoto` + `withUploadedPhoto`, ordine după cheie), iar numărul de pe folder crește; înainte lista se reîncărca doar la finalul folderului
 - Galeria clientului (`ClientGallery.jsx`, aprobat de Daniel): data evenimentului sub numele galeriei în bară (doar pe calculator, ascunsă când bara se subțiază); în subsol numele brandului nu mai apare când există deja „Mulțumim · nume” (logo-ul rămâne)
 - Verificare: teste 216/216, build PASS; live pe Botez Theo: bara arată „14 NOIEMBRIE 2026”, finalul „Mulțumim / LAPADUS DANIEL PHOTOGRAPHY”, subsolul doar site + „Galerie creată cu Mina”. Apariția pozelor în timpul încărcării se testează de Daniel pe folderul Pregătiri
+
+### 2026-12-15 — Galeria clientului pe telefon: nu mai cade la foldere mari (publicat)
+
+- Commit `68f67c1`, branch `fix/client-gallery-phone-memory`; hosting publicat după „Da, publică”
+- Problema: pe telefonul lui Daniel (Chrome pe iPhone), apăsarea pe folderul Petrecere din Botez Theo întorcea la copertă, apoi „pagina nu poate fi deschisă”. Saltul la un folder monta toate pozele de dinainte (643) și fiecare își descărca imediat copia medium ca blob, ținută în memorie → browserul închidea pagina
+- Acum (`ClientGallery.jsx`, cu acordul lui Daniel; hook nou `useInRange`): o poză se descarcă doar când e la ~1500 px de ecran și e eliberată (blob revocat) când ajunge departe, nu și cât e deschisă vizualizarea mare; un folder îndepărtat se deschide dintr-un salt, nu cu derulare lină
+- Verificare: teste 216/216, build PASS; telefon simulat, saltul la Petrecere: 643 → 17 poze în memorie local, 9 live, ecranul plin de poze în sub o secundă; derularea înapoi reîncarcă pozele; vizualizarea mare merge

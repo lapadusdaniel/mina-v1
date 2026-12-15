@@ -13,6 +13,7 @@ import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loade
 import { trackEvent } from '../services/analytics';
 import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
+import { useInRange } from '../hooks/useInRange';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
 import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
@@ -240,8 +241,13 @@ function LazyGalleryImage({
   favoritePicker = null,
   onDownloaded,
   onRequestDownload,
+  keepLoaded = false,
 }) {
   const [url, setUrl] = useState(() => getCachedUrl(`${quality}:${pozaKey}`) || null);
+  // Photos are fetched only near the screen and let go once far away, so a
+  // phone never holds hundreds of them at once (Safari on iPhone closes the page).
+  const itemRef = useRef(null);
+  const inRange = useInRange(itemRef);
   const [isDownloading, setIsDownloading] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [naturalRatio, setNaturalRatio] = useState(null);
@@ -267,7 +273,7 @@ function LazyGalleryImage({
   }, [url]);
 
   useEffect(() => {
-    if (url) return;
+    if (url || !inRange) return;
     let cancelled = false;
 
     const cachedUrl = getCachedUrl(`${quality}:${pozaKey}`);
@@ -290,7 +296,20 @@ function LazyGalleryImage({
 
     loadUrl();
     return () => { cancelled = true; };
-  }, [pozaKey, quality, url]);
+  }, [inRange, pozaKey, quality, url]);
+
+  // Far from the screen: free the photo (the space it takes stays the same).
+  // Not while the large view is open, which may be showing this same copy.
+  useEffect(() => {
+    if (inRange || keepLoaded || !url) return;
+    const cKey = `${quality}:${pozaKey}`;
+    if (getCachedUrl(cKey) === url) urlCache.delete(cKey);
+    if (isBlobUrl(url)) {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }
+    setIsLoaded(false);
+    setUrl(null);
+  }, [inRange, keepLoaded, pozaKey, quality, url]);
 
   const handleImgLoad = useCallback((e) => {
     const { naturalWidth: w, naturalHeight: h } = e.target;
@@ -332,7 +351,7 @@ function LazyGalleryImage({
   }, [onClick]);
 
   return (
-    <div className="cg-item" style={{ aspectRatio: naturalRatio || '3 / 4' }}>
+    <div ref={itemRef} className="cg-item" style={{ aspectRatio: naturalRatio || '3 / 4' }}>
       <div className={`cg-item-inner ${isLoaded ? 'cg-item-inner--loaded' : 'cg-item-inner--loading'}`}>
         {url && (
           <img
@@ -739,10 +758,14 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        clientFolderSectionRefs.current.get(folderId)?.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-          block: 'start',
-        });
+        const target = clientFolderSectionRefs.current.get(folderId);
+        if (!target) return;
+        // A far folder is reached in one jump: scrolling smoothly past hundreds of
+        // photos would load each of them on the way.
+        const distance = Math.abs(target.getBoundingClientRect().top);
+        const smooth = distance < window.innerHeight * 2
+          && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
       });
     });
   }, [clientFolders, pozeAfisate]);
@@ -2486,6 +2509,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                           key={poza.key}
                           pozaKey={poza.key}
                           quality={gridLayout === '4col' ? 'thumb' : 'medium'}
+                          keepLoaded={lightboxOpen}
                           isFav={allFavoriteKeySet.has(poza.key)}
                           onFavoriteClick={handleFavoriteClick}
                           accentColor={profile.accentColor}
