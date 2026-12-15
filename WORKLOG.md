@@ -988,3 +988,12 @@
 - Verificare: teste 218/218, build PASS, funcțiile se încarcă local; pe server câmpurile nu erau încă scrise imediat după publicare (Botez Theo are o selecție „123”, trimisă, 4 poze) — apar la următoarea inimă sau la 04:00; de confirmat
 - Completare: selecția „123” din Botez Theo a fost trimisă la 21:06 UTC, cu câteva minute înainte ca `onSelectionSaved` nou să fie publicat, deci numerele nu s-au scris. Scrise manual din sesiunea lui Daniel (1 client, 4 poze, 0 netrimise, calculate din selecție); dashboard-ul arată „1 client · 4 selectate · Selecții primite”. Celelalte galerii primesc numerele la 04:00
 - De știut: „Deschisă acum 12 minute” la Rotary și o parte din vizualizări sunt verificările mele pe linkul public
+
+### 2026-12-15 — Selecțiile în dashboard; grila care se vede (publicat)
+
+- Commit `795470b`, branch `feature/selections-dashboard-grid`; hosting publicat după „Da, publică”
+- „Vezi fotografiile” (AdminSelections): componentă nouă `SelectionPreview.jsx/.css`, pe tot ecranul, cu toate pozele alese și numele fișierelor, „Copiază pentru Lightroom”, „Descarcă originalele”; clic → poza mare cu săgeți și ← → / Esc (înainte: primele 24 de miniaturi într-o fereastră mică, fără clic)
+- Lista de galerii: „1 client · 4 selectate” e buton și deschide direct panoul de selecții al galeriei (`sessionStorage mina_open_selections`)
+- „Redeschide selecția” → „Permite modificări”, cu întrebare clară
+- Grilă: „4 coloane” = 4/3/2 (calculator/tabletă/telefon), „3 coloane” = 3/2/1; „Auto” (identic cu 3) nu mai e oferit; indiciu sub opțiuni
+- Verificare: teste 218/218, build PASS; local, telefon simulat: botez („4 coloane”) = 2 coloane; live în Chrome (contul lui Daniel): rândul din listă deschide selecțiile, „Vezi fotografiile” arată 4/4 poze cu nume, poza mare + săgeată + Esc merg. Defect mic găsit: „Descarcă originalele” are două săgeți (textul are deja „↓”), reparat pe ramura următoare
