@@ -436,3 +436,20 @@ body .cg-modal-overlay { z-index: 10050; }
 .cg-root .cg-fav-pill svg { color: #a8895a; flex-shrink: 0; }
 .cg-root .cg-fav-pill span { overflow: hidden; text-overflow: ellipsis; }
 .cg-root .cg-fav-pill:hover { background: #fff; }
+
+/* Favourites view: the way back to the whole gallery */
+.cg-root .cg-favorites-back {
+  display: block;
+  margin: 22px auto 0;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  color: #7d776f;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cg-root .cg-favorites-back:hover { color: #2b2a28; }
+.cg-root .cg-favorites-back + .cg-favorites-heading { margin-top: 10px; }

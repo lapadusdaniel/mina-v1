@@ -1666,6 +1666,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   };
 
   const handleClearClientName = () => {
+    // The selection stays saved under this name; say so before letting go of it.
+    if (!window.confirm(tt('cg.clear_name_confirm', { name: numeSelectie }))) return;
     clearStoredSelectionName();
     setNumeSelectie('');
     setNameInputValue('');
@@ -2490,6 +2492,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           <p className="cg-expiry-note">{expiryLabel}</p>
         )}
 
+        {allowPhotoSelection && doarFavorite && (
+          <button
+            type="button"
+            className="cg-favorites-back"
+            onClick={() => {
+              setDoarFavorite(false);
+              window.requestAnimationFrame(() => {
+                contentRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+              });
+            }}
+          >
+            ← {tt('cg.back_to_all_photos')}
+          </button>
+        )}
         {allowPhotoSelection && doarFavorite && (
           <p className="cg-favorites-heading">
             {favCount === 1 ? tt('cg.your_favorites_one') : tt('cg.your_favorites', { n: favCount })}
