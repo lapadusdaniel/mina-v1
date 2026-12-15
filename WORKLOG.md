@@ -970,3 +970,12 @@
 - Verificare: teste 216/216, build PASS; local și live, telefon simulat și calculator, cu salvările interceptate în pagină (nicio selecție de test scrisă în Botez Theo): nume → salvată (1), scoatere + Anulează, Favorite cu titlu și un singur folder, listă „Album” → inima întreabă lista, salvare în Album; inima din vizualizarea mare
 - De știut: vizualizările Botez Theo din dashboard sunt ușor umflate de testele din 15 dec (galeria se numără la deschidere)
 - Amânat: email automat către fotograf pentru selecțiile netrimise după 24 h
+
+### 2026-12-15 — Favorite fără salt; linkul copiat din listă nu mai blochează galeria (publicat)
+
+- Commits `4734bea`, `9454c3d`, `65350c4`, branch `fix/favorites-no-jump`; hosting publicat după „Da, publică” (de două ori)
+- Salt la prima inimă: bara „Trimite selecția” apărea deasupra pozelor la prima poză aleasă (și dispărea la ultima) și împingea galeria ~92 px; Safari nu compensează. Acum, în galeria întreagă, o pastilă plutitoare „n selectate · Vezi și trimite” duce la Favorite; bara mare rămâne doar acolo. Verificat local cu `overflow-anchor: none`: 0 px la 4 apăsări
+- Galerii blocate: butonul de copiere din lista de galerii crea la fiecare apăsare un token de partajare nou (`publicShareRequired` + `publicShareTokenHash`); de atunci linkul simplu (cel din „Trimite galeria”, WhatsApp, email) nu mai primea poze (Worker 403 „Share token required”) și nici selecții. Erau blocate Botez Theo (15 dec, 22:49) și Rotary - Bal Craciun 2026 (din 10 dec). Acum copierea dă linkul simplu; `buildSecureShareUrl` rămâne nefolosit
+- Deblocat cu acordul lui Daniel: `publicShareRequired=false`, hash și expirare șterse pe Botez Theo și Rotary (PATCH Firestore din sesiunea lui de admin, 200/200); verificat live: ambele galerii încarcă poze pe linkul simplu (Worker 200)
+- Favorite: „← Toate fotografiile” în vizualizarea Favorite; „X” de lângă nume cere confirmare și explică că selecția rămâne salvată sub nume; fereastra pentru nume spune să scrie același nume ca să regăsească pozele
+- Teste 216/216, build PASS

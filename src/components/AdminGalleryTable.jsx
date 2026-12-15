@@ -96,6 +96,8 @@ function GalleryRow({
 
   const galleryUrl = getGalleryPublicUrl(galerie)
 
+  // Not used for now (see handleCopy).
+  // eslint-disable-next-line no-unused-vars
   const buildSecureShareUrl = async () => {
     if (!galerie?.id) return galleryUrl
     try {
@@ -117,8 +119,11 @@ function GalleryRow({
   const handleCopy = async (e) => {
     e.stopPropagation()
     if (galleryUrl && navigator.clipboard?.writeText) {
-      const secureUrl = await buildSecureShareUrl()
-      navigator.clipboard.writeText(secureUrl)
+      // The plain link, the same one "Send gallery" (WhatsApp, email) gives.
+      // A secure link here locked the gallery: from then on the plain link
+      // showed no photos and no saved selections. buildSecureShareUrl is kept,
+      // unused, until secure links are offered on purpose.
+      navigator.clipboard.writeText(galleryUrl)
       void markFirstStep('send')
       setCopyTooltip(true)
       setTimeout(() => setCopyTooltip(false), 1500)
