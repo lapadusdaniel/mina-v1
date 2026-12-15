@@ -2598,7 +2598,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           </div>
         )}
 
-        {allowPhotoSelection && numeSelectie && favCount > 0 && (
+        {/* The big send bar sits above the photos only in Favourites (or once sent):
+            in the full gallery it appeared with the first heart and pushed every
+            photo down (Safari does not correct for it). */}
+        {allowPhotoSelection && numeSelectie && favCount > 0 && (doarFavorite || selectionLocked) && (
           <div className={`cg-selection-submit-bar${selectionLocked ? ' is-finalized' : ''}`}>
             <div className="cg-selection-submit-copy">
               {selectionLocked ? <CheckCircle2 size={21} aria-hidden="true" /> : <Send size={20} aria-hidden="true" />}
@@ -2921,6 +2924,25 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           )}
         </footer>
       </div>
+
+      {/* Full gallery: a small floating pill leads to Favourites, where the
+          selection is sent. It takes no room, so nothing moves. */}
+      {allowPhotoSelection && numeSelectie && favCount > 0 && !doarFavorite && !selectionLocked
+        && !lightboxOpen && !coverVisible && (
+        <button
+          type="button"
+          className="cg-fav-pill"
+          onClick={() => {
+            setDoarFavorite(true);
+            window.requestAnimationFrame(() => {
+              contentRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+            });
+          }}
+        >
+          <Heart size={15} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />
+          <span>{favCount === 1 ? tt('cg.fav_pill_one') : tt('cg.fav_pill', { n: favCount })}</span>
+        </button>
+      )}
 
       {/* On the page itself, so it also shows above the large photo view. */}
       {favToast && createPortal(

@@ -789,6 +789,8 @@ export default {
   "cg.fav_saved": "Saved to {list} ({n})",
   "cg.fav_removed": "Removed from {list}",
   "cg.undo": "Undo",
+  "cg.fav_pill": "{n} selected · Review and send",
+  "cg.fav_pill_one": "1 selected · Review and send",
   "cg.your_favorites": "Your favourites · {n} photos",
   "cg.your_favorites_one": "Your favourites · 1 photo",
   "cg.favorites_empty_hint": "Tap the heart on a photo to save it here.",

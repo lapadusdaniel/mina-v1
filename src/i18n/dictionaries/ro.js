@@ -789,6 +789,8 @@ export default {
   "cg.fav_saved": "Salvată în {list} ({n})",
   "cg.fav_removed": "Scoasă din {list}",
   "cg.undo": "Anulează",
+  "cg.fav_pill": "{n} selectate · Vezi și trimite",
+  "cg.fav_pill_one": "1 selectată · Vezi și trimite",
   "cg.your_favorites": "Favoritele tale · {n} fotografii",
   "cg.your_favorites_one": "Favoritele tale · 1 fotografie",
   "cg.favorites_empty_hint": "Apasă inima de pe o fotografie ca s-o salvezi aici.",

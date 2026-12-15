@@ -409,3 +409,30 @@ body .cg-modal-overlay { z-index: 10050; }
   border-color: rgba(43, 42, 40, 0.25);
   color: #a8895a;
 }
+
+/* Floating pill in the full gallery: "3 selected · Review and send" */
+.cg-root .cg-fav-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 120px);
+  padding: 12px 22px;
+  border: 1px solid #a8895a;
+  border-radius: 100px;
+  background: rgba(252, 251, 249, 0.96);
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(43, 42, 40, 0.14);
+  cursor: pointer;
+}
+.cg-root .cg-fav-pill svg { color: #a8895a; flex-shrink: 0; }
+.cg-root .cg-fav-pill span { overflow: hidden; text-overflow: ellipsis; }
+.cg-root .cg-fav-pill:hover { background: #fff; }
