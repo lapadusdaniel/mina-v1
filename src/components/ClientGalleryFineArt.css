@@ -336,3 +336,76 @@ div.cg-root {
 @media (max-width: 768px) {
   .cg-toolbar--fine .cg-toolbar-date { display: none; }
 }
+
+/* Message after a heart tap: "Saved to Favourites (3)" + Undo */
+.cg-fav-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 10070;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 11px 14px 11px 20px;
+  border-radius: 100px;
+  background: #2b2a28;
+  color: #fcfbf9;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  animation: cgFavToastIn 0.22s ease;
+}
+.cg-fav-toast span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cg-fav-toast button {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid rgba(252, 251, 249, 0.35);
+  border-radius: 100px;
+  background: none;
+  color: #e3cfa9;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+@keyframes cgFavToastIn {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-fav-toast { animation: none; }
+}
+
+/* Favourites view: what the client is looking at */
+.cg-root .cg-favorites-heading {
+  margin: 28px 0 4px;
+  text-align: center;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: #2b2a28;
+}
+.cg-root .cg-favorite-list-new {
+  color: #a8895a;
+  border-style: dashed;
+}
+
+/* Windows like "your name" open above the large photo view (10000),
+   so a heart tapped there is answered on screen. */
+body .cg-modal-overlay { z-index: 10050; }
+/* Over the black large photo view the message is light. */
+.cg-fav-toast--light {
+  background: #fcfbf9;
+  color: #2b2a28;
+}
+.cg-fav-toast--light button {
+  border-color: rgba(43, 42, 40, 0.25);
+  color: #a8895a;
+}
