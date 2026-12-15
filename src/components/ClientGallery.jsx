@@ -350,6 +350,20 @@ function LazyGalleryImage({
     onClick?.();
   }, [onClick]);
 
+  // Far from the screen: just a plain box of the same size. The moving
+  // placeholder and the blurred buttons each cost the phone a graphics layer,
+  // and hundreds of them at once made the page close on iPhone.
+  if (!inRange) {
+    return (
+      <div
+        ref={itemRef}
+        className="cg-item cg-item--far"
+        style={{ aspectRatio: naturalRatio || '3 / 4' }}
+        aria-hidden="true"
+      />
+    );
+  }
+
   return (
     <div ref={itemRef} className="cg-item" style={{ aspectRatio: naturalRatio || '3 / 4' }}>
       <div className={`cg-item-inner ${isLoaded ? 'cg-item-inner--loaded' : 'cg-item-inner--loading'}`}>
@@ -746,7 +760,11 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     [activeFavoriteKeySet, galerie, doarFavorite, pozeOrdonatePeFoldere]
   );
 
+  // Stops the lining-up of the previous folder jump (see below).
+  const stopFolderAlignRef = useRef(null);
   const handleClientFolderTabClick = useCallback((folderId) => {
+    stopFolderAlignRef.current?.();
+    stopFolderAlignRef.current = null;
     setActiveClientFolderId(folderId);
     setVisibleCount((current) => visibleCountForFolder({
       photos: pozeAfisate,
@@ -760,12 +778,38 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       window.requestAnimationFrame(() => {
         const target = clientFolderSectionRefs.current.get(folderId);
         if (!target) return;
-        // A far folder is reached in one jump: scrolling smoothly past hundreds of
-        // photos would load each of them on the way.
-        const distance = Math.abs(target.getBoundingClientRect().top);
-        const smooth = distance < window.innerHeight * 2
-          && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+        // The folder starts right under the sticky bar, not hidden behind it.
+        const offsetFromTop = () => target.getBoundingClientRect().top
+          - (document.querySelector('.cg-toolbar')?.getBoundingClientRect().bottom || 0);
+        // Always one jump ('instant': the site's CSS makes 'auto' scroll smoothly).
+        // A smooth scroll would pass (and load) hundreds of photos, and the folder
+        // may not have its final place yet.
+        window.scrollTo({ top: window.scrollY + offsetFromTop(), behavior: 'instant' });
+
+        // Photos just above get their real height as they load and push the folder
+        // around (Safari does not correct for it). For a few seconds, line it up
+        // again whenever the gallery changes height, unless the visitor scrolls.
+        const gallery = target.closest('.cg-gallery');
+        if (!gallery || typeof ResizeObserver === 'undefined') return;
+        const events = ['touchstart', 'wheel', 'keydown'];
+        let finished = false;
+        let observer = null;
+        let timer = 0;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          observer?.disconnect();
+          window.clearTimeout(timer);
+          events.forEach((name) => window.removeEventListener(name, finish));
+        };
+        observer = new ResizeObserver(() => {
+          const drift = offsetFromTop();
+          if (Math.abs(drift) > 2) window.scrollTo({ top: window.scrollY + drift, behavior: 'instant' });
+        });
+        observer.observe(gallery);
+        stopFolderAlignRef.current = finish;
+        events.forEach((name) => window.addEventListener(name, finish, { passive: true }));
+        timer = window.setTimeout(finish, 8000);
       });
     });
   }, [clientFolders, pozeAfisate]);
@@ -1354,7 +1398,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     let frameId = null;
     const updateActiveFolderFromScroll = () => {
       frameId = null;
-      const activationLine = 76;
+      // Just under the sticky bar, where a folder lands after its tab is pressed.
+      const activationLine = (document.querySelector('.cg-toolbar')?.getBoundingClientRect().bottom || 76) + 24;
       let nextFolderId = clientFolders[0]?.id || 'all';
 
       for (const folder of clientFolders) {
@@ -3847,6 +3892,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         /* ── Item ── */
         .cg-item { cursor: pointer; overflow: hidden; border-radius: 6px; }
+        .cg-item--far { background: #ece8e1; }
         .cg-item-inner {
           position: relative;
           width: 100%;
