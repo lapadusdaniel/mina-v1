@@ -932,3 +932,10 @@
 - Acum: `timeoutSeconds: 540`; după B2, funcția șterge tot ce ține de galerie în Firestore (`deleteGalleryFirestoreData`: subcolecțiile photos/folders, selecții, recenzii, secrete, date private, slug); înainte rămâneau subcolecțiile
 - Verificarea de noapte curăță și subcolecțiile rămase de la galeriile șterse înainte (`galerii` adăugat în sweep)
 - Verificare: teste 215/215; „Golește coșul” rerulat → Nunta Nicoleta si Marian, Botez Theo și Test coadă șterse, fără erori în jurnalul funcției; spațiul folosit a scăzut de la 23,1 GB la 1,3 GB; linkul vechi al botezului duce acum la pagina principală. Contorul poate rămâne ușor peste realitate din cauza fișierelor șterse în încercările oprite; reconcilierea de noapte cu B2 îl corectează
+
+### 2026-12-15 — Poze vizibile în timpul încărcării; data în bară; numele o singură dată la final (publicat)
+
+- Commits `de08eeb`, `869e9c2`, branch `feature/photos-appear-during-upload`; hosting publicat cu aprobarea lui Daniel în chat
+- Încărcare: fiecare poză apare în galeria deschisă imediat ce a urcat (`showUploadedPhoto` + `withUploadedPhoto`, ordine după cheie), iar numărul de pe folder crește; înainte lista se reîncărca doar la finalul folderului
+- Galeria clientului (`ClientGallery.jsx`, aprobat de Daniel): data evenimentului sub numele galeriei în bară (doar pe calculator, ascunsă când bara se subțiază); în subsol numele brandului nu mai apare când există deja „Mulțumim · nume” (logo-ul rămâne)
+- Verificare: teste 216/216, build PASS; live pe Botez Theo: bara arată „14 NOIEMBRIE 2026”, finalul „Mulțumim / LAPADUS DANIEL PHOTOGRAPHY”, subsolul doar site + „Galerie creată cu Mina”. Apariția pozelor în timpul încărcării se testează de Daniel pe folderul Pregătiri
