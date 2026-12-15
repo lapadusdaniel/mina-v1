@@ -2678,8 +2678,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   {section.photos.length > 0 ? (
                     <Masonry
                       breakpointCols={
+                        // Every screen width shows a difference between the two:
+                        // 4 / 3 / 2 columns (computer / tablet / phone) or 3 / 2 / 1.
                         gridLayout === '4col'
-                          ? { default: 4, 1200: 3, 900: 2, 640: 1 }
+                          ? { default: 4, 1100: 3, 640: 2 }
                           : { default: 3, 1100: 2, 640: 1 }
                       }
                       className="cg-masonry"

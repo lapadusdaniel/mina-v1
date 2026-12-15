@@ -304,10 +304,27 @@ function GalleryRow({
         </div>
       </div>
       <div className="gallery-row-col gallery-row-col-stat gallery-row-col-activitate" data-label="Activitate">
-        <span className={`gallery-activity-summary ${selectionTotalCount > 0 ? 'has-activity' : ''}`}>
-          <Heart size={13} className="gallery-activity-icon" />
-          {activityText}
-        </span>
+        {selectionTotalCount > 0 && !isTrashView ? (
+          // Straight to the clients' selections of this gallery.
+          <button
+            type="button"
+            className="gallery-activity-summary has-activity gallery-activity-link"
+            title={tt('galleries.open_selections')}
+            onClick={(e) => {
+              e.stopPropagation()
+              try { sessionStorage.setItem('mina_open_selections', galerie.id) } catch (_) {}
+              onDeschide(galerie)
+            }}
+          >
+            <Heart size={13} className="gallery-activity-icon" />
+            {activityText}
+          </button>
+        ) : (
+          <span className={`gallery-activity-summary ${selectionTotalCount > 0 ? 'has-activity' : ''}`}>
+            <Heart size={13} className="gallery-activity-icon" />
+            {activityText}
+          </span>
+        )}
         {lastViewText && (
           <span className={`gallery-last-view${lastView.kind === 'never' ? ' is-never' : ''}`}>
             {lastViewText}

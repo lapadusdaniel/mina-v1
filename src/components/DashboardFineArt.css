@@ -365,3 +365,17 @@ select.dashboard-category-select {
   flex-shrink: 0;
   color: #a8895a;
 }
+
+/* "1 client · 4 selected" in the gallery list opens the selections */
+.gallery-activity-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gallery-activity-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

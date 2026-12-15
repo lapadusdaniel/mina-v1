@@ -3,6 +3,7 @@ import { tt } from '../i18n'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, Copy, Eye, ListChecks, RotateCcw, X } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
+import SelectionPreview from './SelectionPreview'
 
 const { media: mediaService, galleries: galleriesService } = getAppServices()
 
@@ -87,6 +88,17 @@ export default function AdminSelections({ galerie, userId }) {
     () => selectionItems.reduce((total, item) => total + (item.keys?.length || 0), 0),
     [selectionItems]
   )
+
+  // The gallery list can ask for the selections to open right away.
+  useEffect(() => {
+    if (!galerie?.id || selectionItems.length === 0) return
+    try {
+      if (sessionStorage.getItem('mina_open_selections') === galerie.id) {
+        sessionStorage.removeItem('mina_open_selections')
+        setSelectionsOpen(true)
+      }
+    } catch (_) {}
+  }, [galerie?.id, selectionItems.length])
 
   useEffect(() => {
     if (!selectionsOpen) return undefined
@@ -175,21 +187,10 @@ export default function AdminSelections({ galerie, userId }) {
   const handlePreviewSelection = async (clientName) => {
     const keys = selectionsByClient.get(clientName) || []
     if (!keys.length || !galerie || !userId) return
-
+    // The full-screen view (SelectionPreview) loads every photo itself, as it
+    // comes on screen.
     setSelectionPreviewClient(clientName)
     setSelectionPreviewUrls([])
-    try {
-      const urls = await Promise.all(
-        keys.slice(0, 24).map(async (key) => {
-          const url = await mediaService.getPhotoUrl(key, 'thumb')
-          return { key, url }
-        })
-      )
-      setSelectionPreviewUrls(urls)
-    } catch (err) {
-      console.error(err)
-      setSelectionPreviewUrls([])
-    }
   }
 
   if (selectionItems.length === 0) return null
@@ -298,25 +299,20 @@ export default function AdminSelections({ galerie, userId }) {
         </div>
       ), document.body)}
 
-      {selectionPreviewClient && createPortal((
-        <div
-          className="dashboard-selection-preview-overlay"
-          onClick={closeSelectionPreview}
-          style={{ zIndex: 10000 }}
-        >
-          <div className="dashboard-selection-preview-modal" onClick={e => e.stopPropagation()}>
-            <div className="dashboard-selection-preview-header">
-              <h4>{selectionPreviewClient} – {selectionPreviewUrls.length} poze</h4>
-              <button type="button" onClick={closeSelectionPreview}>×</button>
-            </div>
-            <div className="dashboard-selection-preview-grid">
-              {selectionPreviewUrls.map(({ key, url }) => (
-                <img key={key} src={url} alt="" />
-              ))}
-            </div>
-          </div>
-        </div>
-      ), document.body)}
+      {selectionPreviewClient && (() => {
+        const previewItem = selectionItems.find((item) => item.clientName === selectionPreviewClient)
+        return (
+          <SelectionPreview
+            clientName={selectionPreviewClient}
+            keys={selectionsByClient.get(selectionPreviewClient) || []}
+            statusLabel={previewItem?.status === 'finalized' ? tt('sel.finalized') : tt('sel.in_lucru')}
+            onClose={closeSelectionPreview}
+            onCopyLightroom={() => handleCopyLightroomString(selectionPreviewClient)}
+            onDownload={() => handleDownloadOriginalSelection(selectionPreviewClient)}
+            downloading={selectionDownloading === selectionPreviewClient}
+          />
+        )
+      })()}
     </>
   )
 }
