@@ -233,8 +233,11 @@ function GalleryRow({
   const isExpired = expiryMillis > 0 && expiryMillis < Date.now()
   const daysUntilAutoDelete = isTrashView ? getDaysUntilAutoDelete(galerie?.deletedAt) : null
 
+  // Selections not sent yet by the client show too ("in progress").
+  const selectionDraftCount = Number(galerie?.selectionDraftCount || 0)
   const activityText = selectionTotalCount > 0
     ? tt(selectionClientsCount === 1 || !selectionClientsCount ? 'galleries.activity_one' : 'galleries.activity_many', { clients: selectionClientsCount || 1, picks: selectionTotalCount })
+      + (selectionDraftCount > 0 ? ' · ' + tt(selectionDraftCount === 1 ? 'galleries.activity_drafts_one' : 'galleries.activity_drafts', { n: selectionDraftCount }) : '')
     : tt('galleries.nicio_selectie_inca')
   const lastView = isTrashView ? null : lastViewInfo(galerie, getLocale().lang)
   const lastViewText = !lastView
