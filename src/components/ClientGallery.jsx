@@ -350,6 +350,20 @@ function LazyGalleryImage({
     onClick?.();
   }, [onClick]);
 
+  // Far from the screen: just a plain box of the same size. The moving
+  // placeholder and the blurred buttons each cost the phone a graphics layer,
+  // and hundreds of them at once made the page close on iPhone.
+  if (!inRange) {
+    return (
+      <div
+        ref={itemRef}
+        className="cg-item cg-item--far"
+        style={{ aspectRatio: naturalRatio || '3 / 4' }}
+        aria-hidden="true"
+      />
+    );
+  }
+
   return (
     <div ref={itemRef} className="cg-item" style={{ aspectRatio: naturalRatio || '3 / 4' }}>
       <div className={`cg-item-inner ${isLoaded ? 'cg-item-inner--loaded' : 'cg-item-inner--loading'}`}>
@@ -3847,6 +3861,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
         /* ── Item ── */
         .cg-item { cursor: pointer; overflow: hidden; border-radius: 6px; }
+        .cg-item--far { background: #ece8e1; }
         .cg-item-inner {
           position: relative;
           width: 100%;
