@@ -60,3 +60,13 @@ export function orderForUpload(files = []) {
 export function uploadBaseName(stamp, position, safeName) {
   return `${stamp}-${String(Math.max(0, Number(position) || 0)).padStart(5, '0')}-${safeName}`
 }
+
+// Adds a photo that just finished uploading to the list shown in the dashboard,
+// in storage-key order (the order the gallery uses). A photo already listed is
+// left as it is.
+export function withUploadedPhoto(photos = [], photo) {
+  if (!photo?.key || photos.some((item) => item?.key === photo.key)) return photos
+  const next = [...photos, photo]
+  next.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  return next
+}

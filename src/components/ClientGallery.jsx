@@ -2247,7 +2247,16 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         <div className={`cg-toolbar cg-toolbar--fine is-title-shown${toolbarCompact ? ' is-compact' : ''}`}>
           <div className="cg-toolbar-row">
             <div className="cg-toolbar-studio">{profile.brandName || ''}</div>
-            <div className="cg-toolbar-title">{galerie.nume}</div>
+            <div className="cg-toolbar-title">
+              {galerie.nume}
+              {(galerie.dataEveniment || galerie.data) && (() => {
+                const raw = galerie.dataEveniment || galerie.data;
+                const d = raw?.toDate ? raw.toDate() : new Date(raw);
+                if (isNaN(d.getTime())) return null;
+                const formatted = d.toLocaleDateString(getLocale().lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
+                return <span className="cg-toolbar-date">{formatted}</span>;
+              })()}
+            </div>
             <div className="cg-toolbar-right">
               {visibleClientName && (
                 <div className="cg-client-name-indicator">
@@ -2700,11 +2709,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         <footer className="cg-footer">
           {showBusinessCardWidget && (
             <>
+              {/* The name is already signed above ("Mulțumim · name"); only a logo repeats here. */}
               {profile.logoPreviewUrl ? (
                 <img src={profile.logoPreviewUrl} alt={profile.brandName} className="cg-footer-logo" />
-              ) : (
+              ) : (pozeAfisate.length === 0 || doarFavorite) && profile.brandName ? (
                 <p className="cg-footer-brand">{profile.brandName}</p>
-              )}
+              ) : null}
               {showNameWebsiteOnCover && profile.websiteUrl && (
                 <a href={normalizeUrl(profile.websiteUrl)} className="cg-footer-website" target="_blank" rel="noreferrer">
                   {profile.websiteUrl.replace(/^https?:\/\//, '')}

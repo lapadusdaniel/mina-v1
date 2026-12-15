@@ -33,7 +33,7 @@ import { markFirstStep, useFirstSteps } from '../hooks/useFirstSteps'
 import { pickStepGallery } from '../modules/onboarding/first-steps'
 import { useFileDrop } from '../hooks/useFileDrop'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
-import { orderForUpload, queueProgressPercent, uploadBaseName, waitingFolderNames, withoutQueuedFiles } from '../modules/media/upload-queue'
+import { orderForUpload, queueProgressPercent, uploadBaseName, waitingFolderNames, withUploadedPhoto, withoutQueuedFiles } from '../modules/media/upload-queue'
 import { findFolderByName } from '../modules/media/dropped-folders'
 import {
   COMPRESSION_CONCURRENCY,
@@ -227,6 +227,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const uploadQueueTotalRef = useRef(0)
   const [uploadFolderLabel, setUploadFolderLabel] = useState({ current: '', next: [], toDefault: false })
   const galerieActivaRef = useRef(null)
+  // Keys of photos already added to the open gallery while uploading.
+  const shownUploadKeysRef = useRef(new Set())
   const activeFolderIdRef = useRef(DEFAULT_FOLDER_ID)
   // Latest values for the upload queue, which runs across many renders.
   galerieActivaRef.current = galerieActiva
@@ -541,6 +543,22 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     persistActiveGalleryId,
   ])
 
+  // A photo that finished uploading shows up in the open gallery right away
+  // (and in its folder's count), instead of only after the whole folder is done.
+  const showUploadedPhoto = (galleryId, photo) => {
+    if (galerieActivaRef.current?.id !== galleryId || !photo?.key) return
+    if (shownUploadKeysRef.current.has(photo.key)) return
+    shownUploadKeysRef.current.add(photo.key)
+    setPozeGalerie((prev) => withUploadedPhoto(prev, photo))
+    if (photo.folderId) {
+      setGalleryFolders((folders) => folders.map((folder) => (
+        folder.id === photo.folderId
+          ? { ...folder, photoCount: Number(folder.photoCount || 0) + 1 }
+          : folder
+      )))
+    }
+  }
+
   // Logica Upload (Original + Medium + Thumb)
   // Uploads one job (photos picked for one folder). Progress is reported against
   // the whole queue; failures are collected and shown once the queue is done.
@@ -790,11 +808,20 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             ])
             markFileUploaded(fileIndex, variantSizes)
 
+            const storedSize = variantSizes.reduce((sum, value) => sum + Number(value || 0), 0)
             await galleriesService.upsertPhotoMetadata(jobGallery.id, origPath, {
               folderId: uploadFolderId,
-              size: variantSizes.reduce((sum, value) => sum + Number(value || 0), 0),
+              size: storedSize,
               lastModified: file.lastModified ? new Date(file.lastModified) : null,
               createdAt: new Date(),
+            })
+            showUploadedPhoto(jobGallery.id, {
+              key: origPath,
+              url: null,
+              size: storedSize,
+              lastModified: new Date(),
+              folderId: uploadFolderId === DEFAULT_FOLDER_ID ? null : uploadFolderId,
+              downloads: 0,
             })
             // Several photos finish at once; a busy gallery document must not fail a
             // photo that is already stored. Missed counts are added at the end.
