@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Copy, Download, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, X } from 'lucide-react'
 import { tt } from '../i18n'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { useNearViewport } from '../hooks/useNearViewport'
@@ -134,7 +134,8 @@ export default function SelectionPreview({
           )}
           {onDownload && (
             <button type="button" className="sp-btn sp-btn--dark" onClick={onDownload} disabled={downloading}>
-              <Download size={14} /> {downloading ? tt('sel.se_descarca') : tt('sel.descarca_originalele')}
+              {/* The text already starts with "↓". */}
+              {downloading ? tt('sel.se_descarca') : tt('sel.descarca_originalele')}
             </button>
           )}
           <button type="button" className="sp-icon-btn" onClick={onClose} aria-label={tt('sel.inchide_selectiile')}>
