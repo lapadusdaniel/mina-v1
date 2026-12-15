@@ -979,3 +979,10 @@
 - Deblocat cu acordul lui Daniel: `publicShareRequired=false`, hash și expirare șterse pe Botez Theo și Rotary (PATCH Firestore din sesiunea lui de admin, 200/200); verificat live: ambele galerii încarcă poze pe linkul simplu (Worker 200)
 - Favorite: „← Toate fotografiile” în vizualizarea Favorite; „X” de lângă nume cere confirmare și explică că selecția rămâne salvată sub nume; fereastra pentru nume spune să scrie același nume ca să regăsească pozele
 - Teste 216/216, build PASS
+
+### 2026-12-15 — Selecțiile (și cele netrimise) în dreptul galeriei (publicat)
+
+- Commit `5a247b6`, branch `feature/selection-summary-in-list`; publicat după „Da, publică”: funcțiile `onSelectionSaved` + `reconcileStorageUsage` (Successful) și hosting
+- Problema: rândul „Activitate” din lista de galerii scria mereu „Nicio selecție încă”: câmpurile `selectionClientsCount` / `selectionTotalCount` nu erau actualizate de nicio funcție (doar de migrarea veche)
+- Acum: `onSelectionSaved` recalculează la orice schimbare de selecție `selectionClientsCount`, `selectionTotalCount`, `selectionDraftCount` (`selection-summary.service.js`, 2 teste); verificarea de noapte le completează pentru toate galeriile active; lista arată „1 client · 34 selectate · 1 netrimisă încă”
+- Verificare: teste 218/218, build PASS, funcțiile se încarcă local; pe server câmpurile nu erau încă scrise imediat după publicare (Botez Theo are o selecție „123”, trimisă, 4 poze) — apar la următoarea inimă sau la 04:00; de confirmat
