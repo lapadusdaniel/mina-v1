@@ -946,3 +946,11 @@
 - Problema: pe telefonul lui Daniel (Chrome pe iPhone), apăsarea pe folderul Petrecere din Botez Theo întorcea la copertă, apoi „pagina nu poate fi deschisă”. Saltul la un folder monta toate pozele de dinainte (643) și fiecare își descărca imediat copia medium ca blob, ținută în memorie → browserul închidea pagina
 - Acum (`ClientGallery.jsx`, cu acordul lui Daniel; hook nou `useInRange`): o poză se descarcă doar când e la ~1500 px de ecran și e eliberată (blob revocat) când ajunge departe, nu și cât e deschisă vizualizarea mare; un folder îndepărtat se deschide dintr-un salt, nu cu derulare lină
 - Verificare: teste 216/216, build PASS; telefon simulat, saltul la Petrecere: 643 → 17 poze în memorie local, 9 live, ecranul plin de poze în sub o secundă; derularea înapoi reîncarcă pozele; vizualizarea mare merge
+
+### 2026-12-15 — Galeria clientului pe telefon: salt direct la folder, casete simple departe de ecran (publicat)
+
+- Commits `940b33b` + salt la folder, branch `fix/client-gallery-phone-layers`; hosting publicat după „dacă nu afectează altceva, publică”
+- Problema rămasă după fixul anterior: pe telefon (Chrome și Safari pe iPhone) Petrecere tot întorcea la copertă; la Biserica saltul ajungea la a doua poză
+- Cauze: (1) `html { scroll-behavior: smooth }` din `App.css` făcea saltul o derulare lentă peste sute de poze, fiecare încărcată pe drum; (2) toate cele 643 de casete aveau placeholder animat și butoane cu blur → sute de straturi grafice; (3) folderul ajungea sub bara fixă, iar pozele de deasupra îl mutau când se încărcau
+- Acum: salt `instant` exact sub bară, realiniat 8 s cât galeria își schimbă înălțimea (se oprește la atingere/scroll și la alt salt); casetele departe de ecran sunt un dreptunghi simplu (`cg-item--far`); folderul evidențiat în bară urmează înălțimea reală a barei
+- Verificare: teste 216/216, build PASS; local și live, telefon simulat: Biserica / Petrecere / Pregătiri cad sub bară cu titlul folderului vizibil, bara arată folderul corect, 9–17 poze în memorie, restul casete simple; pe calculator saltul și vizualizarea mare merg, fără erori în consolă. Crash-ul pe iPhone real nu se poate reproduce aici; de confirmat de Daniel
