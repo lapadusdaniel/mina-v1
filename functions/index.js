@@ -3250,6 +3250,13 @@ exports.onSelectionSaved = functionsV1
     const afterKeys = keysFromSelection(afterData)
 
     if (!galleryId || !clientId) return null
+    // Every change (a heart, a send, a reopen, a removal) refreshes the counts
+    // the photographer sees next to the gallery, including unsent selections.
+    try {
+      await refreshGallerySelectionSummary(db, galleryId)
+    } catch (error) {
+      logger.error('onSelectionSaved summary failed', { galleryId, message: error?.message || String(error) })
+    }
     if (!change.after.exists) return null
     if (!didSelectionFinalize(beforeData, afterData)) return null
 
@@ -4605,6 +4612,16 @@ exports.reconcileStorageUsage = onSchedule(
       logger.error('reconcileStorageUsage data retention failed', { error: error?.message || String(error) })
     }
 
+    // 1c) Selection counts next to each gallery in the photographer's list
+    // (also fills them in for selections made before they were kept).
+    for (const gallery of liveGalleries) {
+      try {
+        await refreshGallerySelectionSummary(db, gallery.id)
+      } catch (error) {
+        logger.error('reconcileStorageUsage selection summary failed', { galleryId: gallery.id, error: error?.message || String(error) })
+      }
+    }
+
     // 2) Measure the bucket.
     const accumulator = createVersionAccumulator()
     const orphanCollector = createOrphanCollector()
@@ -4723,6 +4740,7 @@ exports.reconcileStorageUsage = onSchedule(
 // only the page's meta tags, so the site's index.html is served with the
 // gallery's name and cover; the app itself loads exactly as before.
 const linkPreview = require('./src/services/link-preview.service')
+const { refreshGallerySelectionSummary } = require('./src/services/selection-summary.service')
 
 const PREVIEW_INDEX_URL = 'https://mina-v1-aea51.web.app/index.html'
 const PREVIEW_WORKER_URL = 'https://mina-v1-r2-worker.lapadusdaniel.workers.dev'

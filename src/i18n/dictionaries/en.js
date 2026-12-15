@@ -341,6 +341,8 @@ export default {
   "galleries.toate_galeriile": "All galleries",
   "galleries.activity_one": "{clients} client · {picks} picked",
   "galleries.activity_many": "{clients} clients · {picks} picked",
+  "galleries.activity_drafts_one": "1 not sent yet",
+  "galleries.activity_drafts": "{n} not sent yet",
   "galleries.filter_archived": "Archived",
   "galleries.filter_expiring": "Expiring soon",
   "galleries.none_expiring": "No gallery expires in the next 30 days.",

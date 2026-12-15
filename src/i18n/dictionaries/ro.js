@@ -341,6 +341,8 @@ export default {
   "galleries.toate_galeriile": "Toate galeriile",
   "galleries.activity_one": "{clients} client · {picks} selectate",
   "galleries.activity_many": "{clients} clienți · {picks} selectate",
+  "galleries.activity_drafts_one": "1 netrimisă încă",
+  "galleries.activity_drafts": "{n} netrimise încă",
   "galleries.filter_archived": "Arhivate",
   "galleries.filter_expiring": "Expiră curând",
   "galleries.none_expiring": "Nicio galerie nu expiră în următoarele 30 de zile.",
