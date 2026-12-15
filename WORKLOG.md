@@ -997,3 +997,9 @@
 - „Redeschide selecția” → „Permite modificări”, cu întrebare clară
 - Grilă: „4 coloane” = 4/3/2 (calculator/tabletă/telefon), „3 coloane” = 3/2/1; „Auto” (identic cu 3) nu mai e oferit; indiciu sub opțiuni
 - Verificare: teste 218/218, build PASS; local, telefon simulat: botez („4 coloane”) = 2 coloane; live în Chrome (contul lui Daniel): rândul din listă deschide selecțiile, „Vezi fotografiile” arată 4/4 poze cu nume, poza mare + săgeată + Esc merg. Defect mic găsit: „Descarcă originalele” are două săgeți (textul are deja „↓”), reparat pe ramura următoare
+
+### 2026-12-15 — Săgeată dublă în „Descarcă originalele” (publicat)
+
+- Commit `db73202`, branch `fix/selection-preview-arrow`; hosting publicat după „Da, publică”
+- Butonul din vizualizarea selecției avea iconiță + „↓” din text; a rămas doar textul
+- Verificare: teste 218/218, build PASS; live în Chrome: butonul arată „↓ Descarcă originalele”, fără iconiță în plus; vizualizarea se închide din X
