@@ -954,3 +954,9 @@
 - Cauze: (1) `html { scroll-behavior: smooth }` din `App.css` făcea saltul o derulare lentă peste sute de poze, fiecare încărcată pe drum; (2) toate cele 643 de casete aveau placeholder animat și butoane cu blur → sute de straturi grafice; (3) folderul ajungea sub bara fixă, iar pozele de deasupra îl mutau când se încărcau
 - Acum: salt `instant` exact sub bară, realiniat 8 s cât galeria își schimbă înălțimea (se oprește la atingere/scroll și la alt salt); casetele departe de ecran sunt un dreptunghi simplu (`cg-item--far`); folderul evidențiat în bară urmează înălțimea reală a barei
 - Verificare: teste 216/216, build PASS; local și live, telefon simulat: Biserica / Petrecere / Pregătiri cad sub bară cu titlul folderului vizibil, bara arată folderul corect, 9–17 poze în memorie, restul casete simple; pe calculator saltul și vizualizarea mare merg, fără erori în consolă. Crash-ul pe iPhone real nu se poate reproduce aici; de confirmat de Daniel
+
+### 2026-12-15 — Galeria clientului: fereastră mai mare de poze pregătite (publicat)
+
+- Commit `e65d38d`, branch `perf/client-gallery-wider-range`; hosting publicat după „Da, publică”
+- Măsurat pe telefon simulat (Botez Theo), versiunea de dinainte de fixurile de azi vs. nouă vs. live: coperta și primele poze la fel (~1–2 s, 1,2 s); derularea normală fără gri în toate; derularea foarte rapidă (4 ecrane/s) arăta gri pe 2–5 din 8 ecrane cu raza de 1500 px
+- Acum raza e 3200 px (~4 ecrane în jur): local 0 din 8 ecrane gri în două ture, live 1 din 8; ~24 de poze în memorie (versiunea veche ajungea la 691); saltul la Petrecere tot exact sub bară

@@ -247,7 +247,7 @@ function LazyGalleryImage({
   // Photos are fetched only near the screen and let go once far away, so a
   // phone never holds hundreds of them at once (Safari on iPhone closes the page).
   const itemRef = useRef(null);
-  const inRange = useInRange(itemRef);
+  const inRange = useInRange(itemRef, { rootMargin: '3200px 0px' });
   const [isDownloading, setIsDownloading] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [naturalRatio, setNaturalRatio] = useState(null);
