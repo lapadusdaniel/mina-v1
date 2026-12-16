@@ -99,7 +99,7 @@ function LargeView({ keys, index, onIndex, onClose }) {
 
 // Full-screen view of the photos one client chose, for the photographer.
 export default function SelectionPreview({
-  clientName, keys = [], statusLabel = '', onClose, onCopyLightroom, onDownload, downloading = false,
+  clientName, keys = [], statusLabel = '', onClose, onCopyLightroom, onDownload, downloading = false, downloadingLabel = '',
 }) {
   const [openIndex, setOpenIndex] = useState(null)
 
@@ -135,7 +135,7 @@ export default function SelectionPreview({
           {onDownload && (
             <button type="button" className="sp-btn sp-btn--dark" onClick={onDownload} disabled={downloading}>
               {/* The text already starts with "↓". */}
-              {downloading ? tt('sel.se_descarca') : tt('sel.descarca_originalele')}
+              {downloading ? (downloadingLabel || tt('sel.se_descarca')) : tt('sel.descarca_originalele')}
             </button>
           )}
           <button type="button" className="sp-icon-btn" onClick={onClose} aria-label={tt('sel.inchide_selectiile')}>

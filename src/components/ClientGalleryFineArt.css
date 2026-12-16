@@ -453,3 +453,22 @@ body .cg-modal-overlay { z-index: 10050; }
 }
 .cg-root .cg-favorites-back:hover { color: #2b2a28; }
 .cg-root .cg-favorites-back + .cg-favorites-heading { margin-top: 10px; }
+
+/* Favourites view: download the chosen photos */
+.cg-root .cg-favorites-download {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px auto 4px;
+  padding: 10px 20px;
+  border: 1px solid #2b2a28;
+  border-radius: 3px;
+  background: none;
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.cg-root .cg-favorites-download:hover { background: #2b2a28; color: #fcfbf9; }
+.cg-root .cg-favorites-download:disabled { opacity: 0.6; cursor: default; }

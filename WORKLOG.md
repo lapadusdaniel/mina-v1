@@ -1018,3 +1018,10 @@
 - Pagină nouă `BrandPage.jsx/.css` în locul formularului „Card fotograf”: nume afișat, logo, logo alb opțional pentru copertă (`profiles.logoLightUrl`, `branding/{uid}/logo-light.png`), website, contacte la finalul galeriei (WhatsApp, Instagram, email) cu comutator `profiles.showContactsInGalleries`; previzualizare live (copertă, bară, final). Sloganul și culoarea accent nu se mai cer (valorile rămân)
 - Galeria clientului: logo alb pe copertă dacă există; butoanele de contact urmează comutatorul, au și email și sunt negre (paleta fine art); WhatsApp cu prefix 40 (`whatsappDigits`, „0790…” dădea link stricat); „Galerie creată cu Mina” → `/` (nu mai duce la cardul fotografului; ruta `/card/…` rămâne, neatinsă)
 - Verificare: teste 219/219, build PASS; local (pagină separată, fără login) desktop + telefon, previzualizarea se schimbă cât scrii; live în contul lui Daniel: pagina se încarcă cu datele lui, „Salvează” → „Modificările au fost salvate.”; finalul Botez Theo: WhatsApp wa.me/40790208780, Instagram, email lapadusdaniel@gmail.com (afișat nou, decis de Daniel), Mina → /
+
+### 2026-12-16 — Descărcarea selecțiilor ca ZIP (publicat)
+
+- Commits `58d0840`, `c839ee6`, branch `feature/client-download-selection`; hosting publicat după „Da, publică”
+- Dashboard, „Descarcă originalele” la o selecție: salva fiecare poză separat (Daniel a primit câte o fereastră de salvare pentru fiecare). Acum face o singură arhivă ZIP cu `createZipSession` (același cod ca galeria clientului; părți doar peste 1,5 GB), nume „Galerie - Client.zip”, pozele cu numele de la cameră, progres „Se pregătește arhiva 12 / 40”, pozele eșuate sunt numărate
+- Galeria clientului, în favorite: buton „Descarcă selecția (n fotografii)” sub titlu; butonul din bară se numește „Descarcă selecția” acolo (aceeași descărcare ZIP care exista, dar nu se vedea)
+- Verificare: teste 219/219, build PASS; local, telefon simulat: butonul clientului cere „Descarci 2 fotografii într-o arhivă ZIP?”; live în contul lui Daniel: selecția „lapadus daniel” (51 de poze) → o singură arhivă „Botez Theo - lapadus daniel.zip” (salvarea interceptată, nimic descărcat), progres până la 51/51, fără erori
