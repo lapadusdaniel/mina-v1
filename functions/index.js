@@ -4679,6 +4679,18 @@ exports.reconcileStorageUsage = onSchedule(
       countedBytesByUser,
     })
 
+    // 4b) Leftover files of the automated Worker test (qa-worker-…): a few bytes
+    // each, with no gallery. Only these are removed; real galleries never are.
+    let qaTestFoldersDeleted = 0
+    for (const orphan of result.orphans.filter((item) => isQaWorkerGalleryId(item?.galleryId)).slice(0, 50)) {
+      try {
+        await deleteB2Prefix(`galerii/${orphan.galleryId}/`, session)
+        qaTestFoldersDeleted += 1
+      } catch (error) {
+        logger.error('reconcileStorageUsage qa test cleanup failed', { galleryId: orphan.galleryId, error: error?.message || String(error) })
+      }
+    }
+
     const existingUsers = new Set(countedBytesByUser.keys())
     for (let index = 0; index < result.userUpdates.length; index += 400) {
       const batch = db.batch()
@@ -4706,7 +4718,8 @@ exports.reconcileStorageUsage = onSchedule(
       staleVersionsFound: accumulator.staleVersions.length,
       staleVersionsDeleted: staleDeleted,
       orphanBytes: result.totals.orphanBytes,
-      orphans: result.orphans.slice(0, 50),
+      orphans: result.orphans.filter((item) => !isQaWorkerGalleryId(item?.galleryId)).slice(0, 50),
+      qaTestFoldersDeleted,
       usersCorrected: result.userUpdates.filter((update) => existingUsers.has(update.uid)).length,
       largestDrifts: result.userUpdates.slice(0, 25),
       trashPurged: purged,
@@ -4741,6 +4754,7 @@ exports.reconcileStorageUsage = onSchedule(
 // gallery's name and cover; the app itself loads exactly as before.
 const linkPreview = require('./src/services/link-preview.service')
 const { refreshGallerySelectionSummary } = require('./src/services/selection-summary.service')
+const { isQaWorkerGalleryId } = require('./src/services/qa-test-files.service')
 
 const PREVIEW_INDEX_URL = 'https://mina-v1-aea51.web.app/index.html'
 const PREVIEW_WORKER_URL = 'https://mina-v1-r2-worker.lapadusdaniel.workers.dev'

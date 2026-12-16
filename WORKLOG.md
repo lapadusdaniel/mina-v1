@@ -1033,3 +1033,10 @@
 - Acum intrările sunt marcate Unix, rw-r--r-- (`entry.os = 3`, `entry.attrs = 0o100644 << 16`), ca arhivele făcute pe Mac; test nou în `tests/unit/zip-download.test.mjs`
 - Verificare: teste 220/220, build PASS; pe SSD-ul lui Daniel, într-un folder temporar: arhiva veche → 0 fișiere scoase, varianta nouă → toate; arhive de test de 3 fișiere și 51 × 28 MB (1,5 GB) deschise cu Archive Utility și `unzip`; pe site, bundle-ul conține `os=3, attrs=33188<<16`
 - De făcut de Daniel: folderul de test `_mina_test_zip_temporar` din rădăcina SSD-ului (ștergerea din rădăcina unui disc extern e blocată pentru mine)
+
+### 2026-12-16 — Verificarea de noapte șterge fișierele rămase de la testul Worker (publicat)
+
+- Commit `a7511af`, branch `feature/sweep-qa-test-files`; funcția `reconcileStorageUsage` publicată după „Da, publică” (Successful)
+- 8 fișiere de 5 bytes rămăseseră în B2 sub `galerii/qa-worker-{timp}/` de la rulări oprite ale `scripts/qa-worker-e2e.mjs`. Acum verificarea de noapte le șterge, doar pe cele cu id `qa-worker-{cifre}` și fără galerie (`qa-test-files.service.js`, test nou); nu mai apar în lista de orfane; raportul are `qaTestFoldersDeleted`
+- Verificare: teste 221/221, funcțiile se încarcă local; ștergerea efectivă se vede în raportul de la 04:00 (17 dec) — de confirmat (`adminStorageReports/latest`: `orphanBytes` 0, `qaTestFoldersDeleted` 8)
+- ImprovMX: DNS-ul (MX mx1/mx2.improvmx.com, SPF include:spf.improvmx.com) era deja pus; Daniel creează contul pentru hello@cloudbymina.com
