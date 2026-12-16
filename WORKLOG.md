@@ -1025,3 +1025,11 @@
 - Dashboard, „Descarcă originalele” la o selecție: salva fiecare poză separat (Daniel a primit câte o fereastră de salvare pentru fiecare). Acum face o singură arhivă ZIP cu `createZipSession` (același cod ca galeria clientului; părți doar peste 1,5 GB), nume „Galerie - Client.zip”, pozele cu numele de la cameră, progres „Se pregătește arhiva 12 / 40”, pozele eșuate sunt numărate
 - Galeria clientului, în favorite: buton „Descarcă selecția (n fotografii)” sub titlu; butonul din bară se numește „Descarcă selecția” acolo (aceeași descărcare ZIP care exista, dar nu se vedea)
 - Verificare: teste 219/219, build PASS; local, telefon simulat: butonul clientului cere „Descarci 2 fotografii într-o arhivă ZIP?”; live în contul lui Daniel: selecția „lapadus daniel” (51 de poze) → o singură arhivă „Botez Theo - lapadus daniel.zip” (salvarea interceptată, nimic descărcat), progres până la 51/51, fără erori
+
+### 2026-12-16 — Arhivele ZIP se deschid și pe discuri exFAT (publicat)
+
+- Commit `942e259`, branch `fix/zip-unix-permissions`; hosting publicat după „Da, publică”
+- Problema: arhiva selecției (51 de poze, corectă la `unzip -t`) salvată pe SSD-ul extern al lui Daniel (exFAT, „Extreme 2T”) dădea „Error 513” în Archive Utility; în Downloads mergea. fflate scria intrările ca „MS-DOS, fără drepturi” (`fat`)
+- Acum intrările sunt marcate Unix, rw-r--r-- (`entry.os = 3`, `entry.attrs = 0o100644 << 16`), ca arhivele făcute pe Mac; test nou în `tests/unit/zip-download.test.mjs`
+- Verificare: teste 220/220, build PASS; pe SSD-ul lui Daniel, într-un folder temporar: arhiva veche → 0 fișiere scoase, varianta nouă → toate; arhive de test de 3 fișiere și 51 × 28 MB (1,5 GB) deschise cu Archive Utility și `unzip`; pe site, bundle-ul conține `os=3, attrs=33188<<16`
+- De făcut de Daniel: folderul de test `_mina_test_zip_temporar` din rădăcina SSD-ului (ștergerea din rădăcina unui disc extern e blocată pentru mine)
