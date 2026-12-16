@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { CheckCircle2, Copy, Eye, ListChecks, RotateCcw, X } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import SelectionPreview from './SelectionPreview'
+import { createZipSession, ZIP_PART_LIMIT_DESKTOP } from '../modules/galleries/zip-download'
+import { clientFileName } from '../modules/galleries/photo-save'
 
 const { media: mediaService, galleries: galleriesService } = getAppServices()
 
@@ -15,6 +17,8 @@ export default function AdminSelections({ galerie, userId }) {
   const [selectionPreviewClient, setSelectionPreviewClient] = useState(null)
   const [selectionPreviewUrls, setSelectionPreviewUrls] = useState([])
   const [selectionDownloading, setSelectionDownloading] = useState(null)
+  // "3 / 40" while the archive is being put together.
+  const [selectionDownloadProgress, setSelectionDownloadProgress] = useState('')
   const [selectionReopening, setSelectionReopening] = useState(null)
   const [selectionItems, setSelectionItems] = useState([])
   const [selectionsOpen, setSelectionsOpen] = useState(false)
@@ -136,25 +140,34 @@ export default function AdminSelections({ galerie, userId }) {
     if (!keys.length || !galerie || !userId) return
     if (!window.confirm(tt('sel.descarci_keys_length_imagini_in', { v0: keys.length }))) return
 
+    // One ZIP archive (split only above 1.5 GB), not one save per photo.
     setSelectionDownloading(clientName)
+    setSelectionDownloadProgress(`0 / ${keys.length}`)
     try {
+      const zip = createZipSession({
+        baseName: `${galerie?.nume || 'galerie'} - ${clientName}`,
+        partLimitBytes: ZIP_PART_LIMIT_DESKTOP,
+      })
+      let failed = 0
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i]
-        const url = await mediaService.getOriginalPhotoUrl(key)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = key.split('/').pop() || `image-${i + 1}.jpg`
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        URL.revokeObjectURL(url)
-        await new Promise(r => setTimeout(r, 300))
+        try {
+          const blob = await mediaService.getPhotoBlob(key, 'original')
+          await zip.addFile(clientFileName(key), blob)
+        } catch (photoError) {
+          console.error(photoError)
+          failed += 1
+        }
+        setSelectionDownloadProgress(`${i + 1} / ${keys.length}`)
       }
+      zip.finish()
+      if (failed > 0) alert(tt('sel.zip_some_failed', { n: failed }))
     } catch (err) {
       console.error(err)
       alert(tt('sel.eroare_la_descarcare'))
     } finally {
       setSelectionDownloading(null)
+      setSelectionDownloadProgress('')
     }
   }
 
@@ -278,7 +291,7 @@ export default function AdminSelections({ galerie, userId }) {
                       onClick={() => handleDownloadOriginalSelection(clientName)}
                       disabled={selectionDownloading === clientName}
                     >
-                      {selectionDownloading === clientName ? tt('sel.se_descarca') : tt('sel.descarca_originalele')}
+                      {selectionDownloading === clientName ? tt('sel.zip_progress', { progress: selectionDownloadProgress }) : tt('sel.descarca_originalele')}
                     </button>
                     {status === 'finalized' && (
                       <button
@@ -310,6 +323,7 @@ export default function AdminSelections({ galerie, userId }) {
             onCopyLightroom={() => handleCopyLightroomString(selectionPreviewClient)}
             onDownload={() => handleDownloadOriginalSelection(selectionPreviewClient)}
             downloading={selectionDownloading === selectionPreviewClient}
+            downloadingLabel={tt('sel.zip_progress', { progress: selectionDownloadProgress })}
           />
         )
       })()}
