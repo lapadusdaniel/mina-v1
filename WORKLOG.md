@@ -1011,3 +1011,10 @@
 - Acum galeria clientului ordonează pozele după numele fișierului (natural, `sortGalleryPhotos(…, 'name')`) în fiecare folder, indiferent de ordinea urcării; dashboard-ul pornește cu „Ordine: nume fișier” (celelalte opțiuni rămân)
 - Linkul trimis clienților și selecțiile nu se schimbă
 - Verificare: teste 218/218, build PASS; local și live pe Botez Theo: Pregătiri _0001, _0003…, Biserica _0199, _0201…, Petrecere _0603, _0605…
+
+### 2026-12-16 — Brand: „Cum te văd clienții” (publicat)
+
+- Commit `2ce89bf` (+ merge cu main `fd8adf5`), branch `feature/brand-page`; hosting publicat după „Da, publică”
+- Pagină nouă `BrandPage.jsx/.css` în locul formularului „Card fotograf”: nume afișat, logo, logo alb opțional pentru copertă (`profiles.logoLightUrl`, `branding/{uid}/logo-light.png`), website, contacte la finalul galeriei (WhatsApp, Instagram, email) cu comutator `profiles.showContactsInGalleries`; previzualizare live (copertă, bară, final). Sloganul și culoarea accent nu se mai cer (valorile rămân)
+- Galeria clientului: logo alb pe copertă dacă există; butoanele de contact urmează comutatorul, au și email și sunt negre (paleta fine art); WhatsApp cu prefix 40 (`whatsappDigits`, „0790…” dădea link stricat); „Galerie creată cu Mina” → `/` (nu mai duce la cardul fotografului; ruta `/card/…` rămâne, neatinsă)
+- Verificare: teste 219/219, build PASS; local (pagină separată, fără login) desktop + telefon, previzualizarea se schimbă cât scrii; live în contul lui Daniel: pagina se încarcă cu datele lui, „Salvează” → „Modificările au fost salvate.”; finalul Botez Theo: WhatsApp wa.me/40790208780, Instagram, email lapadusdaniel@gmail.com (afișat nou, decis de Daniel), Mina → /
