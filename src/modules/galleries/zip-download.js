@@ -113,6 +113,11 @@ export function createZipSession(options = {}) {
 
       const entry = new ZipPassThrough(uniqueEntryName(name, usedNames))
       entry.mtime = new Date()
+      // Marked as made on Unix with ordinary read/write rights (rw-r--r--), as
+      // archives made on a Mac are. Without it the archive says MS-DOS with no
+      // rights, and the Files app on iPhone stops with "error 513".
+      entry.os = 3
+      entry.attrs = (0o100644 << 16) >>> 0
       part.zip.add(entry)
       const data = new Uint8Array(await blob.arrayBuffer())
       entry.push(data, true)
