@@ -15,6 +15,7 @@ import { trackEvent } from '../services/analytics';
 import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
 import { useInRange } from '../hooks/useInRange';
+import { sortGalleryPhotos } from '../modules/galleries/photo-sort';
 import { photosFromMetadata, resolveCoverKey } from '../modules/galleries/gallery-photo-list';
 import { galleryExpiryInfo } from '../modules/galleries/gallery-expiry';
 import './ClientGalleryFineArt.css';
@@ -745,7 +746,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       : clientFolders[0].id;
   }, [activeClientFolderId, clientFolders]);
   const pozeOrdonatePeFoldere = useMemo(() => {
-    return orderPhotosByFolders(poze, clientFolders);
+    // In file-name order (camera numbering), whatever order they were uploaded in.
+    return orderPhotosByFolders(sortGalleryPhotos(poze, 'name'), clientFolders);
   }, [clientFolders, poze]);
 
   const normalizedSelectionLists = useMemo(
