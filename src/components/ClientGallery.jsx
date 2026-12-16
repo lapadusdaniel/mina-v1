@@ -2476,7 +2476,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   className="cg-toolbar-btn cg-toolbar-btn--download"
                 >
                   <Download size={16} strokeWidth={1.6} />
-                  <span>{downloadingAll ? tt('cg.se_descarca') : tt('cg.descarca')}</span>
+                  <span>{downloadingAll ? tt('cg.se_descarca') : (doarFavorite ? tt('cg.download_selection_short') : tt('cg.descarca'))}</span>
                 </button>
               )}
             </div>
@@ -2530,6 +2530,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           <p className="cg-favorites-heading">
             {favCount === 1 ? tt('cg.your_favorites_one') : tt('cg.your_favorites', { n: favCount })}
           </p>
+        )}
+        {/* The client takes their chosen photos with them, in a ZIP like the whole gallery. */}
+        {allowPhotoSelection && doarFavorite && allowOriginalDownloads && activeFavoriteKeys.length > 0 && (
+          <button
+            type="button"
+            className="cg-favorites-download"
+            onClick={handleDownload}
+            disabled={downloadingAll}
+          >
+            <Download size={15} strokeWidth={1.6} />
+            {downloadingAll
+              ? tt('cg.se_descarca')
+              : (activeFavoriteKeys.length === 1 ? tt('cg.download_selection_one') : tt('cg.download_selection', { n: activeFavoriteKeys.length }))}
+          </button>
         )}
 
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (
