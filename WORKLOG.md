@@ -1003,3 +1003,11 @@
 - Commit `db73202`, branch `fix/selection-preview-arrow`; hosting publicat după „Da, publică”
 - Butonul din vizualizarea selecției avea iconiță + „↓” din text; a rămas doar textul
 - Verificare: teste 218/218, build PASS; live în Chrome: butonul arată „↓ Descarcă originalele”, fără iconiță în plus; vizualizarea se închide din X
+
+### 2026-12-16 — Pozele în ordinea numelui fișierului (publicat)
+
+- Commit `c6992c5`, branch `fix/photo-order-by-name`; hosting publicat după „Da, publică”
+- Problema: în Botez Theo, Biserica și Petrecere apăreau de la ultima la prima: au fost urcate cu pagina de dinainte de reparația ordinii (cheile `…-0-_0833_Theo`, Finder a dat fișierele inversat); Pregătiri, urcate după, erau în ordine
+- Acum galeria clientului ordonează pozele după numele fișierului (natural, `sortGalleryPhotos(…, 'name')`) în fiecare folder, indiferent de ordinea urcării; dashboard-ul pornește cu „Ordine: nume fișier” (celelalte opțiuni rămân)
+- Linkul trimis clienților și selecțiile nu se schimbă
+- Verificare: teste 218/218, build PASS; local și live pe Botez Theo: Pregătiri _0001, _0003…, Biserica _0199, _0201…, Petrecere _0603, _0605…
