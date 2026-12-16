@@ -10,7 +10,7 @@ import { getAppServices } from '../core/bootstrap/appBootstrap';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
 import Masonry from 'react-masonry-css';
-import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loader2, LockKeyhole, MessageCircle, Send, Share2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Download, Heart, Instagram, Loader2, LockKeyhole, Mail, MessageCircle, Send, Share2 } from 'lucide-react';
 import { trackEvent } from '../services/analytics';
 import GalleryCoverImage from './GalleryCoverImage';
 import { useEnterOnScroll } from '../hooks/useEnterOnScroll';
@@ -511,6 +511,14 @@ function FavoriteListPicker({
   );
 }
 
+// WhatsApp links need the country code: a Romanian "0722 123 456" becomes 40722123456.
+function whatsappDigits(value = '') {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (/^0\d{9}$/.test(digits)) return `4${digits}`;
+  if (digits.startsWith('00')) return digits.slice(2);
+  return digits;
+}
+
 const normalizeUrl = (url) => {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
@@ -711,6 +719,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     brandName: '', logoUrl: '', instagramUrl: '', whatsappNumber: '',
     websiteUrl: '', accentColor: '#a8895a', logoPreviewUrl: null
   });
+  // Kept for the public card (no longer linked from the gallery footer).
+  // eslint-disable-next-line no-unused-vars
   const [hasPublicCardProfile, setHasPublicCardProfile] = useState(false);
 
   const contentRef = useRef(null);
@@ -1203,7 +1213,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               if (profileData.logoUrl) {
                 try { logoPreviewUrl = await mediaService.getBrandingAsset(profileData.logoUrl); } catch (_) {}
               }
+              // A white logo for the dark cover, if the photographer added one.
+              let logoLightPreviewUrl = null;
+              if (profileData.logoLightUrl) {
+                try { logoLightPreviewUrl = await mediaService.getBrandingAsset(profileData.logoLightUrl); } catch (_) {}
+              }
               setProfile({
+                logoLightPreviewUrl,
+                emailContact: profileData.emailContact || cardData?.email || '',
+                showContacts: profileData.showContactsInGalleries !== false,
                 brandName: profileData.brandName || cardData?.numeBrand || '',
                 logoUrl: profileData.logoUrl || cardData?.logoUrl || '',
                 instagramUrl: profileData.instagramUrl || cardData?.instagram || '',
@@ -2352,8 +2370,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           {/* Brand logo */}
           {showNameWebsiteOnCover && (profile.logoPreviewUrl || profile.brandName) && (
             <div className="cg-cover-brand">
-              {profile.logoPreviewUrl ? (
-                <img src={profile.logoPreviewUrl} alt={profile.brandName || 'Logo'} className="cg-cover-logo" />
+              {(profile.logoLightPreviewUrl || profile.logoPreviewUrl) ? (
+                <img src={profile.logoLightPreviewUrl || profile.logoPreviewUrl} alt={profile.brandName || 'Logo'} className="cg-cover-logo" />
               ) : (
                 <span className="cg-cover-brand-name">{profile.brandName}</span>
               )}
@@ -2919,29 +2937,32 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                   {profile.websiteUrl.replace(/^https?:\/\//, '')}
                 </a>
               )}
-              {(profile.whatsappNumber || profile.instagramUrl) && (
+              {/* Contact buttons; the photographer can turn them off for all galleries (Brand). */}
+              {profile.showContacts !== false && (profile.whatsappNumber || profile.instagramUrl || profile.emailContact) && (
                 <div className="cg-footer-social">
                   {profile.whatsappNumber && (
-                    <a href={`https://wa.me/${profile.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="WhatsApp" style={{ background: profile.accentColor || '#2b2a28' }}>
+                    <a href={`https://wa.me/${whatsappDigits(profile.whatsappNumber)}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="WhatsApp" style={{ background: '#2b2a28' }}>
                       <MessageCircle size={20} strokeWidth={1.5} />
                     </a>
                   )}
                   {profile.instagramUrl && (
-                    <a href={profile.instagramUrl.startsWith('http') ? profile.instagramUrl : `https://instagram.com/${profile.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="Instagram" style={{ background: profile.accentColor || '#2b2a28' }}>
+                    <a href={profile.instagramUrl.startsWith('http') ? profile.instagramUrl : `https://instagram.com/${profile.instagramUrl.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="cg-footer-social-btn" title="Instagram" style={{ background: '#2b2a28' }}>
                       <Instagram size={20} strokeWidth={1.5} />
+                    </a>
+                  )}
+                  {profile.emailContact && (
+                    <a href={`mailto:${profile.emailContact}`} className="cg-footer-social-btn" title="Email" style={{ background: '#2b2a28' }}>
+                      <Mail size={20} strokeWidth={1.5} />
                     </a>
                   )}
                 </div>
               )}
             </>
           )}
-          {hasPublicCardProfile && galerie?.userId ? (
-            <Link to={'/card/' + galerie.userId} className="cg-footer-copy cg-footer-copy-link">
-              {tt('cg.galerie_creata_cu_mina')}
-            </Link>
-          ) : (
-            <p className="cg-footer-copy">{tt('cg.galerie_creata_cu_mina')}</p>
-          )}
+          {/* Every gallery sent is a small showcase for Mina: the line leads to Mina. */}
+          <a href="/" className="cg-footer-copy cg-footer-copy-link">
+            {tt('cg.galerie_creata_cu_mina')}
+          </a>
         </footer>
       </div>
 
