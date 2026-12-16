@@ -479,7 +479,8 @@ export default function GalleryDetailView({
   const [creatingFolder, setCreatingFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [savingNewFolder, setSavingNewFolder] = useState(false)
-  const [photoSort, setPhotoSort] = useState('upload')
+  // File-name order by default, the same order the client sees.
+  const [photoSort, setPhotoSort] = useState('name')
   const [folderMenuPosition, setFolderMenuPosition] = useState(null)
   const [selectedKeys, setSelectedKeys] = useState(new Set())
   const [batchDeleting, setBatchDeleting] = useState(false)
