@@ -40,7 +40,7 @@ GALERII
 - Fotograful primește un email cu 7 zile înainte de expirare.
 - Tot cu 7 zile înainte, clienții galeriei primesc și ei un email („disponibilă până pe …”), la adresele lăsate de ei: când fotograful le-a trimis linkul pe email din Mina sau când și-au lăsat emailul la selecție.
 - În lista Galerii există filtrul „Expiră curând” (galeriile active care expiră în următoarele 30 de zile).
-- În pagina galeriei, sub fiecare poză apare numele fișierului, câți clienți au pus-o la favorite (♥ 2) și de câte ori a fost descărcată de clienți (↓ 3); din meniul „Ordine” pozele se pot ordona după încărcare, nume fișier, cele mai descărcate sau cele mai alese (apare când există selecții).
+- În pagina galeriei, sub fiecare poză apare numele fișierului, câți clienți au pus-o la favorite (♥ 2) și de câte ori a fost descărcată de clienți (↓ 3); din meniul „Ordine” pozele se pot ordona după nume fișier (implicit), încărcare, cele mai descărcate sau cele mai alese (apare când există selecții). Clientul vede pozele din fiecare folder în ordinea numelui fișierului (numerotarea camerei), oricum ar fi fost urcate.
 - În setările galeriei, „Limba galeriei pentru client” (automat, română sau engleză) stabilește limba în care clientul vede galeria și primește emailurile.
 - Clientul vede expirarea doar în ultimele 14 zile: un text auriu lângă butonul Descarcă (pe telefon, deasupra fotografiilor) care numără zilele rămase („Expiră în 5 zile”, „mâine”, „azi”). Până atunci nu apare nicio dată, ca accentul să fie pe fotografii.
 - O galerie expirată trece în Coș, unde poate fi restaurată 30 de zile; apoi se șterge definitiv.
