@@ -1040,3 +1040,9 @@
 - 8 fișiere de 5 bytes rămăseseră în B2 sub `galerii/qa-worker-{timp}/` de la rulări oprite ale `scripts/qa-worker-e2e.mjs`. Acum verificarea de noapte le șterge, doar pe cele cu id `qa-worker-{cifre}` și fără galerie (`qa-test-files.service.js`, test nou); nu mai apar în lista de orfane; raportul are `qaTestFoldersDeleted`
 - Verificare: teste 221/221, funcțiile se încarcă local; ștergerea efectivă se vede în raportul de la 04:00 (17 dec) — de confirmat (`adminStorageReports/latest`: `orphanBytes` 0, `qaTestFoldersDeleted` 8)
 - ImprovMX: DNS-ul (MX mx1/mx2.improvmx.com, SPF include:spf.improvmx.com) era deja pus; Daniel creează contul pentru hello@cloudbymina.com
+
+### 2026-12-16 — hello@cloudbymina.com primește emailuri (ImprovMX)
+
+- Daniel a creat contul ImprovMX (lapadusdaniel@gmail.com); am adăugat domeniul cloudbymina.com cu `*@` și `hello@` → lapadusdaniel@gmail.com. DNS-ul exista deja la Hostinger (MX mx1/mx2.improvmx.com, SPF include:spf.improvmx.com); ImprovMX: toate 3 bifate, „Forwarding” verde
+- Test cap-coadă: formularul de contact de pe cloudbymina.com (Test Claude / test@example.com) → Resend → hello@cloudbymina.com → ImprovMX → Gmail-ul lui Daniel, „Contact nou: Test Claude”, la 21:00 UTC, în Inbox (categoria Actualizări)
+- Înainte, mesajele din formular și alertele de stocare către hello@ nu ajungeau nicăieri (MX către ImprovMX, fără cont)
