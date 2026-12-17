@@ -1,5 +1,6 @@
 const { Resend } = require('resend')
 const EN = require('./email-templates-en')
+const REMINDER = require('./unsent-selection-reminder.service')
 
 const FALLBACK_PLAN_BY_PRICE_ID = Object.freeze({
   price_1T6a3S1ax2jGrLZHmevohZWA: 'Esențial',
@@ -779,6 +780,29 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     }
   }
 
+  // A client chose photos but has not sent the selection for a day.
+  async function sendUnsentSelectionReminderEmail({
+    toEmail,
+    galleryName,
+    clientName,
+    favoritesCount,
+    language,
+  } = {}) {
+    const lang = EN.normalizeEmailLanguage(language) === 'en' ? 'en' : 'ro'
+    const to = normalizeEmail(toEmail)
+    if (!to) {
+      return { skipped: true, reason: 'missing_to_email' }
+    }
+    const count = Math.max(0, Number(favoritesCount) || 0)
+    await resend.emails.send({
+      from: fromEmail,
+      to: [to],
+      subject: sanitize(REMINDER.reminderSubject({ clientName, galleryName, count, lang })).slice(0, 190),
+      html: REMINDER.buildReminderEmailHtml({ clientName, galleryName, count, dashboardUrl, lang }),
+    })
+    return { skipped: false, email: to }
+  }
+
   async function sendGalleryLinkEmail({
     toEmail,
     clientName,
@@ -851,6 +875,7 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     sendContactNotificationEmail,
     sendAdminNoticeEmail,
     sendSelectionFinalizedNotificationEmail,
+    sendUnsentSelectionReminderEmail,
     sendGalleryLinkEmail,
   }
 }
