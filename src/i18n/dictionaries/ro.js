@@ -128,7 +128,7 @@ export default {
   "reg.disabled": "Înregistrarea cu Email/Parolă nu este activă. Activează provider-ul în Firebase Console.",
   "reg.emailExists": "Există deja un cont cu acest email.",
   "reg.error": "Eroare la înregistrare. Încearcă din nou.",
-  "reg.tagline": "Platforma de livrare galerii pentru fotografii din România.",
+  "reg.tagline": "Platforma de livrare galerii pentru fotografi din România.",
   "reg.name": "Nume",
   "reg.namePlaceholder": "Ion Popescu",
   "reg.brand": "Brand",
