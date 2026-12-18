@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { auth } from '../firebase'
 import { useI18n } from '../i18n'
+import GoogleSignInButton from './GoogleSignInButton'
 
 const authService = getAppServices().auth
 
@@ -303,6 +304,12 @@ function Login({ onLogin, onSwitchToRegister }) {
             )
           ) : (
             <>
+              <GoogleSignInButton
+                disabled={loading}
+                onNewAccount={onLogin}
+                onExistingAccount={onLogin}
+              />
+
               <form onSubmit={handleSubmit}>
                 <div style={{ marginBottom: '16px' }}>
                   <label style={{
