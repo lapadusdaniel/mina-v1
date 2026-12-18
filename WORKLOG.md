@@ -1053,3 +1053,11 @@
 - Regula (`unsent-selection-reminder.service.js`, 3 teste): poze alese, status ≠ trimis, nicio schimbare de 24 h, atinsă în ultimele 14 zile, galerie activă (nu coș/arhivă) → email către fotograf în limba contului („[Mina] Maria a ales 34 fotografii în Botez Theo (netrimisă încă)”, buton „Vezi selecția în Mina”); `unsentReminderFor` pe selecție ține minte versiunea, deci o nouă schimbare a clientului pornește din nou așteptarea; max. 100 de emailuri pe rulare
 - `email.service.js`: `sendUnsentSelectionReminderEmail` (RO/EN)
 - Verificare: teste 224/224, funcțiile se încarcă local, „Successful create operation”. La publicare nu exista nicio selecție netrimisă cu poze (Botez Theo: „123” și „lapadus daniel” trimise, „Test verificare” goală; Nunta Madalina arhivată), deci primul email real apare la prima selecție netrimisă a unui client — de confirmat atunci
+
+### 2026-12-18 — Autentificare cu Google (publicat)
+
+- Commits `8c297da`, `99d336d`, branch `feature/google-sign-in`; hosting publicat după „Da, publică”
+- Cod: `authService.signInWithGoogle` (fereastră Google, redirecționare dacă e blocată; cont nou = același profil ca formularul: Free, limbă, `setariFotografi`); `GoogleSignInButton.jsx` pe `/register` (cu Termeni/Confidențialitate) și `/login`; `App.jsx` neatins (contul nou trece prin `onRegister`, cel existent prin `onLogin`); CSP: `apis.google.com` în script-src/connect-src, frame-src `'self'` + firebaseapp.com + accounts.google.com; `.env` local: `VITE_FIREBASE_AUTH_DOMAIN=cloudbymina.com` (notat în `.env.example`)
+- Consolă (Chrome, contul lui Daniel): Firebase Auth → Google pornit (nume public „Mina”, suport lapadusdaniel@gmail.com); domeniu autorizat cloudbymina.com (lipsea); Google Cloud: client OAuth cu origin `https://cloudbymina.com` și redirect `https://cloudbymina.com/__/auth/handler`; branding cu linkuri (acasă, /confidentialitate, /termeni), email dezvoltator, verificat și publicat; aplicația „In production”, External. „Essential Contacts” amânat (decizia lui Daniel)
+- Corectură: `reg.tagline` „pentru fotografi din România” (era „fotografii” = poze)
+- Verificare: teste 224/224, build PASS; live pe /login: butonul apare, apăsarea duce la Google („Sign in to continue to Mina”, redirect_uri cloudbymina.com/__/auth/handler), fără erori CSP; intrarea efectivă cu un cont Google o testează Daniel
