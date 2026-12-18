@@ -1046,3 +1046,10 @@
 - Daniel a creat contul ImprovMX (lapadusdaniel@gmail.com); am adăugat domeniul cloudbymina.com cu `*@` și `hello@` → lapadusdaniel@gmail.com. DNS-ul exista deja la Hostinger (MX mx1/mx2.improvmx.com, SPF include:spf.improvmx.com); ImprovMX: toate 3 bifate, „Forwarding” verde
 - Test cap-coadă: formularul de contact de pe cloudbymina.com (Test Claude / test@example.com) → Resend → hello@cloudbymina.com → ImprovMX → Gmail-ul lui Daniel, „Contact nou: Test Claude”, la 21:00 UTC, în Inbox (categoria Actualizări)
 - Înainte, mesajele din formular și alertele de stocare către hello@ nu ajungeau nicăieri (MX către ImprovMX, fără cont)
+
+### 2026-12-18 — Email automat pentru selecțiile netrimise (publicat)
+
+- Commit `714b159`, branch `feature/unsent-selection-reminder`; funcția nouă `remindUnsentSelections` (europe-west1, din oră în oră) creată după „Da, publică”
+- Regula (`unsent-selection-reminder.service.js`, 3 teste): poze alese, status ≠ trimis, nicio schimbare de 24 h, atinsă în ultimele 14 zile, galerie activă (nu coș/arhivă) → email către fotograf în limba contului („[Mina] Maria a ales 34 fotografii în Botez Theo (netrimisă încă)”, buton „Vezi selecția în Mina”); `unsentReminderFor` pe selecție ține minte versiunea, deci o nouă schimbare a clientului pornește din nou așteptarea; max. 100 de emailuri pe rulare
+- `email.service.js`: `sendUnsentSelectionReminderEmail` (RO/EN)
+- Verificare: teste 224/224, funcțiile se încarcă local, „Successful create operation”. La publicare nu exista nicio selecție netrimisă cu poze (Botez Theo: „123” și „lapadus daniel” trimise, „Test verificare” goală; Nunta Madalina arhivată), deci primul email real apare la prima selecție netrimisă a unui client — de confirmat atunci
