@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { useI18n } from '../i18n'
+import GoogleSignInButton from './GoogleSignInButton'
 
 const authService = getAppServices().auth
 
@@ -163,6 +164,13 @@ function Register({ onRegister, onSwitchToLogin }) {
               {error}
             </div>
           )}
+
+          <GoogleSignInButton
+            showTerms
+            disabled={loading}
+            onNewAccount={onRegister}
+            onExistingAccount={onRegister}
+          />
 
           <form onSubmit={handleSubmit}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>

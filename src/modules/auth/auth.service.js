@@ -1,8 +1,12 @@
 import {
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
+  GoogleAuthProvider,
   onAuthStateChanged,
   reload as reloadFirebaseUser,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
 } from 'firebase/auth'
@@ -160,6 +164,40 @@ export function createAuthModule({ auth, db, functions }) {
         role: 'user',
         isAdmin: false,
       })
+    },
+
+    // "Continue with Google". A first sign-in makes the same account as the
+    // form does (Free plan, language); the e-mail comes already confirmed.
+    // If the browser blocks the Google window, the page goes to Google and
+    // comes back signed in (the session watcher picks it up).
+    async signInWithGoogle() {
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      let credential
+      try {
+        credential = await signInWithPopup(auth, provider)
+      } catch (error) {
+        if (error?.code === 'auth/popup-blocked' || error?.code === 'auth/operation-not-supported-in-this-environment') {
+          await signInWithRedirect(auth, provider)
+          return { redirecting: true }
+        }
+        throw error
+      }
+      const firebaseUser = credential.user
+      const isNew = getAdditionalUserInfo(credential)?.isNewUser === true
+      const profile = await ensureUserProfileDoc(db, firebaseUser)
+      if (isNew) {
+        await setDoc(doc(db, 'setariFotografi', firebaseUser.uid), {
+          brandName: '',
+          logo: '',
+          website: '',
+          telefon: '',
+          descriere: '',
+          categorii: ['Nunți', 'Botezuri', 'Corporate', 'Portret'],
+          createdAt: new Date().toISOString(),
+        }, { merge: true }).catch(() => {})
+      }
+      return { user: normalizeUser(firebaseUser, profile), isNew }
     },
 
     async logout() {
