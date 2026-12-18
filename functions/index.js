@@ -3309,6 +3309,63 @@ exports.onSelectionSaved = functionsV1
     return null
   })
 
+// A client chose photos but has not pressed "Send selection" for a day: the
+// photographer gets one email about it (again only after the client changes
+// something and goes quiet once more). Only active galleries, selections
+// touched in the last 14 days.
+exports.remindUnsentSelections = onSchedule(
+  {
+    schedule: 'every 60 minutes',
+    timeZone: 'Europe/Bucharest',
+    region: 'europe-west1',
+    timeoutSeconds: 300,
+    secrets: [RESEND_API_KEY],
+  },
+  async () => {
+    const nowMs = Date.now()
+    const gallerySnaps = await db.collection('galerii').select('userId', 'nume', 'status', 'statusActiv').get()
+    let sent = 0
+    for (const galleryDoc of gallerySnaps.docs) {
+      const gallery = galleryDoc.data() || {}
+      const status = String(gallery.status || 'active')
+      if (status === 'trash' || status === 'archived' || gallery.statusActiv === false) continue
+      const ownerUid = String(gallery.userId || '').trim()
+      if (!ownerUid) continue
+
+      const clientsSnap = await db.collection('gallerySelections').doc(galleryDoc.id).collection('clients').get()
+      const due = clientsSnap.docs.filter((doc) => isUnsentReminderDue(doc.data() || {}, nowMs))
+      if (due.length === 0) continue
+
+      const photographer = await getPhotographerProfile(ownerUid)
+      if (!photographer.email) continue
+      const language = await getUserLanguage(ownerUid)
+
+      for (const doc of due) {
+        if (sent >= 100) break
+        const data = doc.data() || {}
+        try {
+          await getEmailService().sendUnsentSelectionReminderEmail({
+            toEmail: photographer.email,
+            galleryName: sanitizeDisplayName(gallery.nume || 'Galerie Mina', 160),
+            clientName: sanitizeDisplayName(data.clientName || doc.id, 120),
+            favoritesCount: unsentSelectionPhotoCount(data),
+            language,
+          })
+          // Remember which version of the selection this email was about.
+          await doc.ref.set({
+            unsentReminderFor: unsentToMillis(data.updatedAt),
+            unsentReminderSentAt: admin.firestore.FieldValue.serverTimestamp(),
+          }, { merge: true })
+          sent += 1
+        } catch (error) {
+          logger.error('remindUnsentSelections failed', { galleryId: galleryDoc.id, clientId: doc.id, error: error?.message || String(error) })
+        }
+      }
+    }
+    logger.info('remindUnsentSelections done', { sent })
+  }
+)
+
 exports.sendWelcomeEmail = functionsV1
   .region('europe-west1')
   .runWith({ secrets: ['RESEND_API_KEY'] })
@@ -4755,6 +4812,11 @@ exports.reconcileStorageUsage = onSchedule(
 const linkPreview = require('./src/services/link-preview.service')
 const { refreshGallerySelectionSummary } = require('./src/services/selection-summary.service')
 const { isQaWorkerGalleryId } = require('./src/services/qa-test-files.service')
+const {
+  isReminderDue: isUnsentReminderDue,
+  selectionPhotoCount: unsentSelectionPhotoCount,
+  toMillis: unsentToMillis,
+} = require('./src/services/unsent-selection-reminder.service')
 
 const PREVIEW_INDEX_URL = 'https://mina-v1-aea51.web.app/index.html'
 const PREVIEW_WORKER_URL = 'https://mina-v1-r2-worker.lapadusdaniel.workers.dev'
