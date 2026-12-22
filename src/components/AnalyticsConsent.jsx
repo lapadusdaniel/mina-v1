@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { tt } from '../i18n'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   ANALYTICS_CONSENT_EVENT,
   OPEN_COOKIE_SETTINGS_EVENT,
@@ -29,12 +29,45 @@ export default function AnalyticsConsent() {
     }
   }, [])
 
+  // In a client's gallery the photos come first: a slim bar instead of the card.
+  const { pathname } = useLocation()
+  const inGallery = /^\/(g|gallery)\//.test(pathname)
+  const barRef = useRef(null)
+
+  // What floats at the bottom of the gallery (favourites pill, messages, "up")
+  // sits above the bar while it is open.
+  useEffect(() => {
+    const root = document.documentElement
+    const bar = barRef.current
+    if (!preferencesOpen || !inGallery || !bar) return undefined
+    const update = () => root.style.setProperty('--consent-bar-height', `${bar.offsetHeight}px`)
+    update()
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('resize', update)
+      root.style.removeProperty('--consent-bar-height')
+    }
+  }, [inGallery, preferencesOpen])
+
   if (!preferencesOpen) return null
 
   const choose = async (granted) => {
     await setAnalyticsConsent(granted)
     setConsent(granted)
     setPreferencesOpen(false)
+  }
+
+  if (inGallery) {
+    return (
+      <div ref={barRef} className="consent-bar" role="region" aria-label={tt('consent.preferinte_de_confidentialitate')}>
+        <p>
+          {tt('consent.short')}
+          {' '}<Link to="/confidentialitate">{tt('consent.detalii')}</Link>
+        </p>
+        <button type="button" onClick={() => choose(false)}>{tt('consent.refuz')}</button>
+        <button type="button" onClick={() => choose(true)}>{tt('consent.accept')}</button>
+      </div>
+    )
   }
 
   return (

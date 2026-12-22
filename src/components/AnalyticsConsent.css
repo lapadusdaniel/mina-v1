@@ -50,3 +50,50 @@
   .analytics-consent__actions { width: 100%; }
   .analytics-consent button { flex: 1; }
 }
+
+/* Client galleries: a slim bar at the bottom, the photos stay in view */
+.consent-bar {
+  position: fixed;
+  z-index: 10000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #ece8e1;
+  background: rgba(252, 251, 249, 0.97);
+  color: #2b2a28;
+  font-family: 'Jost', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.consent-bar p { margin: 0 8px 0 0; color: #6f6a63; font-size: 12px; line-height: 1.35; }
+.consent-bar a { color: #2b2a28; text-underline-offset: 2px; }
+.consent-bar button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #2b2a28;
+  border-radius: 3px;
+  background: transparent;
+  color: #2b2a28;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.consent-bar button:hover { background: #2b2a28; color: #fcfbf9; }
+@media (max-width: 700px) {
+  .consent-bar p { flex: 1; font-size: 11.5px; }
+  .consent-bar button { padding: 0 11px; }
+}
+
+/* Floating gallery controls move up by the bar's height while it is open */
+.cg-root .cg-fav-pill,
+.cg-fav-toast,
+.cg-scroll-top-btn,
+.cg-photo-link-toast,
+.cg-cover-count,
+.cg-download-manager {
+  margin-bottom: var(--consent-bar-height, 0px);
+}
