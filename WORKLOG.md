@@ -1061,3 +1061,10 @@
 - Consolă (Chrome, contul lui Daniel): Firebase Auth → Google pornit (nume public „Mina”, suport lapadusdaniel@gmail.com); domeniu autorizat cloudbymina.com (lipsea); Google Cloud: client OAuth cu origin `https://cloudbymina.com` și redirect `https://cloudbymina.com/__/auth/handler`; branding cu linkuri (acasă, /confidentialitate, /termeni), email dezvoltator, verificat și publicat; aplicația „In production”, External. „Essential Contacts” amânat (decizia lui Daniel)
 - Corectură: `reg.tagline` „pentru fotografi din România” (era „fotografii” = poze)
 - Verificare: teste 224/224, build PASS; live pe /login: butonul apare, apăsarea duce la Google („Sign in to continue to Mina”, redirect_uri cloudbymina.com/__/auth/handler), fără erori CSP; intrarea efectivă cu un cont Google o testează Daniel
+
+### 2026-12-22 — Bară mică de cookies în galeriile clienților (publicat)
+
+- Commit `1585e52`, branch `fix/small-consent-in-galleries`; hosting publicat după „Da, publică”
+- Pe telefon, mesajul despre cookies acoperea cam o treime din ecran, peste copertă și poze. Pe `/g/…` și `/gallery/…` e acum o bară de 53 px jos, cu „Refuz” și „Accept” la fel de vizibile (`AnalyticsConsent.jsx/.css`); restul site-ului păstrează mesajul mare
+- Pastila de favorite, confirmările, săgeata „sus”, descărcarea și numărul de fotografii urcă deasupra barei cât e deschisă (`--consent-bar-height`)
+- Verificare: teste 224/224, build PASS; local, telefon simulat și 1440 px, plus live pe galeria AAST: bara apare, „Refuz” o închide, alegerea se ține minte, Google Analytics nu pornește

@@ -714,6 +714,8 @@ export default {
   "consent.detalii": "Detalii",
   "consent.refuz": "Refuz",
   "consent.accept_analytics": "Accept Analytics",
+  "consent.accept": "Accept",
+  "consent.short": "Google Analytics, pentru statistici de utilizare, doar cu acordul tău.",
   "billset.name_company": "Nume companie",
   "billset.name_person": "Nume persoană",
   "sub.addon_price": "49 lei/lună",
