@@ -1076,3 +1076,10 @@
 - `zip-download.js`: pozele rămân în Blob-ul lor (browserul le poate ține pe disc), în memorie stau doar antetele; pe telefon arhivele au cel mult 256 MB (3 pentru AAST); o poză care nu se poate citi nu mai strică arhiva. `ClientGallery.jsx` neatins
 - Verificare: teste 226/226, build PASS; Chrome pe Mac, 316 poze de test: memoria paginii 964 MB → 160 MB; 1.000 de poze × 5 MB: maximum 172 MB, 20 de arhive valide; live pe AAST la mărime de telefon: oprit după 14 poze, arhiva are 14
 - Neverificat pe un telefon real. Observat live: circa 1,7 s de poză, una câte una (cam 9 minute pentru 316)
+
+### 2026-12-23 — Descărcare ZIP de circa 6 ori mai rapidă (publicat)
+
+- Commit `a1defd9`, branch `feature/faster-zip-download`; hosting publicat după „Da, publică”
+- În galeria clientului se descarcă 6 poze deodată (`ZIP_PARALLEL_DOWNLOADS`, `loadItem` în `download-queue.js`), adăugate în arhivă tot în ordine; „Oprește” le anulează pe toate. Modificare mică în `ClientGallery.jsx`, cu acordul lui Daniel
+- Măsurat pe Worker: 1,64 s/poză una câte una, 0,46 s cu 4, 0,29 s cu 6; limita de cereri e pe fișier, deci nu e atinsă
+- Verificare: teste 228/228, build PASS; local, telefon simulat, toată galeria AAST: 316/316 poze în 86 s, 3 arhive valide, cu oprire și reluare; live: 31 de poze în circa 10 s, arhiva are 31, fără erori. Neverificat pe un telefon real
