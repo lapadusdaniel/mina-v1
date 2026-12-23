@@ -170,7 +170,7 @@ mina-v1/
 
 **Media:** upload cu progres și anulare, derivate `originals/`, `medium/`, `thumbnails/`, ștergere individuală și în masă, cotă de stocare impusă în Worker, reconciliere zilnică a stocării cu B2.
 
-**Galeria clientului:** acces prin slug, lightbox, liste multiple de favorite, selecție finalizată / redeschisă, recenzii, descărcare individuală și **ZIP** (favorite sau toată galeria; peste 1,5 GB, sau 512 MB pe telefon, se împarte în părți), share.
+**Galeria clientului:** acces prin slug, lightbox, liste multiple de favorite, selecție finalizată / redeschisă, recenzii, descărcare individuală și **ZIP** (favorite sau toată galeria; peste 1,5 GB, sau 256 MB pe telefon, se împarte în părți), share.
 
 **Previzualizare link galerie:** `/g/**` trece prin funcția `galleryLinkPreview` (rewrite în `firebase.json`), care pune în `index.html` titlul, brandul și coperta (`/g/{slug}/coperta.jpg`); galeriile cu parolă arată imaginea generală. La deploy: întâi funcția, apoi hosting.
 

@@ -4,9 +4,10 @@ import { Zip, ZipPassThrough } from 'fflate'
 // building the archive stays fast and light on the CPU, even on phones.
 
 // A part is closed once it reaches this size, so a very large selection never
-// has to sit in the browser's memory as one huge archive.
+// has to be held by the browser as one huge archive. Phones get smaller parts:
+// they have less room, both in memory and for the browser's temporary files.
 export const ZIP_PART_LIMIT_DESKTOP = 1536 * 1024 * 1024
-export const ZIP_PART_LIMIT_MOBILE = 512 * 1024 * 1024
+export const ZIP_PART_LIMIT_MOBILE = 256 * 1024 * 1024
 
 // Control characters are stripped on purpose: they are not allowed in file names.
 // eslint-disable-next-line no-control-regex
@@ -68,6 +69,7 @@ export function createZipSession(options = {}) {
   const save = options.save || saveBlob
 
   let part = null
+  let source = null // the photo being added now: { blob, data }
   let partNumber = 0
   let savedParts = 0
   let multiPart = Boolean(options.multiPart)
@@ -78,7 +80,10 @@ export function createZipSession(options = {}) {
     let failure = null
     const zip = new Zip((error, chunk) => {
       if (error) { failure = error; return }
-      chunks.push(chunk)
+      // The photo itself stays in its Blob, which the browser can keep on disk.
+      // Holding the bytes here instead put the whole archive in the page's
+      // memory, and Chrome on Android closed the page ("Aw, Snap!").
+      chunks.push(source && chunk === source.data ? source.blob : chunk)
     })
     partNumber += 1
     // Once one archive has been saved, every later one is numbered.
@@ -105,6 +110,8 @@ export function createZipSession(options = {}) {
     /** Adds one photo; closes the current part first if this photo would overflow it. */
     async addFile(name, blob) {
       const size = Number(blob?.size) || 0
+      // Read first: a photo that cannot be read must not leave a broken entry.
+      const data = new Uint8Array(await blob.arrayBuffer())
       if (part && part.files > 0 && part.bytes + size > partLimitBytes) {
         multiPart = true
         closePart()
@@ -119,8 +126,12 @@ export function createZipSession(options = {}) {
       entry.os = 3
       entry.attrs = (0o100644 << 16) >>> 0
       part.zip.add(entry)
-      const data = new Uint8Array(await blob.arrayBuffer())
-      entry.push(data, true)
+      source = { blob, data }
+      try {
+        entry.push(data, true)
+      } finally {
+        source = null
+      }
       const error = part.getError()
       if (error) throw error
       part.bytes += size
