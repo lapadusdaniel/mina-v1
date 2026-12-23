@@ -10,6 +10,7 @@ import {
   uploadPoza,
   uploadToPath,
 } from '../../r2'
+import { deletePhotosInGroups, requestBulkDelete } from './bulk-delete'
 
 export function createMediaModule() {
   return {
@@ -43,6 +44,16 @@ export function createMediaModule() {
 
     async deletePhoto(photoKey, idToken) {
       return deletePoza(photoKey, idToken)
+    },
+
+    /** Deletes many photos of one gallery; returns { deleted, failed } (photo keys). */
+    async deletePhotos(galleryId, photoKeys, { getIdToken, onDeleted } = {}) {
+      return deletePhotosInGroups(photoKeys, {
+        getIdToken,
+        deleteGroup: (keys, idToken) => requestBulkDelete({ galleryId, keys, idToken }),
+        deleteOne: deletePoza,
+        onDeleted,
+      })
     },
 
     async deleteGalleryAssets(galleryId, idToken, _ownerUid = '') {

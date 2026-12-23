@@ -14,6 +14,7 @@ import { clientFileName } from '../src/modules/galleries/photo-save.js'
 import { sanitizeZipBaseName, uniqueEntryName } from '../src/modules/galleries/zip-download.js'
 import { MAX_ZIP_SELECTION, photoKeyCode } from '../src/modules/galleries/zip-selection.js'
 import { planZip, writeZip } from './zip-stream.js'
+import { MAX_DELETE_PHOTOS, decodeXml, deleteFiles, deleteRequestXml, failedKeysFromXml, photoFileKeys } from './bulk-delete.js'
 
 // Single presigned PUT; large camera JPEGs and TIFFs fit comfortably.
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
@@ -200,6 +201,41 @@ async function b2Delete(key, env) {
     const text = await res.text()
     throw new Error(`B2 delete failed: ${res.status} ${text.slice(0, 200)}`)
   }
+}
+
+/** Deletes up to 1000 files in one call; resolves to the keys that failed. */
+async function b2DeleteMany(keys, env) {
+  const endpoint = String(env.B2_ENDPOINT || '').trim()
+  const bucket = String(env.B2_BUCKET_NAME || '').trim()
+  const region = endpoint.split('.')[1] || 'us-east-005'
+  const url = `https://${bucket}.${endpoint}/?delete=`
+  const payload = deleteRequestXml(keys)
+  const md5 = new Uint8Array(await crypto.subtle.digest('MD5', new TextEncoder().encode(payload)))
+  const datetime = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '').slice(0, 15) + 'Z'
+
+  const headers = await signRequest({
+    method: 'POST',
+    url,
+    headers: {
+      'content-md5': btoa(String.fromCharCode(...md5)),
+      'content-type': 'application/xml',
+      host: `${bucket}.${endpoint}`,
+      'x-amz-content-sha256': await sha256Hex(payload),
+      'x-amz-date': datetime,
+    },
+    payload,
+    region,
+    service: 's3',
+    keyId: String(env.B2_KEY_ID || '').trim(),
+    appKey: String(env.B2_APPLICATION_KEY || '').trim(),
+    date: datetime.slice(0, 8),
+    datetime,
+  })
+
+  const res = await fetch(url, { method: 'POST', headers, body: payload })
+  const body = await res.text()
+  if (!res.ok) throw new Error(`B2 bulk delete failed: ${res.status} ${body.slice(0, 200)}`)
+  return failedKeysFromXml(body)
 }
 
 async function b2List(prefix, env) {
@@ -1266,6 +1302,45 @@ async function listZipFiles({ galleryId, photos, env }) {
     .map(({ clientName, ...object }) => ({ ...object, name: uniqueEntryName(clientName, usedNames) }))
 }
 
+/** POST /delete-photos { galleryId, keys }: the owner deletes many photos at once. */
+async function handleDeletePhotos({ request, env }) {
+  const authContext = await requireAuthContext(request, env)
+  if (authContext.error) return authContext.error
+  const body = await request.json().catch(() => null)
+  const galleryId = String(body?.galleryId || '')
+  if (!/^[\w-]{1,128}$/.test(galleryId)) return text('Missing or invalid galleryId', 400)
+  const keys = Array.isArray(body?.keys) ? [...new Set(body.keys)] : []
+  const valid = keys.length > 0 && keys.length <= MAX_DELETE_PHOTOS && keys.every((key) => {
+    const info = typeof key === 'string' ? parsePathInfo(key) : null
+    return info?.kind === 'gallery-file' && info.key === key && info.galleryId === galleryId && info.variant === 'originals'
+  })
+  if (!valid) return text('Invalid keys', 400)
+  const access = await assertWritablePathAccess(parsePathInfo(keys[0]), authContext, env)
+  if (!access.ok) return text(access.message, access.status)
+
+  // Sizes first, so the used storage goes down by exactly what is deleted.
+  const listed = await b2List(`galerii/${galleryId}/`, env)
+  if (listed.error) return text(listed.error, 500)
+  const sizes = new Map(listed.objects.map((object) => [decodeXml(object.key), object.size]))
+
+  const files = keys.flatMap(photoFileKeys)
+  const notDeleted = await deleteFiles(files, {
+    deleteMany: (part) => b2DeleteMany(part, env),
+    deleteOne: (key) => b2Delete(key, env),
+  })
+  const bytes = files.reduce((sum, key) => sum + (notDeleted.has(key) ? 0 : sizes.get(key) || 0), 0)
+  if (bytes > 0) {
+    // The photos are gone either way; the daily check corrects a missed update.
+    await syncStorageUsedDelta({ uid: authContext.uid, deltaBytes: -bytes, env })
+      .then(() => applyQuotaCacheDelta(authContext.uid, -bytes))
+      .catch((error) => {
+        console.error('Storage update after bulk delete failed:', error?.message)
+        invalidateQuotaCache(authContext.uid)
+      })
+  }
+  return json({ deleted: keys.filter((key) => !photoFileKeys(key).some((file) => notDeleted.has(file))), bytes }, 200)
+}
+
 async function handleZipLink({ request, shareToken, unlockToken, env }) {
   if (!zipDownloadsEnabled(env)) return text('ZIP downloads are off', 404)
   const body = await request.json().catch(() => null)
@@ -1391,6 +1466,10 @@ export default {
       }
       if (request.method === 'GET' && url.pathname.startsWith('/zip/')) {
         return await handleZipDownload({ url, env, ctx })
+      }
+
+      if (request.method === 'POST' && url.pathname === '/delete-photos') {
+        return await handleDeletePhotos({ request, env })
       }
 
       // ── POST /presign ──

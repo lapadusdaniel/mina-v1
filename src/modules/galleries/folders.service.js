@@ -160,6 +160,17 @@ export function createFoldersService({ db }) {
       await deleteDoc(doc(db, 'galerii', galleryId, 'photos', toPhotoDocId(photoKey))).catch(() => {})
     },
 
+    async deletePhotosMetadata(galleryId, photoKeys = []) {
+      if (!galleryId) return
+      for (let i = 0; i < photoKeys.length; i += 400) {
+        const batch = writeBatch(db)
+        photoKeys.slice(i, i + 400).forEach((key) => {
+          batch.delete(doc(db, 'galerii', galleryId, 'photos', toPhotoDocId(key)))
+        })
+        await batch.commit()
+      }
+    },
+
     async deletePhotoMetadataByFolder(galleryId, folderId) {
       if (!galleryId || !folderId) return { count: 0, keys: [], totalSize: 0 }
       const photosRef = collection(db, 'galerii', galleryId, 'photos')
