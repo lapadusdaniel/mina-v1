@@ -25,7 +25,7 @@
     "preflight": "npm run check:env && npm run build",
     "preflight:live": "npm run check:env:live && npm run test && npm run build",
     "worker:whoami": "npx --yes wrangler whoami",
-    "deploy:worker": "npx --yes wrangler deploy --config worker/wrangler.toml --keep-vars",
+    "deploy:worker": "npx --yes -p node@22 -p wrangler wrangler deploy --config worker/wrangler.toml --keep-vars",
     "deploy:rules": "test -n \"$FIREBASE_PROJECT_ID\" || (echo \"ERROR: seteaza FIREBASE_PROJECT_ID\" && exit 1); npx --yes firebase-tools deploy --only firestore:rules --project \"$FIREBASE_PROJECT_ID\"",
     "deploy:hosting": "test -n \"$FIREBASE_PROJECT_ID\" || (echo \"ERROR: seteaza FIREBASE_PROJECT_ID\" && exit 1); npx --yes firebase-tools deploy --only hosting --project \"$FIREBASE_PROJECT_ID\""
   },

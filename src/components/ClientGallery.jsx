@@ -56,6 +56,7 @@ import {
   ZIP_PART_LIMIT_DESKTOP,
   ZIP_PART_LIMIT_MOBILE,
 } from '../modules/galleries/zip-download';
+import { requestServerZip, startServerZip } from '../modules/galleries/server-zip';
 
 const VALID_THEMES = ['minimal'];
 const BATCH_SIZE = 24;
@@ -2087,11 +2088,42 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     );
     if (!accepted) return;
 
+    const zipName = `${galerie?.nume || 'galerie'}${doarFavorite ? ` - ${selectionTitle}` : ''}`;
+    // First choice: one ZIP made by the server, downloaded like any other file.
+    setDownloadingAll(true);
+    let serverZip;
+    try {
+      serverZip = await requestServerZip({
+        galleryId: galerie?.id,
+        name: zipName,
+        photoKeys: doarFavorite ? targets.map((p) => p.key) : null,
+      });
+    } finally {
+      setDownloadingAll(false);
+    }
+    if (serverZip) {
+      setDownloadManager({
+        ...EMPTY_DOWNLOAD_MANAGER,
+        visible: true,
+        status: 'server',
+        totalCount: serverZip.count,
+        totalBytes: serverZip.bytes,
+      });
+      startServerZip(serverZip.url);
+      recordPhotoDownloads(serverZip.count, targets.map((p) => p.key), { source: 'bulk', bulkStart: true });
+      if (allowReviews && askReviewAfterDownload) {
+        setReviewNudge(true);
+        window.setTimeout(() => setReviewNudge(false), 1800);
+      }
+      return;
+    }
+
+    // Otherwise the page builds the ZIP itself.
     const queue = createDownloadQueue(targets);
     const onPhone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px)').matches;
     const partLimitBytes = onPhone ? ZIP_PART_LIMIT_MOBILE : ZIP_PART_LIMIT_DESKTOP;
     queue.zip = createZipSession({
-      baseName: `${galerie?.nume || 'galerie'}${doarFavorite ? ` - ${selectionTitle}` : ''}`,
+      baseName: zipName,
       partLimitBytes,
       multiPart: queue.totalBytes > partLimitBytes,
     });
@@ -3028,7 +3060,28 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         </button>
       )}
 
-      {downloadManager.visible && (
+      {downloadManager.visible && downloadManager.status === 'server' && (
+        <aside className="cg-download-manager" aria-live="polite" aria-label={tt('cg.starea_descarcarii_galeriei')}>
+          <div className="cg-download-manager-head">
+            <div>
+              <h3>{tt('cg.dl_server_title')}</h3>
+              <p>{galerie?.nume || tt('cg.galerie_mina')}</p>
+            </div>
+          </div>
+          <div className="cg-download-manager-body">
+            <div className="cg-download-manager-progress-copy">
+              <strong>{tt('cg.dl_server_summary', { n: downloadManager.totalCount })}</strong>
+              <span>{formatDownloadBytes(downloadManager.totalBytes)}</span>
+            </div>
+            <p className="cg-download-manager-note">{tt('cg.dl_server_note')}</p>
+            <div className="cg-download-manager-actions">
+              <button type="button" className="is-primary" onClick={() => setDownloadManager((prev) => ({ ...prev, visible: false }))}>{tt('cg.inchide')}</button>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {downloadManager.visible && downloadManager.status !== 'server' && (
         <aside
           className={`cg-download-manager ${downloadManager.collapsed ? 'is-collapsed' : ''}`}
           aria-live="polite"
