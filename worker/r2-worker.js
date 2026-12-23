@@ -10,6 +10,11 @@
  *   - B2_APPLICATION_KEY
  */
 
+import { clientFileName } from '../src/modules/galleries/photo-save.js'
+import { sanitizeZipBaseName, uniqueEntryName } from '../src/modules/galleries/zip-download.js'
+import { MAX_ZIP_SELECTION, photoKeyCode } from '../src/modules/galleries/zip-selection.js'
+import { planZip, writeZip } from './zip-stream.js'
+
 // Single presigned PUT; large camera JPEGs and TIFFs fit comfortably.
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 const PRESIGN_EXPIRES_SECONDS = 3600
@@ -1233,6 +1238,109 @@ function publicAssetCacheControl(shareToken = '', unlockToken = '') {
 
 // ── EXPORT ────────────────────────────────────────────────────────────────────
 
+// ── ZIP DOWNLOADS ────────────────────────────────────────────────────────────
+// A browser download cannot send headers (password, sign-in), so the page first
+// asks for a signed link (POST /zip-link), then the browser opens it (GET /zip/…).
+
+const ZIP_LINK_TTL_SECONDS = 2 * 3600
+
+function zipDownloadsEnabled(env) {
+  return String(env.ZIP_DOWNLOADS || '').trim() === 'on' && Boolean(String(env.STORAGE_SYNC_SECRET || '').trim())
+}
+
+async function signZipLink({ galleryId, name, expires, photos }, env) {
+  const secret = String(env.STORAGE_SYNC_SECRET || '').trim()
+  return hmacSha256Hex(secret, ['mina-zip-link', galleryId, name, expires, photos].join('\n'))
+}
+
+/** The gallery's originals, or only the chosen ones, with the names the client sees. */
+async function listZipFiles({ galleryId, photos, env }) {
+  const result = await b2List(`galerii/${galleryId}/originals/`, env)
+  if (result.error) throw new Error(result.error)
+  const chosen = photos ? new Set(photos.match(/.{6}/g) || []) : null
+  const usedNames = new Set()
+  return result.objects
+    .filter((object) => !object.key.endsWith('/') && (!chosen || chosen.has(photoKeyCode(object.key))))
+    .map((object) => ({ ...object, clientName: clientFileName(object.key) }))
+    .sort((a, b) => a.clientName.localeCompare(b.clientName, 'en', { numeric: true }))
+    .map(({ clientName, ...object }) => ({ ...object, name: uniqueEntryName(clientName, usedNames) }))
+}
+
+async function handleZipLink({ request, shareToken, unlockToken, env }) {
+  if (!zipDownloadsEnabled(env)) return text('ZIP downloads are off', 404)
+  const body = await request.json().catch(() => null)
+  const galleryId = String(body?.galleryId || '')
+  if (!/^[\w-]{1,128}$/.test(galleryId)) return text('Missing or invalid galleryId', 400)
+  let photos = ''
+  if (body?.photos != null) {
+    const valid = Array.isArray(body.photos)
+      && body.photos.length > 0
+      && body.photos.length <= MAX_ZIP_SELECTION
+      && body.photos.every((code) => /^[0-9a-z]{6}$/.test(code))
+    if (!valid) return text('Invalid photos', 400)
+    photos = body.photos.join('')
+  }
+  const access = await assertPublicGalleryAccessOrOwner({
+    galleryId, shareToken, unlockToken, variant: 'originals', request, env,
+  })
+  if (!access.ok) return text(access.message, access.status)
+
+  const files = await listZipFiles({ galleryId, photos, env })
+  if (files.length === 0) return text('No photos', 404)
+  const name = sanitizeZipBaseName(body?.name)
+  const expires = String(Math.floor(Date.now() / 1000) + ZIP_LINK_TTL_SECONDS)
+  const signature = await signZipLink({ galleryId, name, expires, photos }, env)
+  const query = new URLSearchParams({ e: expires, s: signature, ...(photos ? { p: photos } : {}) })
+  return json({
+    path: `zip/${galleryId}/${encodeURIComponent(name)}.zip?${query}`,
+    count: files.length,
+    bytes: files.reduce((sum, file) => sum + file.size, 0),
+  }, 200, { 'Cache-Control': 'no-store' })
+}
+
+async function handleZipDownload({ url, env, ctx }) {
+  if (!zipDownloadsEnabled(env)) return text('ZIP downloads are off', 404)
+  const match = url.pathname.match(/^\/zip\/([\w-]{1,128})\/([^/]+)\.zip$/)
+  if (!match) return text('Not Found', 404)
+  const galleryId = match[1]
+  const name = decodeURIComponent(match[2])
+  const expires = url.searchParams.get('e') || ''
+  const photos = url.searchParams.get('p') || ''
+  const expected = await signZipLink({ galleryId, name, expires, photos }, env)
+  if (!timingSafeEqual(url.searchParams.get('s') || '', expected)) return text('Invalid link', 403)
+  if (!(Number(expires) * 1000 > Date.now())) return text('Link expired', 403)
+
+  const files = await listZipFiles({ galleryId, photos, env })
+  if (files.length === 0) return text('No photos', 404)
+  const plan = planZip(files)
+  // Declares the exact size, so the browser shows progress.
+  const { readable, writable } = globalThis.FixedLengthStream
+    ? new globalThis.FixedLengthStream(plan.totalSize)
+    : new TransformStream()
+  const done = writeZip(plan, writable.getWriter(), async (key) => {
+    const object = await b2Get(key, env)
+    if (!object) throw new Error(`Missing photo ${key}`)
+    return object.body
+  }).catch((error) => {
+    // Also reached when the visitor cancels the download.
+    console.error(`[zip] ${galleryId}:`, error?.message || error)
+  })
+  ctx?.waitUntil?.(done)
+
+  const asciiName = name.replace(/[^\x20-\x7e]|["\\%]/g, '_')
+  return new Response(readable, {
+    status: 200,
+    headers: {
+      ...corsHeaders(),
+      'Content-Type': 'application/zip',
+      'Content-Length': String(plan.totalSize),
+      'Content-Disposition': `attachment; filename="${asciiName}.zip"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}.zip`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
 export const __workerTestables = {
   normalizePath,
   parsePathInfo,
@@ -1250,7 +1358,7 @@ export const __workerTestables = {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders() })
     }
@@ -1277,6 +1385,14 @@ export default {
     }
 
     try {
+      // ── ZIP downloads ──
+      if (request.method === 'POST' && url.pathname === '/zip-link') {
+        return await handleZipLink({ request, shareToken, unlockToken, env })
+      }
+      if (request.method === 'GET' && url.pathname.startsWith('/zip/')) {
+        return await handleZipDownload({ url, env, ctx })
+      }
+
       // ── POST /presign ──
       const isPresignRoute = url.pathname === '/presign' || url.pathname === '/presign/'
       if (request.method === 'POST' && isPresignRoute) {
