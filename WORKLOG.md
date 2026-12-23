@@ -1092,3 +1092,12 @@
 - Pagina: `server-zip.js` + `ClientGallery.jsx`; dacă serverul nu răspunde, pagina face ZIP-ul ca înainte. Se oprește din `ZIP_DOWNLOADS` în `worker/wrangler.toml`. Statistica se numără la pornire
 - Cloudflare Workers Paid (5 $/lună) activat de Daniel pe 23 dec 2026; pe Free, Worker-ul nu se poate publica (`cpu_ms`) și ZIP-urile nu ar merge. `deploy:worker` rulează cu Node 22 (wrangler nu merge cu Node 23.6)
 - Verificare: teste 237/237, build PASS; galerie de test de 5 GB în runtime-ul Cloudflare local: 1.000/1.000 poze; live, AAST: un ZIP, 316/316 poze, 565 MB, 86 s; butonul de pe site, la mărime de telefon, pornește descărcarea și pagina rămâne deschisă. Neverificat pe un telefon real
+
+### 2026-12-23 — Ștergere în masă rapidă (publicat)
+
+- Commit `99647b1`, branch `feature/fast-bulk-delete`; Worker (versiunea `128d4f21`) și hosting publicate după „Da, publică”
+- De ce: „Selectează tot” + ștergere mergea poză cu poză, cu 3 ștergeri pe rând pentru fiecare; în plus, numărul de poze și spațiul galeriei rămâneau greșite (scădeau cu o singură poză)
+- Worker: `POST /delete-photos` (doar proprietarul, doar originale din galeria lui, max 200 de poze pe cerere) șterge originalele și copiile cu un singur apel B2 (`worker/bulk-delete.js`); ce refuză B2 se reîncearcă fișier cu fișier, câte 6. Spațiul folosit scade o singură dată pe cerere
+- Pagina: grupuri de 100 (`src/modules/media/bulk-delete.js`), folosite la o poză, la selecție și la ștergerea unui folder; dacă ruta nu răspunde, șterge separat, câte 6. Numărul de poze greșit se corectează la deschiderea galeriei; după ștergerea copertei, următoarea încărcare alege alta; pozele rămase sunt anunțate
+- Verificare: teste 244/244, build PASS; semnătura cererii către B2 e identică cu cea a bibliotecii Amazon; live: ruta cere autentificare (401), fișierele de pe site sunt identice cu build-ul
+- Neverificat: o ștergere reală în B2 și butonul din dashboard (cer login)
