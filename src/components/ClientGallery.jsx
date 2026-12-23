@@ -49,6 +49,7 @@ import {
   downloadQueueSnapshot,
   formatDownloadBytes,
   processDownloadQueue,
+  ZIP_PARALLEL_DOWNLOADS,
 } from '../modules/galleries/download-queue';
 import {
   createZipSession,
@@ -2011,13 +2012,19 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       collapsed: false,
     }));
 
+    // One controller for the whole run: "Stop" cancels every photo on its way.
+    const controller = new AbortController();
+    downloadAbortRef.current = controller;
+
     try {
       const result = await processDownloadQueue(queue, {
-        downloadItem: async (item) => {
-          const controller = new AbortController();
-          downloadAbortRef.current = controller;
+        // For a ZIP, several photos are fetched at once and added in order.
+        loadItem: queue.zip
+          ? (item) => mediaService.getPhotoBlob(item.key, 'original', { signal: controller.signal })
+          : undefined,
+        parallelLoads: ZIP_PARALLEL_DOWNLOADS,
+        downloadItem: async (item, blob) => {
           if (queue.zip) {
-            const blob = await mediaService.getPhotoBlob(item.key, 'original', { signal: controller.signal });
             if (queue.stopRequested) throw new Error('stopped');
             const added = await queue.zip.addFile(clientFileName(item.key), blob);
             (queue.doneKeys ||= []).push(item.key);

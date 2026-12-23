@@ -1,3 +1,7 @@
+// Photos fetched at the same time for a ZIP. The storage server needs most of a
+// second to start each one, so fetching several is several times faster.
+export const ZIP_PARALLEL_DOWNLOADS = 6
+
 export function createDownloadQueue(items = [], options = {}) {
   const targets = Array.isArray(items) ? items.filter((item) => item?.key) : []
   return {
@@ -25,11 +29,30 @@ export function downloadQueueSnapshot(queue, status = 'running') {
   }
 }
 
+/**
+ * Handles the queue in order, one item at a time. With `loadItem`, up to
+ * `parallelLoads` items are fetched ahead and each result is passed to
+ * `downloadItem(item, loaded)`; the order and the progress stay the same.
+ */
 export async function processDownloadQueue(queue, options = {}) {
   const downloadItem = options.downloadItem
   const onProgress = options.onProgress || (() => {})
   const waitBetweenItems = options.waitBetweenItems || (() => Promise.resolve())
   if (typeof downloadItem !== 'function') throw new Error('downloadItem este obligatoriu')
+  const loadItem = typeof options.loadItem === 'function' ? options.loadItem : null
+  const parallelLoads = Math.max(1, Number(options.parallelLoads) || 1)
+  const loads = new Map() // queue index -> promise
+
+  const loadAhead = () => {
+    const end = Math.min(queue.targets.length, queue.index + parallelLoads)
+    for (let i = queue.index; i < end; i += 1) {
+      if (loads.has(i)) continue
+      const load = Promise.resolve().then(() => loadItem(queue.targets[i]))
+      // Its error is handled when its turn comes (or dropped after a stop).
+      load.catch(() => {})
+      loads.set(i, load)
+    }
+  }
 
   while (queue.index < queue.targets.length) {
     if (queue.stopRequested) return downloadQueueSnapshot(queue, 'stopped')
@@ -39,7 +62,14 @@ export async function processDownloadQueue(queue, options = {}) {
     onProgress(downloadQueueSnapshot(queue, 'running'))
 
     try {
-      const downloadedBytes = await downloadItem(item)
+      let loaded
+      if (loadItem) {
+        loadAhead()
+        const load = loads.get(queue.index)
+        loads.delete(queue.index)
+        loaded = await load
+      }
+      const downloadedBytes = await downloadItem(item, loaded)
       queue.completedCount += 1
       queue.completedBytes += Math.max(0, Number(downloadedBytes) || Number(item?.size || 0))
       queue.index += 1
