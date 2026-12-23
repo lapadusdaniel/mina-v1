@@ -1068,3 +1068,11 @@
 - Pe telefon, mesajul despre cookies acoperea cam o treime din ecran, peste copertă și poze. Pe `/g/…` și `/gallery/…` e acum o bară de 53 px jos, cu „Refuz” și „Accept” la fel de vizibile (`AnalyticsConsent.jsx/.css`); restul site-ului păstrează mesajul mare
 - Pastila de favorite, confirmările, săgeata „sus”, descărcarea și numărul de fotografii urcă deasupra barei cât e deschisă (`--consent-bar-height`)
 - Verificare: teste 224/224, build PASS; local, telefon simulat și 1440 px, plus live pe galeria AAST: bara apare, „Refuz” o închide, alegerea se ține minte, Google Analytics nu pornește
+
+### 2026-12-23 — Descărcarea ZIP nu mai umple memoria telefonului (publicat)
+
+- Commit `c3ee601`, branch `fix/zip-memory-phone`; hosting publicat după „Da, publică”
+- Un client a primit „Of, nu mai merge!” în Chrome pe Android la descărcarea galeriei AAST (316 poze, 724 MB). Cauza probabilă: arhiva se aduna în memoria paginii, până la 512 MB, plus o copie la salvare
+- `zip-download.js`: pozele rămân în Blob-ul lor (browserul le poate ține pe disc), în memorie stau doar antetele; pe telefon arhivele au cel mult 256 MB (3 pentru AAST); o poză care nu se poate citi nu mai strică arhiva. `ClientGallery.jsx` neatins
+- Verificare: teste 226/226, build PASS; Chrome pe Mac, 316 poze de test: memoria paginii 964 MB → 160 MB; 1.000 de poze × 5 MB: maximum 172 MB, 20 de arhive valide; live pe AAST la mărime de telefon: oprit după 14 poze, arhiva are 14
+- Neverificat pe un telefon real. Observat live: circa 1,7 s de poză, una câte una (cam 9 minute pentru 316)
