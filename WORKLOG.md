@@ -1083,3 +1083,12 @@
 - În galeria clientului se descarcă 6 poze deodată (`ZIP_PARALLEL_DOWNLOADS`, `loadItem` în `download-queue.js`), adăugate în arhivă tot în ordine; „Oprește” le anulează pe toate. Modificare mică în `ClientGallery.jsx`, cu acordul lui Daniel
 - Măsurat pe Worker: 1,64 s/poză una câte una, 0,46 s cu 4, 0,29 s cu 6; limita de cereri e pe fișier, deci nu e atinsă
 - Verificare: teste 228/228, build PASS; local, telefon simulat, toată galeria AAST: 316/316 poze în 86 s, 3 arhive valide, cu oprire și reluare; live: 31 de poze în circa 10 s, arhiva are 31, fără erori. Neverificat pe un telefon real
+
+### 2026-12-23 — Un singur ZIP, făcut de server (publicat)
+
+- Commit `767c80f`, branch `feature/server-zip`; Worker (versiunea `0c6375c5`), hosting și `askMinaAssistant` publicate după „Da, publică”
+- De ce: în Chrome pe iPhone, arhiva 2 voia să înlocuiască arhiva 1 nesalvată („Începi o nouă descărcare?”), iar 30 din 316 poze nu s-au descărcat (cauză neconfirmată, probabil memoria)
+- Worker: `POST /zip-link` (aceleași verificări de acces ca pozele, inclusiv parola) dă un link semnat, valabil 2 ore; `GET /zip/{galerie}/{nume}.zip` trimite arhiva direct din B2, cu mărimea anunțată (`worker/zip-stream.js`, ZIP64 peste 4 GB). O poză care nu se poate citi oprește arhiva, nu lipsește pe ascuns
+- Pagina: `server-zip.js` + `ClientGallery.jsx`; dacă serverul nu răspunde, pagina face ZIP-ul ca înainte. Se oprește din `ZIP_DOWNLOADS` în `worker/wrangler.toml`. Statistica se numără la pornire
+- Cloudflare Workers Paid (5 $/lună) activat de Daniel pe 23 dec 2026; pe Free, Worker-ul nu se poate publica (`cpu_ms`) și ZIP-urile nu ar merge. `deploy:worker` rulează cu Node 22 (wrangler nu merge cu Node 23.6)
+- Verificare: teste 237/237, build PASS; galerie de test de 5 GB în runtime-ul Cloudflare local: 1.000/1.000 poze; live, AAST: un ZIP, 316/316 poze, 565 MB, 86 s; butonul de pe site, la mărime de telefon, pornește descărcarea și pagina rămâne deschisă. Neverificat pe un telefon real
