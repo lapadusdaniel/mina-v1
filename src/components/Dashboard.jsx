@@ -483,6 +483,16 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
           storageBytes,
           poze: normalizedPhotos.length,
         }).catch(() => {})
+      } else if (
+        typeof galerie?.poze === 'number'
+        && galerie.poze !== normalizedPhotos.length
+        && uploadQueueRef.current.length === 0
+      ) {
+        // An interrupted upload or delete can leave the saved count wrong.
+        galleriesService.updateGallery(galerie.id, {
+          poze: normalizedPhotos.length,
+          storageBytes: normalizedPhotos.reduce((sum, p) => sum + Number(p?.size || 0), 0),
+        }).catch(() => {})
       }
     } catch (error) {
       console.error('Error loading poze:', error)
@@ -1118,80 +1128,74 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     uploadQueueRef.current = uploadQueueRef.current.slice(0, 1)
   }
 
+  // Deletes photos of the open gallery and updates the counts, folders and cover.
+  // The photos leave the page as they are deleted. Returns { deleted, failed }.
+  const removePhotos = async (photoKeys) => {
+    const gallery = galerieActiva
+    if (!gallery?.id) return { deleted: [], failed: photoKeys }
+    const photoByKey = new Map(pozeGalerie.map((photo) => [photo.key, photo]))
+
+    const result = await mediaService.deletePhotos(gallery.id, photoKeys, {
+      getIdToken: () => authService.getCurrentIdToken(),
+      onDeleted: async (keys) => {
+        const gone = new Set(keys)
+        setPozeGalerie((prev) => prev.filter((photo) => !gone.has(photo.key)))
+        await galleriesService.deletePhotosMetadata(gallery.id, keys)
+          .catch((error) => console.error('Error deleting photo records:', error))
+      },
+    })
+    if (result.deleted.length === 0) return result
+
+    const gone = new Set(result.deleted)
+    const remaining = pozeGalerie.filter((photo) => !gone.has(photo.key))
+    const removedByFolder = new Map()
+    let removedBytes = 0
+    result.deleted.forEach((key) => {
+      const photo = photoByKey.get(key)
+      removedBytes += Number(photo?.size || 0)
+      if (photo?.folderId) removedByFolder.set(photo.folderId, (removedByFolder.get(photo.folderId) || 0) + 1)
+    })
+    await Promise.all(galleryFolders
+      .filter((folder) => removedByFolder.has(folder.id))
+      .map((folder) => galleriesService
+        .incrementFolderPhotoCount(gallery.id, folder.id, -removedByFolder.get(folder.id))
+        .catch(() => {})))
+    syncFolderCounts(gallery.id, galleryFolders, remaining)
+
+    // increment(): an upload running at the same time adds to the same numbers.
+    const isEmpty = remaining.length === 0 && uploadQueueRef.current.length === 0
+    const patch = isEmpty
+      ? { poze: 0, storageBytes: 0 }
+      : { poze: increment(-result.deleted.length), storageBytes: increment(-removedBytes) }
+    if (gone.has(gallery.coverKey)) {
+      patch.coverKey = remaining[0]?.key || ''
+      // The next upload picks a new cover only if the open gallery has none.
+      setGalerieActiva((prev) => (prev?.id === gallery.id ? { ...prev, coverKey: patch.coverKey } : prev))
+    }
+    await galleriesService.updateGallery(gallery.id, patch)
+    return result
+  }
+
   const handleDeletePoza = async (pozaKey) => {
     if (!window.confirm(tt('dash.stergi_aceasta_poza'))) return
     try {
-      const removedPhoto = pozeGalerie.find((p) => p.key === pozaKey)
-      const idToken = await authService.getCurrentIdToken()
-      await mediaService.deletePhoto(pozaKey, idToken)
-
-      if (galerieActiva?.id) {
-        await galleriesService.deletePhotoMetadata(galerieActiva.id, pozaKey)
-        if (galleryFolders.some((folder) => folder.id === removedPhoto?.folderId)) {
-          await galleriesService.incrementFolderPhotoCount(galerieActiva.id, removedPhoto.folderId, -1).catch(() => {})
-        }
-      }
-
-      const nextPhotos = pozeGalerie.filter((p) => p.key !== pozaKey)
-      setPozeGalerie(nextPhotos)
-
-      if (galerieActiva?.id) {
-        await syncFolderCounts(galerieActiva.id, galleryFolders, nextPhotos)
-
-        const nextCoverKey = galerieActiva?.coverKey === pozaKey ? (nextPhotos[0]?.key || '') : (galerieActiva?.coverKey || '')
-        const currentPhotoCount = Number(galerieActiva?.poze ?? pozeGalerie.length ?? 0)
-        const currentBytes = Number(galerieActiva?.storageBytes || 0)
-        const removedBytes = Number(removedPhoto?.size || 0)
-        await galleriesService.updateGallery(galerieActiva.id, {
-          poze: Math.max(0, currentPhotoCount - 1),
-          storageBytes: Math.max(0, currentBytes - removedBytes),
-          coverKey: nextCoverKey,
-        })
-      }
+      const { failed } = await removePhotos([pozaKey])
+      if (failed.length > 0) alert(tt('dash.eroare_la_stergere'))
     } catch (error) {
       console.error('Error:', error)
       alert(tt('dash.eroare_la_stergere'))
     }
   }
 
-
   const handleBatchDeletePoza = async (pozaKeys) => {
     if (!pozaKeys || pozaKeys.length === 0) return
     if (!window.confirm(tt('dash.stergi_pozakeys_length_pozakeys_length', { v0: pozaKeys.length, v1: pozaKeys.length === 1 ? tt('common.photo') : tt('common.photos') }))) return
-    for (const pozaKey of pozaKeys) {
-      try {
-        const removedPhoto = pozeGalerie.find((p) => p.key === pozaKey)
-        const idToken = await authService.getCurrentIdToken()
-        await mediaService.deletePhoto(pozaKey, idToken)
-
-        if (galerieActiva?.id) {
-          await galleriesService.deletePhotoMetadata(galerieActiva.id, pozaKey)
-          if (galleryFolders.some((folder) => folder.id === removedPhoto?.folderId)) {
-            await galleriesService.incrementFolderPhotoCount(galerieActiva.id, removedPhoto.folderId, -1).catch(() => {})
-          }
-        }
-
-        setPozeGalerie((prev) => prev.filter((p) => p.key !== pozaKey))
-
-        if (galerieActiva?.id) {
-          const nextCoverKey = galerieActiva?.coverKey === pozaKey
-            ? (pozeGalerie.filter((p) => p.key !== pozaKey)[0]?.key || '')
-            : (galerieActiva?.coverKey || '')
-          const currentPhotoCount = Number(galerieActiva?.poze ?? pozeGalerie.length ?? 0)
-          const currentBytes = Number(galerieActiva?.storageBytes || 0)
-          const removedBytes = Number(removedPhoto?.size || 0)
-          await galleriesService.updateGallery(galerieActiva.id, {
-            poze: Math.max(0, currentPhotoCount - 1),
-            storageBytes: Math.max(0, currentBytes - removedBytes),
-            coverKey: nextCoverKey,
-          })
-        }
-      } catch (error) {
-        console.error('Error deleting photo:', pozaKey, error)
-      }
-    }
-    if (galerieActiva?.id) {
-      await syncFolderCounts(galerieActiva.id, galleryFolders, pozeGalerie.filter((p) => !pozaKeys.includes(p.key)))
+    try {
+      const { failed } = await removePhotos(pozaKeys)
+      if (failed.length > 0) alert(tt('dash.au_ramas_failedkeys_length_poze', { v0: failed.length }))
+    } catch (error) {
+      console.error('Error:', error)
+      alert(tt('dash.eroare_la_stergere'))
     }
   }
 
@@ -1287,47 +1291,20 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     if (!window.confirm(tt('dash.foldername_stergi_folderul_si_photosinfolder', { v0: folderName, v1: photosInFolder.length }))) return
 
     try {
-      const idToken = await authService.getCurrentIdToken()
-      const deletedKeys = new Set()
-      let removedBytes = 0
-      const failedKeys = []
-
-      for (const photo of photosInFolder) {
-        try {
-          await mediaService.deletePhoto(photo.key, idToken)
-          await galleriesService.deletePhotoMetadata(galerieActiva.id, photo.key)
-          deletedKeys.add(photo.key)
-          removedBytes += Number(photo.size || 0)
-        } catch (_) {
-          failedKeys.push(photo.key)
-        }
-      }
-
-      if (failedKeys.length > 0) {
+      const { failed } = await removePhotos(photosInFolder.map((photo) => photo.key))
+      if (failed.length > 0) {
         await handleDeschideGalerie(galerieActiva)
-        alert(tt('dash.au_ramas_failedkeys_length_poze', { v0: failedKeys.length }))
+        alert(tt('dash.au_ramas_failedkeys_length_poze', { v0: failed.length }))
         return
       }
 
       await galleriesService.deletePhotoMetadataByFolder(galerieActiva.id, folderId).catch(() => {})
       await galleriesService.deleteFolder(galerieActiva.id, folderId)
 
-      const nextPhotos = pozeGalerie.filter((photo) => !deletedKeys.has(photo.key))
       const nextFolders = galleryFolders.filter((item) => item.id !== folderId)
-      setPozeGalerie(nextPhotos)
       setGalleryFolders(nextFolders)
       setActiveFolderId(nextFolders[0]?.id || DEFAULT_FOLDER_ID)
-
-      await syncFolderCounts(galerieActiva.id, nextFolders, nextPhotos)
-
-      const nextCoverKey = deletedKeys.has(galerieActiva?.coverKey) ? (nextPhotos[0]?.key || '') : (galerieActiva?.coverKey || '')
-      const currentPhotoCount = Number(galerieActiva?.poze ?? pozeGalerie.length ?? 0)
-      const currentBytes = Number(galerieActiva?.storageBytes || 0)
-      await galleriesService.updateGallery(galerieActiva.id, {
-        poze: Math.max(0, currentPhotoCount - deletedKeys.size),
-        storageBytes: Math.max(0, currentBytes - removedBytes),
-        coverKey: nextCoverKey,
-      })
+      syncFolderCounts(galerieActiva.id, nextFolders, pozeGalerie.filter((photo) => photo.folderId !== folderId))
     } catch (error) {
       console.error('Error deleting folder:', error)
       alert(tt('dash.nu_am_putut_sterge_folderul'))
