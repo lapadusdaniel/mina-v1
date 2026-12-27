@@ -1101,3 +1101,14 @@
 - Pagina: grupuri de 100 (`src/modules/media/bulk-delete.js`), folosite la o poză, la selecție și la ștergerea unui folder; dacă ruta nu răspunde, șterge separat, câte 6. Numărul de poze greșit se corectează la deschiderea galeriei; după ștergerea copertei, următoarea încărcare alege alta; pozele rămase sunt anunțate
 - Verificare: teste 244/244, build PASS; semnătura cererii către B2 e identică cu cea a bibliotecii Amazon; live: ruta cere autentificare (401), fișierele de pe site sunt identice cu build-ul
 - Neverificat: o ștergere reală în B2 și butonul din dashboard (cer login)
+
+### 2026-12-27 — Panoul de admin: acțiuni reale și cifre corecte (publicat)
+
+- Commit `561f51d`, branch `feature/admin-actions`; funcțiile `adminSetUserSuspended`, `adminDeleteUser` (noi), `deleteMyAccount`, `getAdminAuthUserIds`, `askMinaAssistant` și hosting publicate după „Da, publică”
+- De ce: „Suspendă” schimba doar o etichetă, „Șterge cont” lăsa logarea, galeriile, pozele și abonamentul, iar mesajul global nu apărea nicăieri
+- Suspendare: blochează logarea în Firebase Auth și închide sesiunile (Worker-ul refuză imediat; un dashboard deschis, în cel mult o oră). Galeriile clienților rămân online, abonamentul Stripe nu se oprește
+- Ștergere din admin: aceeași ștergere completă ca la „Șterge contul”, cu emailul contului scris de mână; propriul cont și alți admini sunt refuzați. Se șterge acum și `setariFotografi/{uid}`
+- Mesaj global (RO și opțional EN) și anunț de mentenanță în dashboard (`PlatformNotice.jsx`, `adminSettings/platform`)
+- Cifre: planul real al fiecărui cont, planuri date manual, cost Cloudflare 5 $, abonamente în EUR convertite, curs BNR (`curs.bnr.ro`, păstrat 6 ore), poze din verificarea de noapte; meniul panoului apare și pe telefon
+- Verificare: teste 253/253, build PASS; pagină locală de probă cu date inventate, calculator și telefon; live: 2 Free și 2 Start, cost 25,03 lei, funcțiile refuză cererile neautentificate, fără erori ale paginii
+- Neverificat: suspendarea și ștergerea pe un cont real; mesajul global live (nu a fost trimis niciunul)
