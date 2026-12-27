@@ -1112,3 +1112,15 @@
 - Cifre: planul real al fiecărui cont, planuri date manual, cost Cloudflare 5 $, abonamente în EUR convertite, curs BNR (`curs.bnr.ro`, păstrat 6 ore), poze din verificarea de noapte; meniul panoului apare și pe telefon
 - Verificare: teste 253/253, build PASS; pagină locală de probă cu date inventate, calculator și telefon; live: 2 Free și 2 Start, cost 25,03 lei, funcțiile refuză cererile neautentificate, fără erori ale paginii
 - Neverificat: suspendarea și ștergerea pe un cont real; mesajul global live (nu a fost trimis niciunul)
+
+### 2026-12-27 — Admin: planul cel mai mare, emailuri despre plăți, istoric (publicat)
+
+- Commit `5a3f510`, branch `feature/admin-plans-alerts`; 12 funcții (noi: `adminSetUserPlan`, `adminSetUserRole`), Worker `620d0646-6698-4922-9dfa-575fb9ec3898` și hosting, publicate după „Da, publică”
+- De ce: un plan dat manual trecea peste abonamentul plătit (și „Free” manual bloca un client plătitor), iar planul manual nu putea fi scos
+- Acum se aplică cel mai mare dintre planul manual și cel plătit: Functions, Worker, dashboard, panou. „Scoate planul manual” șterge `adminOverrides/{uid}`
+- Emailuri pe hello@cloudbymina.com (`billing-alerts.service.js`): abonament nou / încheiat, plată eșuată / contestată, eveniment Stripe neprocesat (o singură dată pe eveniment, `failureAlertAt`)
+- Overview: avertisment dacă verificarea de noapte are peste 48 h; promovarea la admin cere emailul contului
+- Istoric în `adminActions` (scris și citit doar prin Functions); la ștergerea unui cont se scoate emailul lui din istoric
+- Verificare: teste 260/260, build PASS; probă locală cu date inventate; live: fișiere identice cu `dist`, funcțiile refuză cererile neautentificate, webhook 400 fără semnătură, cifrele din panou și planul din Cont corecte
+- Neverificat: email pornit de o plată reală; schimbarea unui plan sau rol pe un cont real
+- Observat: `/settings` deschis direct, cu o galerie rămasă activă, poate rămâne pe „Se încarcă galeria…” până la un clic în meniu (nereparat)
