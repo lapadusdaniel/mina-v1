@@ -124,6 +124,10 @@ async function deleteAccount({ uid, db, stripe, stripeCustomerId, deleteB2Prefix
   for (const docSnap of contactSnap.docs) await docSnap.ref.delete()
   summary.documentsDeleted += contactSnap.size
 
+  // The admin history stays, without the email of the deleted account.
+  const actionsSnap = await db.collection('adminActions').where('targetUid', '==', uid).get()
+  for (const docSnap of actionsSnap.docs) await docSnap.ref.set({ targetEmail: '' }, { merge: true })
+
   // 5) Login last.
   await deleteAuthUser(uid)
   logger.info?.('account deleted', { uid, ...summary })

@@ -77,3 +77,33 @@ export function photosByOwner(galleries = [], galleryStorage = null) {
   })
   return totals
 }
+
+const PLAN_LABELS = { free: 'Free', start: 'Start', plus: 'Plus (vechi)', pro: 'Pro (vechi)', nelimitat: 'Nelimitat' }
+const PLAN_RANK = ['free', 'start', 'plus', 'pro', 'nelimitat']
+
+/** The plan in use: the highest of the one given by hand and the paid one. */
+export function effectivePlan(manualPlan, paidPlan) {
+  const rank = (plan) => PLAN_RANK.indexOf(planKey(plan))
+  return rank(manualPlan) > rank(paidPlan) ? manualPlan : (paidPlan || 'Free')
+}
+
+const STALE_CHECK_HOURS = 48
+
+/** Whole days since the nightly storage check, or null while it is recent. */
+export function staleStorageCheckDays(generatedAt, now = Date.now()) {
+  const date = generatedAt?.toDate?.() || (generatedAt ? new Date(generatedAt) : null)
+  const time = date ? date.getTime() : NaN
+  if (!Number.isFinite(time)) return null
+  const hours = (now - time) / 3600000
+  return hours > STALE_CHECK_HOURS ? Math.floor(hours / 24) : null
+}
+
+/** One line of the admin history, in Romanian. */
+export function describeAdminAction({ action, detail, targetEmail, targetUid } = {}) {
+  const who = targetEmail || `cont șters (${String(targetUid || '').slice(0, 8)})`
+  if (action === 'plan') return detail ? `Plan manual ${PLAN_LABELS[planKey(detail)]}: ${who}` : `Plan manual scos: ${who}`
+  if (action === 'role') return detail === 'admin' ? `Promovat la admin: ${who}` : `Rol de admin revocat: ${who}`
+  if (action === 'status') return detail === 'suspended' ? `Suspendat: ${who}` : `Reactivat: ${who}`
+  if (action === 'delete') return `Cont șters definitiv: ${String(targetUid || '').slice(0, 8)}`
+  return `Modificare: ${who}`
+}

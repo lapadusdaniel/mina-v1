@@ -15,8 +15,12 @@ import { getGalleryPublicPath } from '../utils/publicLinks'
 import {
   FALLBACK_RATES, B2_FREE_GB, B2_USD_PER_TB, CLOUDFLARE_USD_PER_MONTH,
   activeSubscriptions, countManualPlans, countPlans, monthlyCosts, monthlyIncome, photosByOwner, planKey,
+  effectivePlan,
+  staleStorageCheckDays,
 } from '../modules/admin/admin-stats'
 import AdminDeleteUserModal from './AdminDeleteUserModal'
+import AdminPromoteModal from './AdminPromoteModal'
+import AdminHistory from './AdminHistory'
 import './AdminPanel.css'
 
 const appServices = getAppServices()
@@ -117,15 +121,22 @@ function StatusBadge({ status }) {
 
 // ── Modal schimbare plan ──────────────────────
 function ChangePlanModal({ user, onClose, onSave }) {
-  const [plan, setPlan] = useState(user.plan || 'Free')
+  const paidPlan = user.paidPlan || 'Free'
+  const manualPlan = user.planOverride || null
+  const [plan, setPlan] = useState(planKey(manualPlan) !== 'free' ? manualPlan : 'Esențial')
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  // A lower manual plan would change nothing: the highest one applies.
+  const noEffect = planKey(effectivePlan(plan, paidPlan)) !== planKey(plan)
 
-  const handleSave = async () => {
+  const save = async (nextPlan) => {
     setSaving(true)
+    setError('')
     try {
-      await onSave(user.uid, plan)
+      await onSave(user.uid, nextPlan)
       onClose()
-    } finally {
+    } catch (err) {
+      setError(err?.message || 'Nu am putut schimba planul. Încearcă din nou.')
       setSaving(false)
     }
   }
@@ -138,26 +149,33 @@ function ChangePlanModal({ user, onClose, onSave }) {
           <button className="ap-modal-close" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="ap-modal-body">
-          <div style={{ fontSize: '13.5px', color: '#857f77', fontWeight: 300 }}>
-            Utilizator: <strong style={{ color: '#2b2a28', fontWeight: 500 }}>{user.email}</strong>
+          <div style={{ fontSize: '13.5px', color: '#6f6a63', lineHeight: 1.7 }}>
+            <div>Utilizator: <strong style={{ color: '#2b2a28', fontWeight: 500 }}>{user.email}</strong></div>
+            <div>Din abonament: <strong style={{ color: '#2b2a28', fontWeight: 500 }}>{displayPlanName(paidPlan)}</strong></div>
+            <div>Dat manual: <strong style={{ color: '#2b2a28', fontWeight: 500 }}>{manualPlan ? displayPlanName(manualPlan) : 'niciunul'}</strong></div>
           </div>
           <div className="ap-modal-field">
-            <label>Plan nou</label>
-            <select className="ap-modal-select" value={plan} onChange={e => setPlan(e.target.value)}>
-              <option value="Free">Free (15 GB)</option>
+            <label htmlFor="ap-manual-plan">Plan dat manual</label>
+            <select id="ap-manual-plan" className="ap-modal-select" value={plan} onChange={e => setPlan(e.target.value)}>
               <option value="Esențial">Start (300 GB)</option>
               <option value="Plus">Plus, plan vechi (500 GB)</option>
               <option value="Pro">Pro, plan vechi (1 TB)</option>
               <option value="Studio">Nelimitat</option>
             </select>
           </div>
-          <div style={{ padding: '12px 14px', background: '#f7f5f1', borderRadius: '10px', fontSize: '12.5px', fontWeight: 300, color: '#6f6a63' }}>
-            ⚠️ Această schimbare e manuală și nu modifică abonamentul Stripe al utilizatorului.
+          <div style={{ padding: '12px 14px', background: '#f7f5f1', borderRadius: '10px', fontSize: '12.5px', color: '#6f6a63' }}>
+            {noEffect
+              ? `Nu schimbă nimic: abonamentul plătit e mai mare (${displayPlanName(paidPlan)}).`
+              : 'Se aplică cel mai mare dintre planul manual și cel plătit. Abonamentul Stripe nu se modifică.'}
           </div>
+          {error && <div role="alert" style={{ color: '#c0392b', fontSize: '13.5px' }}>{error}</div>}
         </div>
-        <div className="ap-modal-footer">
-          <button className="ap-btn ap-btn--ghost" onClick={onClose}>Anulează</button>
-          <button className="ap-btn ap-btn--primary" onClick={handleSave} disabled={saving}>
+        <div className="ap-modal-footer" style={{ flexWrap: 'wrap' }}>
+          {manualPlan && (
+            <button className="ap-btn ap-btn--danger" onClick={() => save(null)} disabled={saving}>Scoate planul manual</button>
+          )}
+          <button className="ap-btn ap-btn--ghost" onClick={onClose} disabled={saving}>Anulează</button>
+          <button className="ap-btn ap-btn--primary" onClick={() => save(plan)} disabled={saving || noEffect}>
             {saving ? 'Se salvează...' : 'Salvează'}
           </button>
         </div>
@@ -195,7 +213,7 @@ function UserDetailModal({ user, onClose }) {
             ['Înregistrat', formatDate(user.createdAt)],
             ['Galerii', user.galeriiCount ?? '—'],
             ['Status', user.status || 'active'],
-            ['Plan manual', user.planOverride || 'Nu'],
+            ['Plan manual', user.planOverride ? displayPlanName(user.planOverride) : 'Nu'],
           ].map(([label, val]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px', paddingBottom: 10, borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
               <span style={{ fontWeight: 300, color: '#857f77' }}>{label}</span>
@@ -224,6 +242,13 @@ function OverviewSection({ stats, users = [] }) {
         <h1 className="ap-page-title">Overview</h1>
         <p className="ap-page-sub">Situația platformei în timp real</p>
       </div>
+
+      {stats.staleCheckDays !== null && (
+        <div className="ap-card" role="alert" style={{ marginBottom: 16, padding: 16, borderColor: 'rgba(192,57,43,0.25)', color: '#c0392b', fontSize: '13.5px', lineHeight: 1.55 }}>
+          Verificarea de noapte a stocării nu a mai rulat de {stats.staleCheckDays} zile. Cifrele despre poze și spațiu pot fi vechi,
+          iar coșul nu se mai golește singur.
+        </div>
+      )}
 
       <div className="ap-stats-grid">
         <div className="ap-stat-card">
@@ -313,12 +338,13 @@ function OverviewSection({ stats, users = [] }) {
 }
 
 // ── Secțiunea Utilizatori ─────────────────────
-function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleAdmin, onDelete, currentAdminUid, photosByUid = {}, subscriptions = [] }) {
+function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleAdmin, onDelete, currentAdminUid, photosByUid = {}, subscriptions = [], adminActions = [] }) {
   const [search, setSearch] = useState('')
   const [filterPlan, setFilterPlan] = useState('all')
   const [selectedUser, setSelectedUser] = useState(null)
   const [changePlanUser, setChangePlanUser] = useState(null)
   const [deleteUser, setDeleteUser] = useState(null)
+  const [promoteUser, setPromoteUser] = useState(null)
   const PLAN_STORAGE_LIMITS_GB = {
     free: 15,
     esential: 300,
@@ -458,7 +484,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                         <button
                           className="ap-row-btn ap-row-btn--gold"
                           title={u.isAdmin ? 'Revocă drepturi admin' : 'Promovează admin'}
-                          onClick={() => onToggleAdmin(u)}
+                          onClick={() => (u.isAdmin ? onToggleAdmin(u, false) : setPromoteUser(u))}
                           disabled={u.uid === currentAdminUid && u.isAdmin}
                         >
                           <Settings size={14} />
@@ -476,6 +502,9 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
         </div>
       </div>
 
+      <AdminHistory actions={adminActions} />
+
+      {promoteUser && <AdminPromoteModal user={promoteUser} onClose={() => setPromoteUser(null)} onPromote={onToggleAdmin} />}
       {selectedUser && <UserDetailModal user={selectedUser} onClose={() => setSelectedUser(null)} />}
       {changePlanUser && (
         <ChangePlanModal
@@ -990,6 +1019,7 @@ export default function AdminPanel({ user }) {
   const [loadingMessages, setLoadingMessages] = useState(true)
   const [usersLoadError, setUsersLoadError] = useState('')
   const [exchangeRates, setExchangeRates] = useState(null)
+  const [adminActions, setAdminActions] = useState([])
   const canAccessAdmin = hasAdminAccess(user)
 
   useEffect(() => {
@@ -1066,7 +1096,7 @@ export default function AdminPanel({ user }) {
           const planOverride = snapshot?.planOverrideByUid?.[uid] || null
           const inferredPlanRaw = snapshot?.activePlanByUid?.[uid] || 'Free'
           const inferredPlan = inferredPlanRaw === 'Unlimited' ? 'Studio' : inferredPlanRaw
-          const plan = planOverride || inferredPlan || 'Free'
+          const plan = effectivePlan(planOverride, inferredPlan)
           return {
             uid,
             email: userData.email || uid,
@@ -1079,6 +1109,7 @@ export default function AdminPanel({ user }) {
             isAdmin: userData.isAdmin === true
               || userData.role === 'admin',
             plan,
+            paidPlan: inferredPlan,
             planOverride,
             galeriiCount: Number(snapshot?.galleryCountByUid?.[uid] || 0),
           }
@@ -1104,6 +1135,7 @@ export default function AdminPanel({ user }) {
 
         setUsers(usersData)
         setExchangeRates(snapshot?.exchangeRates || null)
+        setAdminActions(snapshot?.adminActions || [])
         setSubscriptions(allSubs)
       } catch (err) {
         console.error('Error loading users:', err)
@@ -1181,19 +1213,18 @@ export default function AdminPanel({ user }) {
     totalGaleriiAll: galerii.length,
     paidUsers, esentialUsers, plusUsers, proUsers, studioUsers,
     planCounts: countPlans(users),
+    staleCheckDays: staleStorageCheckDays(storageReport?.generatedAt),
     manualPlans: countManualPlans(users, subscriptions),
     newMessages,
   }
 
   // ── Acțiuni ──
+  const addToHistory = (action) => { if (action) setAdminActions(prev => [action, ...prev]) }
+
+  // Errors are shown by the plan window. newPlan null removes the manual plan.
   const handleChangePlan = async (uid, newPlan) => {
-    try {
-      await adminService.setPlanOverride(uid, newPlan)
-      setUsers(prev => prev.map(u => u.uid === uid ? { ...u, plan: newPlan, planOverride: newPlan } : u))
-    } catch (err) {
-      console.error(err)
-      alert('Eroare la schimbarea planului.')
-    }
+    addToHistory(await adminService.setPlanOverride(uid, newPlan))
+    setUsers(prev => prev.map(u => u.uid === uid ? { ...u, plan: effectivePlan(newPlan, u.paidPlan), planOverride: newPlan } : u))
   }
 
   const handleToggleSuspend = async (targetUser) => {
@@ -1201,7 +1232,7 @@ export default function AdminPanel({ user }) {
     const msg = newStatus === 'suspended' ? `Suspenzi contul ${targetUser.email}?\n\nNu se mai poate conecta, încărca sau șterge fotografii. Galeriile trimise clienților rămân online, iar abonamentul nu se oprește.` : `Reactivezi contul ${targetUser.email}?`
     if (!window.confirm(msg)) return
     try {
-      await adminService.setUserStatus(targetUser.uid, newStatus)
+      addToHistory(await adminService.setUserStatus(targetUser.uid, newStatus))
       setUsers(prev => prev.map(u => u.uid === targetUser.uid ? { ...u, status: newStatus } : u))
     } catch (err) {
       console.error(err)
@@ -1209,41 +1240,25 @@ export default function AdminPanel({ user }) {
     }
   }
 
-  const handleToggleAdmin = async (targetUser) => {
-    const willBeAdmin = !targetUser.isAdmin
-    if (targetUser.uid === user.uid && !willBeAdmin) {
-      alert('Nu poți revoca propriul rol admin din acest panel.')
-      return
-    }
-
-    const prompt = willBeAdmin
-      ? `Promovezi ${targetUser.email} la admin?`
-      : `Revoci rolul admin pentru ${targetUser.email}?`
-
-    if (!window.confirm(prompt)) return
-
+  // Promoting is confirmed (and its errors shown) by AdminPromoteModal.
+  const handleToggleAdmin = async (targetUser, willBeAdmin, confirmEmail = '') => {
+    if (!willBeAdmin && !window.confirm(`Revoci rolul admin pentru ${targetUser.email}?`)) return
     try {
-      await adminService.setUserAdmin(targetUser.uid, willBeAdmin)
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.uid === targetUser.uid
-            ? {
-                ...u,
-                isAdmin: willBeAdmin,
-                role: willBeAdmin ? 'admin' : 'user',
-              }
-            : u
-        )
-      )
+      addToHistory(await adminService.setUserAdmin(targetUser.uid, willBeAdmin, confirmEmail))
+      setUsers(prev => prev.map(u => u.uid === targetUser.uid
+        ? { ...u, isAdmin: willBeAdmin, role: willBeAdmin ? 'admin' : 'user' }
+        : u))
     } catch (err) {
       console.error(err)
-      alert('Eroare la schimbarea rolului admin.')
+      if (willBeAdmin) throw err
+      alert(err?.message || 'Eroare la schimbarea rolului admin.')
     }
   }
 
   // Errors are shown by the confirmation window.
   const handleDeleteUser = async (targetUser, confirmEmail) => {
-    await adminService.deleteUser(targetUser.uid, confirmEmail)
+    const action = await adminService.deleteUser(targetUser.uid, confirmEmail)
+    setAdminActions(prev => [action, ...prev.map(a => a.targetUid === targetUser.uid ? { ...a, targetEmail: '' } : a)].filter(Boolean))
     setUsers(prev => prev.filter(u => u.uid !== targetUser.uid))
     setSubscriptions(prev => prev.filter(sub => sub.uid !== targetUser.uid))
   }
@@ -1327,6 +1342,7 @@ export default function AdminPanel({ user }) {
                 onToggleSuspend={handleToggleSuspend}
                 onToggleAdmin={handleToggleAdmin}
                 onDelete={handleDeleteUser}
+                adminActions={adminActions}
                 currentAdminUid={user?.uid}
               />
             </>

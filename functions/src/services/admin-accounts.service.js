@@ -46,7 +46,7 @@ async function setAccountSuspended({ adminUid, uid, suspended, db, auth, serverT
   const status = suspended ? 'suspended' : 'active'
   await db.doc(`users/${account.uid}`).set({ status, statusChangedAt: serverTimestamp() }, { merge: true })
   await db.doc(`profiles/${account.uid}`).set({ status }, { merge: true })
-  return { uid: account.uid, status }
+  return { uid: account.uid, email: account.email, status }
 }
 
 /** The admin types the account's email; it must match the login being deleted. */

@@ -276,9 +276,12 @@ function resolvePlanFromSubscriptions(subscriptions = []) {
   }, 'Free')
 }
 
-function resolveDisplayedPlan({ overridePlan, subscriptions = [] } = {}) {
-  if (overridePlan) return normalizePlanName(overridePlan)
-  return resolvePlanFromSubscriptions(subscriptions)
+// The highest of the manual and the paid plan applies: a plan given by hand
+// never takes away what the photographer pays for.
+export function resolveDisplayedPlan({ overridePlan, subscriptions = [] } = {}) {
+  const paidPlan = resolvePlanFromSubscriptions(subscriptions)
+  const manualPlan = normalizePlanName(overridePlan)
+  return PLAN_PRIORITY[manualPlan] > PLAN_PRIORITY[paidPlan] ? manualPlan : paidPlan
 }
 
 function getAddonCheckoutFunctionUrl() {
@@ -426,7 +429,8 @@ export function createBillingModule({ db, functions }) {
         return () => {}
       }
 
-      let unsubStripe = null
+      let overridePlan = null
+      let subscriptions = []
       let currentPlan = 'Free'
       let currentAddonActive = false
 
@@ -444,28 +448,19 @@ export function createBillingModule({ db, functions }) {
         emitChange()
       })
 
+      const updatePlan = () => {
+        currentPlan = resolveDisplayedPlan({ overridePlan, subscriptions })
+        emitChange()
+      }
+
       const unsubOverride = onSnapshot(doc(db, 'adminOverrides', uid), (overrideSnap) => {
-        if (overrideSnap.exists() && overrideSnap.data().plan) {
-          const overridePlan = normalizePlanName(overrideSnap.data().plan)
-          currentPlan = overridePlan
-          emitChange()
+        overridePlan = overrideSnap.exists() ? overrideSnap.data().plan || null : null
+        updatePlan()
+      })
 
-          if (unsubStripe) {
-            unsubStripe()
-            unsubStripe = null
-          }
-          return
-        }
-
-        if (!unsubStripe) {
-          const subsRef = collection(db, 'customers', uid, 'subscriptions')
-          unsubStripe = onSnapshot(subsRef, (snapshot) => {
-            currentPlan = resolveDisplayedPlan({
-              subscriptions: snapshot.docs.map(normalizeSubscription),
-            })
-            emitChange()
-          })
-        }
+      const unsubStripe = onSnapshot(collection(db, 'customers', uid, 'subscriptions'), (snapshot) => {
+        subscriptions = snapshot.docs.map(normalizeSubscription)
+        updatePlan()
       })
 
       return () => {
@@ -534,7 +529,8 @@ export function createBillingModule({ db, functions }) {
           : subscriptionFallback
 
       return {
-        overridePlan: overridePlan ? normalizePlanName(overridePlan) : null,
+        // Only when the manual plan is the one in use.
+        overridePlan: resolvedPlan !== resolveDisplayedPlan({ subscriptions }) ? resolvedPlan : null,
         addonActive,
         addonPriceId: addonPriceId || null,
         activeAddonSubscription,

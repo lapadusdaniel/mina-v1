@@ -19,10 +19,10 @@ function mapDoc(snap) {
 
 function normalizePlanFromString(raw) {
   const normalized = String(raw || '').trim().toLowerCase()
-  if (normalized === 'studio' || normalized === 'unlimited') return 'Studio'
+  if (normalized === 'studio' || normalized === 'unlimited' || normalized === 'nelimitat') return 'Studio'
   if (normalized === 'pro') return 'Pro'
   if (normalized === 'plus') return 'Plus'
-  if (normalized === 'esential' || normalized === 'esențial' || normalized === 'starter') return 'Esențial'
+  if (normalized === 'esential' || normalized === 'esențial' || normalized === 'starter' || normalized === 'start') return 'Esențial'
   if (normalized === 'free') return 'Free'
   return ''
 }
@@ -129,6 +129,7 @@ export function createAdminModule({ db, functions }) {
       let authUserIds = null
       let suspendedUids = new Set()
       let exchangeRates = null
+      let adminActions = []
 
       try {
         const callable = httpsCallable(functions, 'getAdminAuthUserIds')
@@ -136,6 +137,7 @@ export function createAdminModule({ db, functions }) {
         authUserIds = new Set(Array.isArray(response?.data?.uids) ? response.data.uids : [])
         suspendedUids = new Set(Array.isArray(response?.data?.suspendedUids) ? response.data.suspendedUids : [])
         exchangeRates = response?.data?.exchangeRates || null
+        adminActions = Array.isArray(response?.data?.adminActions) ? response.data.adminActions : []
       } catch (err) {
         console.error('[getAdminSnapshot] Query failed: Firebase Auth users', err)
         throw err
@@ -225,6 +227,7 @@ export function createAdminModule({ db, functions }) {
         planOverrideByUid,
         activePlanByUid,
         exchangeRates,
+        adminActions,
       }
     },
 
@@ -263,27 +266,28 @@ export function createAdminModule({ db, functions }) {
       )
     },
 
+    // The four below return the line saved in the admin history (or null).
+    // plan: null removes the manual plan.
     async setPlanOverride(uid, plan) {
-      await setDoc(doc(db, 'adminOverrides', uid), { plan, updatedAt: new Date() }, { merge: true })
+      const response = await httpsCallable(functions, 'adminSetUserPlan')({ uid, plan })
+      return response.data?.action || null
     },
 
     // Blocks or restores the login itself (functions adminSetUserSuspended).
     async setUserStatus(uid, status) {
-      await httpsCallable(functions, 'adminSetUserSuspended')({ uid, suspended: status === 'suspended' })
+      const response = await httpsCallable(functions, 'adminSetUserSuspended')({ uid, suspended: status === 'suspended' })
+      return response.data?.action || null
     },
 
-    async setUserAdmin(uid, isAdmin) {
-      await updateDoc(doc(db, 'users', uid), {
-        role: isAdmin ? 'admin' : 'user',
-        isAdmin: !!isAdmin,
-        updatedAt: new Date(),
-      })
+    async setUserAdmin(uid, isAdmin, confirmEmail = '') {
+      const response = await httpsCallable(functions, 'adminSetUserRole')({ uid, isAdmin: !!isAdmin, confirmEmail })
+      return response.data?.action || null
     },
 
     // Deletes the whole account: subscription, galleries, photos, data and login.
     async deleteUser(uid, confirmEmail) {
       const response = await httpsCallable(functions, 'adminDeleteUser', { timeout: 540000 })({ uid, confirmEmail })
-      return response.data
+      return response.data?.action || null
     },
 
     async markContactMessageRead(id) {
