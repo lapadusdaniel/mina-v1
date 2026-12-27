@@ -928,17 +928,16 @@ async function resolveUserPlan({ uid, idToken, env }) {
   if (!uid || !idToken || !projectId) return 'Free'
   const overrideDoc = await fetchFirestoreDocByPath({ projectId, docPath: `adminOverrides/${uid}`, idToken, apiKey }).catch(() => null)
   const overridePlan = normalizePlan(firestoreDocToPlain(overrideDoc)?.plan)
-  if (overridePlan) return overridePlan
   const subscriptionDocs = await listFirestoreCollectionDocs({ projectId, collectionPath: `customers/${uid}/subscriptions`, idToken, apiKey }).catch(() => [])
-  let bestPlan = 'Free'
+  // The highest of the manual and the paid plan applies.
+  let bestPlan = overridePlan || 'Free'
   for (const doc of subscriptionDocs) {
     const sub = firestoreDocToPlain(doc)
     const status = String(sub?.status || '').trim().toLowerCase()
     if (!ACTIVE_SUBSCRIPTION_STATUSES.has(status)) continue
     bestPlan = pickMaxPlan(bestPlan, inferPlanFromSubscription(sub, env))
   }
-  if (bestPlan !== 'Free') return bestPlan
-  return 'Free'
+  return bestPlan
 }
 
 async function syncStorageUsedDelta({ uid, deltaBytes, env }) {
@@ -1429,6 +1428,7 @@ export const __workerTestables = {
   normalizePlan,
   storageLimitBytesForPlan,
   inferPlanFromSubscription,
+  resolveUserPlan,
   waitForObjectAfterUpload,
 }
 

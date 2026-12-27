@@ -30,6 +30,8 @@ const {
   isRecentLogin,
 } = require('./src/services/account-deletion.service')
 const { AdminAccountError, assertDeletionConfirmed, setAccountSuspended } = require('./src/services/admin-accounts.service')
+const { listAdminActions, recordAdminAction, setAdminRole, setManualPlan } = require('./src/services/admin-plans.service')
+const { buildBillingAlert } = require('./src/services/billing-alerts.service')
 const { createExchangeRates } = require('./src/services/exchange-rate.service')
 const {
   deleteGalleryFirestoreData,
@@ -570,10 +572,9 @@ async function resolveUserPlanFromFirestore(uid) {
   ])
 
   const overrideData = overrideSnap.exists ? (overrideSnap.data() || {}) : {}
-  const overridePlan = normalizePlanName(overrideData.plan)
-  if (overridePlan) return overridePlan
-
-  let resolvedPlan = 'Free'
+  // The highest of the manual and the paid plan applies: a plan given by hand
+  // never takes away what the photographer pays for.
+  let resolvedPlan = normalizePlanName(overrideData.plan) || 'Free'
   for (const subDoc of subsSnap.docs) {
     const subscription = subDoc.data() || {}
     const status = String(subscription.status || '').trim().toLowerCase()
@@ -1930,7 +1931,11 @@ exports.getAdminAuthUserIds = onCall(
       suspendedUids.push(...page.users.filter((user) => user.disabled).map((user) => user.uid))
       pageToken = page.pageToken
     } while (pageToken)
-    return { uids, suspendedUids, exchangeRates: await ratesPromise }
+    const adminActions = await listAdminActions({ db }).catch((error) => {
+      logger.error('admin history could not be read', { message: error?.message || String(error) })
+      return []
+    })
+    return { uids, suspendedUids, exchangeRates: await ratesPromise, adminActions }
   }
 )
 
@@ -1939,6 +1944,68 @@ function toAdminAccountHttpsError(error, fallback) {
   if (error instanceof AdminAccountError) return new HttpsError(error.code, error.message)
   return new HttpsError('internal', fallback)
 }
+
+// The change itself is already saved, so a failed history write is only logged.
+async function saveAdminAction(request, payload) {
+  try {
+    return await recordAdminAction({
+      adminUid: request.auth.uid,
+      adminEmail: String(request.auth.token?.email || ''),
+      ...payload,
+      db,
+      serverTimestamp,
+    })
+  } catch (error) {
+    logger.error('admin action not recorded', { action: payload.action, targetUid: payload.targetUid, message: error?.message || String(error) })
+    return null
+  }
+}
+
+// Admin → Utilizatori → Schimbă planul. plan: null goes back to the subscription.
+exports.adminSetUserPlan = onCall(
+  { region: 'us-central1', maxInstances: 5 },
+  async (request) => {
+    await requireAdminCallableUser(request)
+    try {
+      const { uid, email, plan } = await setManualPlan({
+        uid: request.data?.uid,
+        plan: request.data?.plan,
+        db,
+        auth: admin.auth(),
+        serverTimestamp,
+      })
+      const action = await saveAdminAction(request, { action: 'plan', targetUid: uid, targetEmail: email, detail: plan || '' })
+      return { uid, plan, action }
+    } catch (error) {
+      logger.error('adminSetUserPlan failed', { code: error?.code, message: error?.message || String(error) })
+      throw toAdminAccountHttpsError(error, 'Nu am putut schimba planul. Încearcă din nou.')
+    }
+  }
+)
+
+// Admin → Utilizatori → Promovează / Revocă admin.
+exports.adminSetUserRole = onCall(
+  { region: 'us-central1', maxInstances: 5 },
+  async (request) => {
+    const adminUid = await requireAdminCallableUser(request)
+    try {
+      const { uid, email, isAdmin } = await setAdminRole({
+        adminUid,
+        uid: request.data?.uid,
+        isAdmin: request.data?.isAdmin,
+        confirmEmail: request.data?.confirmEmail,
+        db,
+        auth: admin.auth(),
+        serverTimestamp,
+      })
+      const action = await saveAdminAction(request, { action: 'role', targetUid: uid, targetEmail: email, detail: isAdmin ? 'admin' : 'user' })
+      return { uid, isAdmin, action }
+    } catch (error) {
+      logger.error('adminSetUserRole failed', { code: error?.code, message: error?.message || String(error) })
+      throw toAdminAccountHttpsError(error, 'Nu am putut schimba rolul. Încearcă din nou.')
+    }
+  }
+)
 
 // Admin → Utilizatori → Suspendă / Reactivează. See admin-accounts.service.js.
 exports.adminSetUserSuspended = onCall(
@@ -1956,7 +2023,8 @@ exports.adminSetUserSuspended = onCall(
         serverTimestamp,
       })
       logger.info('admin changed account status', { adminUid, uid, status: result.status })
-      return result
+      const action = await saveAdminAction(request, { action: 'status', targetUid: uid, targetEmail: result.email, detail: result.status })
+      return { uid: result.uid, status: result.status, action }
     } catch (error) {
       logger.error('adminSetUserSuspended failed', { adminUid, uid, code: error?.code, message: error?.message || String(error) })
       throw toAdminAccountHttpsError(error, 'Nu am putut schimba starea contului. Încearcă din nou.')
@@ -4012,7 +4080,8 @@ exports.adminDeleteUser = onCall(
       })
       const summary = await runAccountDeletion(uid)
       logger.info('admin deleted account', { adminUid, uid, ...summary })
-      return { ok: true, ...summary }
+      const action = await saveAdminAction(request, { action: 'delete', targetUid: uid })
+      return { ok: true, ...summary, action }
     } catch (error) {
       logger.error('adminDeleteUser failed', { adminUid, uid, code: error?.code, message: error?.message || String(error) })
       throw toAdminAccountHttpsError(error, 'Nu am putut șterge tot contul. Încearcă din nou; ștergerea continuă de unde a rămas.')
@@ -4384,6 +4453,31 @@ exports.downloadInvoicePdf = onCall(
   }
 )
 
+// Tells the Mina inbox about money events. Never breaks the webhook. Stripe
+// retries a failed event for days, so its failure is emailed only once.
+async function sendBillingAlert(event, { uid = '', errorMessage = '' } = {}) {
+  try {
+    const eventRef = db.collection('stripeWebhookEvents').doc(event.id)
+    const eventData = (await eventRef.get()).data() || {}
+    if (errorMessage && eventData.failureAlertAt) return
+    const object = event.data?.object || {}
+    const targetUid = String(uid || eventData.uid || '').trim()
+    const userSnap = targetUid ? await db.collection('users').doc(targetUid).get() : null
+    const userData = userSnap?.exists ? (userSnap.data() || {}) : {}
+    const alert = buildBillingAlert({
+      event,
+      errorMessage,
+      email: String(userData.email || object.customer_details?.email || object.customer_email || '').trim(),
+      planName: object.metadata?.planName || object.metadata?.plan || userData.subscriptionPlan || '',
+    })
+    if (!alert) return
+    await getEmailService().sendAdminNoticeEmail({ toEmail: 'hello@cloudbymina.com', ...alert })
+    if (errorMessage) await eventRef.set({ failureAlertAt: serverTimestamp() }, { merge: true })
+  } catch (error) {
+    logger.error('billing alert failed', { eventId: event?.id, message: error?.message || String(error) })
+  }
+}
+
 exports.onStripeWebhook = onRequest(
   {
     region: 'europe-west1',
@@ -4468,6 +4562,8 @@ exports.onStripeWebhook = onRequest(
         }
       }
 
+      if (!result?.skipped && !result?.ignored) await sendBillingAlert(event, { uid: result?.uid })
+
       res.status(200).json({
         received: true,
         ...result,
@@ -4485,6 +4581,7 @@ exports.onStripeWebhook = onRequest(
       }).catch(() => {
         // If this secondary write fails we still return 500 for Stripe retry.
       })
+      await sendBillingAlert(event, { errorMessage: err?.message || String(err) })
 
       res.status(500).json({
         received: true,

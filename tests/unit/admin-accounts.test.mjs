@@ -28,7 +28,7 @@ function setup() {
 
 test('suspending blocks the login, ends sessions and marks the account', async () => {
   const { docs, calls, deps } = setup()
-  assert.deepEqual(await setAccountSuspended({ ...deps, uid: 'ana', suspended: true }), { uid: 'ana', status: 'suspended' })
+  assert.deepEqual(await setAccountSuspended({ ...deps, uid: 'ana', suspended: true }), { uid: 'ana', email: 'ana@Exemplu.ro', status: 'suspended' })
   assert.deepEqual(calls.slice(0, 2), [['updateUser', 'ana', { disabled: true }], ['revoke', 'ana']])
   assert.equal(docs.get('users/ana').status, 'suspended')
   assert.equal(docs.get('users/ana').brandName, 'Ana')
