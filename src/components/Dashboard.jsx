@@ -523,7 +523,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   useEffect(() => {
     if (activeTab !== 'galerii') return
     if (galerieActiva?.id) return
-    if (!galerii.length) return
+    if (!galerii.length) {
+      // Loaded, but this account has no galleries: nothing to reopen.
+      if (!loading) setRestoringGallery(false)
+      return
+    }
     if (suppressAutoReopenRef.current) {
       setRestoringGallery(false)
       return
@@ -552,6 +556,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     galerieActiva?.id,
     galerii,
     handleDeschideGalerie,
+    loading,
     persistActiveGalleryId,
   ])
 
@@ -1701,8 +1706,9 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   )
 
   const renderMainContent = () => {
-    // Suppress gallery list flash while restoring last active gallery from localStorage
-    if (restoringGallery && !galerieActiva) {
+    // Suppress gallery list flash while restoring last active gallery from localStorage.
+    // Only in Galerii: the restore does not run in Brand or Cont.
+    if (activeTab === 'galerii' && restoringGallery && !galerieActiva) {
       return (
         <div key="view-restoring" className="dashboard-view-animate">
           <div className="dashboard-loading-state" style={{ paddingTop: 80 }}>

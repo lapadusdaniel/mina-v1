@@ -1124,3 +1124,9 @@
 - Verificare: teste 260/260, build PASS; probă locală cu date inventate; live: fișiere identice cu `dist`, funcțiile refuză cererile neautentificate, webhook 400 fără semnătură, cifrele din panou și planul din Cont corecte
 - Neverificat: email pornit de o plată reală; schimbarea unui plan sau rol pe un cont real
 - Observat: `/settings` deschis direct, cu o galerie rămasă activă, poate rămâne pe „Se încarcă galeria…” până la un clic în meniu (nereparat)
+
+### 2026-12-27 — „Cont” și „Brand” nu mai așteaptă ultima galerie (publicat)
+
+- Commit `ca05016`, branch `fix/account-page-loading`; doar hosting, publicat după „Da, publică”
+- De ce: cu o galerie rămasă deschisă, `/settings` și `?tab=brand` deschise direct rămâneau pe „Se încarcă galeria…”, pentru că redeschiderea rulează doar în Galerii. La fel un cont fără galerii, cu un id de galerie rămas în browser
+- Verificare: teste 260/260, build PASS, probă locală cu date inventate (Cont, Brand, Galerii, cont fără galerii); live: galerie deschisă, apoi Cont, Brand și înapoi în Galerii (galeria se redeschide)
