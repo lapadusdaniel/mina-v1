@@ -1,0 +1,52 @@
+.platform-notice {
+  margin: 16px 24px 0;
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #e6ddcf;
+  border-left: 3px solid #a8895a;
+  border-radius: 4px;
+  background: #fff;
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.platform-notice--maintenance {
+  border-left-color: #c0392b;
+}
+
+.platform-notice span {
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.platform-notice strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+
+.platform-notice button {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -8px -4px 0;
+  border: 0;
+  background: none;
+  color: #7d776f;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .platform-notice { margin: 12px 16px 0; }
+}

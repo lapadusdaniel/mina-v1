@@ -40,6 +40,8 @@ export default function GoogleSignInButton({ onNewAccount, onExistingAccount, di
         // The person closed the Google window: nothing to say.
       } else if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
         setError(t('google.notEnabled'))
+      } else if (code === 'auth/user-disabled') {
+        setError(t('auth.suspended'))
       } else if (code === 'auth/account-exists-with-different-credential') {
         setError(t('google.otherMethod'))
       } else if (code === 'auth/unauthorized-domain') {

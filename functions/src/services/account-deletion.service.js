@@ -59,6 +59,7 @@ function accountPaths(uid, { siteSlug = '' } = {}) {
       `photographerSites/${uid}`,
       `subscriptions/${uid}`,
       `adminOverrides/${uid}`,
+      `setariFotografi/${uid}`,
       ...(slug ? [`siteSlugs/${slug}`] : []),
     ],
   }

@@ -54,6 +54,8 @@ function Login({ onLogin, onSwitchToRegister }) {
         setError(t('auth.wrongCredentials'))
       } else if (err.code === 'auth/operation-not-allowed') {
         setError(t('auth.loginDisabled'))
+      } else if (err.code === 'auth/user-disabled') {
+        setError(t('auth.suspended'))
       } else if (err.code === 'auth/user-not-found') {
         setError(t('auth.noAccount'))
       } else if (err.code === 'auth/invalid-email') {

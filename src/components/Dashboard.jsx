@@ -25,6 +25,7 @@ import SiteEditor from './SiteEditor'
 import LaunchChecklist from './LaunchChecklist'
 import { trackEvent } from '../services/analytics'
 import MinaHelpAssistant from './MinaHelpAssistant'
+import PlatformNotice from './PlatformNotice'
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 import { resolveActiveFolderId } from '../modules/galleries/folder-visibility'
 import './DashboardFineArt.css'
@@ -1893,6 +1894,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       {renderSidebar()}
       <div className={`dashboard-main-content ${!galerieActiva ? 'page-content dashboard-app' : ''}`}>
         {renderMobileHeader()}
+        <PlatformNotice />
         {!emailVerified && (
           <div className="dashboard-verification-banner" role="status">
             <div>

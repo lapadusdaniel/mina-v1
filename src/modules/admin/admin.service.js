@@ -1,7 +1,6 @@
 import {
   collection,
   collectionGroup,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -128,11 +127,15 @@ export function createAdminModule({ db, functions }) {
       let overridesSnap = null
       let subscriptionsSnap = null
       let authUserIds = null
+      let suspendedUids = new Set()
+      let exchangeRates = null
 
       try {
         const callable = httpsCallable(functions, 'getAdminAuthUserIds')
         const response = await callable()
         authUserIds = new Set(Array.isArray(response?.data?.uids) ? response.data.uids : [])
+        suspendedUids = new Set(Array.isArray(response?.data?.suspendedUids) ? response.data.suspendedUids : [])
+        exchangeRates = response?.data?.exchangeRates || null
       } catch (err) {
         console.error('[getAdminSnapshot] Query failed: Firebase Auth users', err)
         throw err
@@ -164,7 +167,8 @@ export function createAdminModule({ db, functions }) {
 
       const users = (usersSnap?.docs ?? [])
         .filter((d) => authUserIds.has(d.id))
-        .map((d) => ({ uid: d.id, ...d.data() }))
+        // The login decides: a suspended account cannot sign in.
+        .map((d) => ({ uid: d.id, ...d.data(), status: suspendedUids.has(d.id) ? 'suspended' : 'active' }))
 
       const galleryCountByUid = {}
       ;(galleriesSnap?.docs ?? []).forEach((d) => {
@@ -220,6 +224,7 @@ export function createAdminModule({ db, functions }) {
         galleryCountByUid,
         planOverrideByUid,
         activePlanByUid,
+        exchangeRates,
       }
     },
 
@@ -242,6 +247,14 @@ export function createAdminModule({ db, functions }) {
       return snap.exists() ? snap.data() : null
     },
 
+    watchPlatformSettings(onChange, onError) {
+      return onSnapshot(
+        doc(db, 'adminSettings', 'platform'),
+        (snap) => onChange(snap.exists() ? snap.data() : null),
+        onError
+      )
+    },
+
     async savePlatformSettings(settings) {
       await setDoc(
         doc(db, 'adminSettings', 'platform'),
@@ -254,9 +267,9 @@ export function createAdminModule({ db, functions }) {
       await setDoc(doc(db, 'adminOverrides', uid), { plan, updatedAt: new Date() }, { merge: true })
     },
 
+    // Blocks or restores the login itself (functions adminSetUserSuspended).
     async setUserStatus(uid, status) {
-      await updateDoc(doc(db, 'users', uid), { status })
-      await setDoc(doc(db, 'profiles', uid), { status }, { merge: true })
+      await httpsCallable(functions, 'adminSetUserSuspended')({ uid, suspended: status === 'suspended' })
     },
 
     async setUserAdmin(uid, isAdmin) {
@@ -267,13 +280,10 @@ export function createAdminModule({ db, functions }) {
       })
     },
 
-    async deleteUser(uid) {
-      await deleteDoc(doc(db, 'users', uid))
-      try {
-        await deleteDoc(doc(db, 'profiles', uid))
-      } catch (_) {
-        // Ignore missing profile docs to keep delete flow resilient.
-      }
+    // Deletes the whole account: subscription, galleries, photos, data and login.
+    async deleteUser(uid, confirmEmail) {
+      const response = await httpsCallable(functions, 'adminDeleteUser', { timeout: 540000 })({ uid, confirmEmail })
+      return response.data
     },
 
     async markContactMessageRead(id) {

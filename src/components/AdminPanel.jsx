@@ -12,6 +12,11 @@ import {
   resolvePlanFromConfiguredPriceId,
 } from '../modules/billing/pricing.config'
 import { getGalleryPublicPath } from '../utils/publicLinks'
+import {
+  FALLBACK_RATES, B2_FREE_GB, B2_USD_PER_TB, CLOUDFLARE_USD_PER_MONTH,
+  activeSubscriptions, countManualPlans, countPlans, monthlyCosts, monthlyIncome, photosByOwner, planKey,
+} from '../modules/admin/admin-stats'
+import AdminDeleteUserModal from './AdminDeleteUserModal'
 import './AdminPanel.css'
 
 const appServices = getAppServices()
@@ -140,10 +145,10 @@ function ChangePlanModal({ user, onClose, onSave }) {
             <label>Plan nou</label>
             <select className="ap-modal-select" value={plan} onChange={e => setPlan(e.target.value)}>
               <option value="Free">Free (15 GB)</option>
-              <option value="Esențial">Start / Esențial (300 GB)</option>
-              <option value="Plus">Plus (500 GB)</option>
-              <option value="Pro">Pro (1 TB)</option>
-              <option value="Studio">Nelimitat / Studio (2 TB fair use)</option>
+              <option value="Esențial">Start (300 GB)</option>
+              <option value="Plus">Plus, plan vechi (500 GB)</option>
+              <option value="Pro">Pro, plan vechi (1 TB)</option>
+              <option value="Studio">Nelimitat</option>
             </select>
           </div>
           <div style={{ padding: '12px 14px', background: '#f7f5f1', borderRadius: '10px', fontSize: '12.5px', fontWeight: 300, color: '#6f6a63' }}>
@@ -247,6 +252,9 @@ function OverviewSection({ stats, users = [] }) {
               {(stats.plusUsers + stats.proUsers) > 0 && (
                 <span className="ap-plan-pill ap-plan-pill--plus">Vechi Plus/Pro: {stats.plusUsers + stats.proUsers}</span>
               )}
+              {stats.manualPlans > 0 && (
+                <span className="ap-plan-pill ap-plan-pill--free">Date manual, fără plată: {stats.manualPlans}</span>
+              )}
             </div>
           </div>
         </div>
@@ -256,7 +264,7 @@ function OverviewSection({ stats, users = [] }) {
           <div className={`ap-stat-value ${stats.newMessages > 0 ? 'ap-stat-value--red' : ''}`}>
             {stats.loading ? '...' : stats.newMessages}
           </div>
-          <div className="ap-stat-trend">necitite de la clienți</div>
+          <div className="ap-stat-trend">necitite, din formularul de contact</div>
         </div>
 
         <div className="ap-stat-card">
@@ -282,12 +290,12 @@ function OverviewSection({ stats, users = [] }) {
         </div>
         <div style={{ padding: '20px 24px', display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           {[
-            { label: 'Free',    count: stats.freeUsers,     color: '#ece8e1', pct: stats.totalUsers ? Math.round((stats.freeUsers    / stats.totalUsers) * 100) : 0 },
-            { label: 'Start', count: stats.esentialUsers, color: '#c2a67a', pct: stats.totalUsers ? Math.round((stats.esentialUsers / stats.totalUsers) * 100) : 0 },
-            { label: 'Plus (vechi)', count: stats.plusUsers, color: '#ddd7cd', pct: stats.totalUsers ? Math.round((stats.plusUsers    / stats.totalUsers) * 100) : 0 },
-            { label: 'Pro (vechi)', count: stats.proUsers, color: '#ddd7cd', pct: stats.totalUsers ? Math.round((stats.proUsers     / stats.totalUsers) * 100) : 0 },
-            { label: 'Nelimitat', count: stats.studioUsers, color: '#a8895a', pct: stats.totalUsers ? Math.round((stats.studioUsers  / stats.totalUsers) * 100) : 0 },
-          ].map(({ label, count, color, pct }) => (
+            { label: 'Free', count: stats.planCounts.free, color: '#ddd7cd' },
+            { label: 'Start', count: stats.planCounts.start, color: '#c2a67a' },
+            ...(stats.planCounts.plus ? [{ label: 'Plus (vechi)', count: stats.planCounts.plus, color: '#ddd7cd' }] : []),
+            ...(stats.planCounts.pro ? [{ label: 'Pro (vechi)', count: stats.planCounts.pro, color: '#ddd7cd' }] : []),
+            { label: 'Nelimitat', count: stats.planCounts.nelimitat, color: '#a8895a' },
+          ].map((row) => ({ ...row, pct: stats.totalUsers ? Math.round((row.count / stats.totalUsers) * 100) : 0 })).map(({ label, count, color, pct }) => (
             <div key={label} style={{ flex: 1, minWidth: 140 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: '13px', fontWeight: 400, color: '#2b2a28' }}>{label}</span>
@@ -305,11 +313,12 @@ function OverviewSection({ stats, users = [] }) {
 }
 
 // ── Secțiunea Utilizatori ─────────────────────
-function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleAdmin, onDelete, currentAdminUid, photosByUid = {} }) {
+function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleAdmin, onDelete, currentAdminUid, photosByUid = {}, subscriptions = [] }) {
   const [search, setSearch] = useState('')
   const [filterPlan, setFilterPlan] = useState('all')
   const [selectedUser, setSelectedUser] = useState(null)
   const [changePlanUser, setChangePlanUser] = useState(null)
+  const [deleteUser, setDeleteUser] = useState(null)
   const PLAN_STORAGE_LIMITS_GB = {
     free: 15,
     esential: 300,
@@ -335,7 +344,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
       u.email?.toLowerCase().includes(search.toLowerCase()) ||
       u.brandName?.toLowerCase().includes(search.toLowerCase()) ||
       u.name?.toLowerCase().includes(search.toLowerCase())
-    const matchPlan = filterPlan === 'all' || u.plan === filterPlan
+    const matchPlan = filterPlan === 'all' || planKey(u.plan) === filterPlan
     return matchSearch && matchPlan
   })
 
@@ -356,11 +365,11 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
             </div>
             <select className="ap-filter-select" value={filterPlan} onChange={e => setFilterPlan(e.target.value)}>
               <option value="all">Toate planurile</option>
-              <option value="Free">Free</option>
-              <option value="Esențial">Esențial</option>
-              <option value="Plus">Plus</option>
-              <option value="Pro">Pro</option>
-              <option value="Studio">Studio</option>
+              <option value="free">Free</option>
+              <option value="start">Start</option>
+              <option value="nelimitat">Nelimitat</option>
+              <option value="plus">Plus (vechi)</option>
+              <option value="pro">Pro (vechi)</option>
             </select>
           </div>
         </div>
@@ -442,6 +451,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                           className="ap-row-btn ap-row-btn--danger"
                           title={u.status === 'suspended' ? 'Reactivează' : 'Suspendă'}
                           onClick={() => onToggleSuspend(u)}
+                          disabled={u.isAdmin}
                         >
                           {u.status === 'suspended' ? <CheckCircle size={14} /> : <Ban size={14} />}
                         </button>
@@ -453,7 +463,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                         >
                           <Settings size={14} />
                         </button>
-                        <button className="ap-row-btn ap-row-btn--danger" title="Șterge cont" onClick={() => onDelete(u)}>
+                        <button className="ap-row-btn ap-row-btn--danger" title="Șterge cont" onClick={() => setDeleteUser(u)} disabled={u.isAdmin}>
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -472,6 +482,15 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
           user={changePlanUser}
           onClose={() => setChangePlanUser(null)}
           onSave={onChangePlan}
+        />
+      )}
+      {deleteUser && (
+        <AdminDeleteUserModal
+          user={deleteUser}
+          photos={photosByUid[deleteUser.uid] ?? 0}
+          hasSubscription={activeSubscriptions(subscriptions).some((sub) => sub.uid === deleteUser.uid)}
+          onClose={() => setDeleteUser(null)}
+          onDelete={onDelete}
         />
       )}
     </div>
@@ -602,7 +621,7 @@ function AbonamenteSection({ subscriptions, loading, users = [] }) {
     <div>
       <div className="ap-page-header">
         <h1 className="ap-page-title">Abonamente</h1>
-        <p className="ap-page-sub">Date live din Stripe via Firestore</p>
+        <p className="ap-page-sub">Plăți prin Stripe. Planurile date manual apar la Utilizatori.</p>
       </div>
 
       <div className="ap-stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
@@ -625,9 +644,9 @@ function AbonamenteSection({ subscriptions, loading, users = [] }) {
             <select className="ap-filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
               <option value="all">Toate</option>
               <option value="active">Active</option>
-              <option value="trialing">Trialing</option>
-              <option value="canceled">Canceled</option>
-              <option value="past_due">Past due</option>
+              <option value="trialing">În probă</option>
+              <option value="canceled">Anulate</option>
+              <option value="past_due">Plată restantă</option>
             </select>
           </div>
         </div>
@@ -672,33 +691,10 @@ function AbonamenteSection({ subscriptions, loading, users = [] }) {
 }
 
 // ── Secțiunea Financiar ──────────────────────
-function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscriptions }) {
-  const activeStatuses = new Set(['active', 'trialing'])
-  const activeSubscriptions = subscriptions.filter((sub) => activeStatuses.has(String(sub.status || '').toLowerCase()))
-
-  const esentialActive = activeSubscriptions.filter((sub) => ['Esențial', 'Esential', 'Starter'].includes(sub.plan)).length
-  const plusActive    = activeSubscriptions.filter((sub) => sub.plan === 'Plus').length
-  const proActive     = activeSubscriptions.filter((sub) => sub.plan === 'Pro').length
-  const studioActive  = activeSubscriptions.filter((sub) => sub.plan === 'Studio').length
-
-  const monthlyRevenue = (subscription, fallbackMonthly) => {
-    const amountMinor = Number(subscription?.unitAmount)
-    if (!Number.isFinite(amountMinor) || amountMinor < 0) return fallbackMonthly
-    const amount = amountMinor / 100
-    return subscription?.interval === 'year' ? amount / 12 : amount
-  }
-  const sumPlanMRR = (planNames, fallbackMonthly) => activeSubscriptions
-    .filter((sub) => planNames.includes(sub.plan))
-    .reduce((sum, sub) => sum + monthlyRevenue(sub, fallbackMonthly), 0)
-
-  // Fallbacks only apply when Stripe gives no amount: current Start / Nelimitat prices.
-  const esentialMRR = sumPlanMRR(['Esențial', 'Esential', 'Starter'], 19)
-  const plusMRR    = sumPlanMRR(['Plus'], 69)
-  const proMRR     = sumPlanMRR(['Pro'], 99)
-  const studioMRR  = sumPlanMRR(['Studio'], 45)
-  const totalMRR   = esentialMRR + plusMRR + proMRR + studioMRR
-
-  const bytesInGb = 1024 ** 3
+function FinanciarSection({ users, subscriptions, exchangeRates, loadingUsers, loadingSubscriptions }) {
+  const rates = exchangeRates || FALLBACK_RATES
+  const active = countPlans(activeSubscriptions(subscriptions))
+  const income = monthlyIncome(subscriptions, rates)
 
   const readUserStorageBytes = (userRecord = {}) => {
     const hasOwn = Object.prototype.hasOwnProperty
@@ -714,16 +710,8 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
   }
 
   const totalStorageBytes = users.reduce((acc, item) => acc + readUserStorageBytes(item), 0)
-  const totalStorageGb = totalStorageBytes / bytesInGb
-
-  const freeTierGb = 10
-  const freeTierUsedGb = Math.min(totalStorageGb, freeTierGb)
-  const billableGb = Math.max(0, totalStorageGb - freeTierGb)
-
-  const usdToLei = 4.4
-  const b2CostUsd = billableGb * (6.95 / 1000)
-  const b2CostLei = b2CostUsd * usdToLei
-  const estimatedGrossMarginLei = totalMRR - b2CostLei
+  const costs = monthlyCosts(totalStorageBytes, rates)
+  const resultLei = income.total - costs.totalLei
 
   const fmtInt = (value) =>
     new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 }).format(value)
@@ -737,30 +725,30 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
     <div>
       <div className="ap-page-header">
         <h1 className="ap-page-title">Financiar</h1>
-        <p className="ap-page-sub">Venitul lunar din abonamente și costul real al stocării Backblaze B2</p>
+        <p className="ap-page-sub">Venitul lunar din abonamente și costurile lunare estimate</p>
       </div>
 
-      <div className="ap-stats-grid" style={{ gridTemplateColumns: `repeat(${(plusActive + proActive) > 0 ? 4 : 3}, 1fr)` }}>
+      <div className="ap-stats-grid" style={{ gridTemplateColumns: `repeat(${(active.plus + active.pro) > 0 ? 4 : 3}, 1fr)` }}>
         <div className="ap-stat-card">
           <div className="ap-stat-label">Venit lunar Start</div>
-          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(esentialMRR)} lei`}</div>
-          <div className="ap-stat-trend">{esentialActive} abonamente active</div>
+          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.start)} lei`}</div>
+          <div className="ap-stat-trend">{active.start} abonamente active</div>
         </div>
         <div className="ap-stat-card">
           <div className="ap-stat-label">Venit lunar Nelimitat</div>
-          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(studioMRR)} lei`}</div>
-          <div className="ap-stat-trend">{studioActive} abonamente active</div>
+          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.nelimitat)} lei`}</div>
+          <div className="ap-stat-trend">{active.nelimitat} abonamente active</div>
         </div>
-        {(plusActive + proActive) > 0 && (
+        {(active.plus + active.pro) > 0 && (
           <div className="ap-stat-card">
             <div className="ap-stat-label">Venit lunar planuri vechi</div>
-            <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(plusMRR + proMRR)} lei`}</div>
-            <div className="ap-stat-trend">Plus și Pro · {plusActive + proActive} abonamente active</div>
+            <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.plus + income.pro)} lei`}</div>
+            <div className="ap-stat-trend">Plus și Pro · {active.plus + active.pro} abonamente active</div>
           </div>
         )}
         <div className="ap-stat-card">
           <div className="ap-stat-label">Venit lunar total</div>
-          <div className="ap-stat-value ap-stat-value--green">{isLoading ? '...' : `${fmtInt(totalMRR)} lei`}</div>
+          <div className="ap-stat-value ap-stat-value--green">{isLoading ? '...' : `${fmtInt(income.total)} lei`}</div>
           <div className="ap-stat-trend">Venit recurent lunar estimat</div>
         </div>
       </div>
@@ -769,40 +757,53 @@ function FinanciarSection({ users, subscriptions, loadingUsers, loadingSubscript
         <div className="ap-card-header">
           <span className="ap-card-title">Costuri infrastructură</span>
         </div>
-        <div style={{ padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(220px, 1fr))', gap: 14 }}>
-          <div style={{ padding: 14, borderRadius: 12, border: '1px solid rgba(0,0,0,0.06)', background: '#fff' }}>
-            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#a8a299', marginBottom: 7 }}>Storage total ocupat</div>
-            <div style={{ fontSize: '1.45rem', color: '#2b2a28', fontFamily: 'DM Serif Display, Georgia, serif' }}>
-              {isLoading ? '...' : `${fmtDecimal(totalStorageGb, 1)} GB`}
+        <div style={{ padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
+          {[
+            {
+              title: 'Stocare ocupată',
+              value: `${fmtDecimal(costs.storageGb, 1)} GB`,
+              note: `${fmtDecimal(costs.billableGb, 1)} GB peste cei ${B2_FREE_GB} GB gratuiți`,
+            },
+            {
+              title: 'Backblaze B2',
+              value: `${fmtDecimal(costs.storageUsd)} USD`,
+              note: `${fmtDecimal(B2_USD_PER_TB)} USD pe TB, pe lună`,
+            },
+            {
+              title: 'Cloudflare',
+              value: `${fmtDecimal(CLOUDFLARE_USD_PER_MONTH)} USD`,
+              note: 'Workers Paid, pentru ZIP-ul făcut de server',
+            },
+            {
+              title: 'Total costuri',
+              value: `${fmtDecimal(costs.totalLei)} lei`,
+              note: rates.date
+                ? `curs BNR din ${formatDate(rates.date)}: 1 USD = ${fmtDecimal(rates.usd)} lei`
+                : `curs aproximativ: 1 USD = ${fmtDecimal(rates.usd)} lei`,
+            },
+          ].map(({ title, value, note }) => (
+            <div style={{ padding: 14, borderRadius: 12, border: '1px solid rgba(0,0,0,0.06)', background: '#fff' }} key={title}>
+              <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#7d776f', marginBottom: 7 }}>{title}</div>
+              <div style={{ fontSize: '1.45rem', color: '#2b2a28', fontFamily: 'Cormorant Garamond, Georgia, serif' }}>{isLoading ? '...' : value}</div>
+              <div style={{ fontSize: '12px', color: '#7d776f', marginTop: 6 }}>{isLoading ? '' : note}</div>
             </div>
-            <div style={{ fontSize: '12px', color: '#857f77', marginTop: 6 }}>{isLoading ? '' : `${fmtInt(totalStorageBytes)} bytes`}</div>
-            <div style={{ fontSize: '11.5px', color: '#857f77', marginTop: 4 }}>{isLoading ? '' : `Free tier B2: ${fmtDecimal(freeTierUsedGb, 2)} GB`}</div>
-            <div style={{ fontSize: '11.5px', color: '#857f77', marginTop: 2 }}>{isLoading ? '' : `Billable B2: ${fmtDecimal(billableGb, 2)} GB`}</div>
-          </div>
-
-          <div style={{ padding: 14, borderRadius: 12, border: '1px solid rgba(0,0,0,0.06)', background: '#fff' }}>
-            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#a8a299', marginBottom: 7 }}>Cost B2 estimat (6,95 USD/TB, după 10 GB gratis)</div>
-            <div style={{ fontSize: '1.45rem', color: '#2b2a28', fontFamily: 'DM Serif Display, Georgia, serif' }}>
-              {isLoading ? '...' : `${fmtDecimal(b2CostUsd)} USD`}
-            </div>
-            <div style={{ fontSize: '12px', color: '#857f77', marginTop: 6 }}>{isLoading ? '' : `${fmtDecimal(b2CostLei)} lei (curs estimat ${fmtDecimal(usdToLei, 1)})`}</div>
-          </div>
+          ))}
         </div>
       </div>
 
       <div className="ap-card">
         <div className="ap-card-header">
-          <span className="ap-card-title">Marjă brută după storage</span>
+          <span className="ap-card-title">Ce rămâne pe lună</span>
         </div>
         <div style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            <div style={{ fontSize: '12.5px', color: '#857f77' }}>Formula: MRR total - cost B2 estimat</div>
+            <div style={{ fontSize: '12.5px', color: '#857f77' }}>Venit lunar minus costurile de mai sus</div>
             <div style={{ fontSize: '11.5px', color: '#a8a299', marginTop: 6 }}>
-              {isLoading ? '' : `${fmtInt(totalMRR)} lei - ${fmtDecimal(b2CostLei)} lei · înainte de Stripe, taxe și celelalte costuri`}
+              {isLoading ? '' : `${fmtDecimal(income.total)} lei - ${fmtDecimal(costs.totalLei)} lei · fără comisioane Stripe, taxe, reclame și alte costuri`}
             </div>
           </div>
-          <div className={`ap-stat-value ${estimatedGrossMarginLei >= 0 ? 'ap-stat-value--green' : 'ap-stat-value--red'}`} style={{ marginBottom: 0 }}>
-            {isLoading ? '...' : `${fmtDecimal(estimatedGrossMarginLei)} lei`}
+          <div className={`ap-stat-value ${resultLei >= 0 ? 'ap-stat-value--green' : 'ap-stat-value--red'}`} style={{ marginBottom: 0 }}>
+            {isLoading ? '...' : `${fmtDecimal(resultLei)} lei`}
           </div>
         </div>
       </div>
@@ -818,7 +819,7 @@ function MesajeSection({ messages, loading, onMarkRead }) {
     <div>
       <div className="ap-page-header">
         <h1 className="ap-page-title">Mesaje</h1>
-        <p className="ap-page-sub">Trimise prin formularele de pe site-urile fotografilor</p>
+        <p className="ap-page-sub">Trimise prin formularul de contact</p>
       </div>
 
       <div className="ap-card">
@@ -881,14 +882,14 @@ function MesajeSection({ messages, loading, onMarkRead }) {
 
 // ── Secțiunea Setări platformă ────────────────
 function SetariSection() {
-  const [settings, setSettings] = useState({ maintenanceMode: false, globalMessage: '' })
+  const [settings, setSettings] = useState({ maintenanceMode: false, globalMessage: '', globalMessageEn: '' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     adminService.getPlatformSettings()
       .then((data) => {
-        if (data) setSettings(data)
+        if (data) setSettings(prev => ({ ...prev, ...data }))
         setLoading(false)
       })
       .catch(() => setLoading(false))
@@ -923,8 +924,8 @@ function SetariSection() {
         <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px', background: settings.maintenanceMode ? 'rgba(192,57,43,0.05)' : '#fbfaf7', borderRadius: '12px', border: `1px solid ${settings.maintenanceMode ? 'rgba(192,57,43,0.2)' : 'rgba(0,0,0,0.06)'}` }}>
             <div>
-              <div style={{ fontWeight: 500, fontSize: '14px', color: '#2b2a28' }}>Maintenance mode</div>
-              <div style={{ fontSize: '12.5px', fontWeight: 300, color: '#857f77', marginTop: 2 }}>Afișează un banner de mentenanță tuturor utilizatorilor</div>
+              <div style={{ fontWeight: 500, fontSize: '14px', color: '#2b2a28' }}>Anunț de mentenanță</div>
+              <div style={{ fontSize: '12.5px', fontWeight: 300, color: '#857f77', marginTop: 2 }}>Le spune tuturor fotografilor, în dashboard, că se lucrează la Mina. Nu blochează nimic.</div>
             </div>
             <label style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, flexShrink: 0 }}>
               <input type="checkbox" checked={settings.maintenanceMode} onChange={e => setSettings(p => ({ ...p, maintenanceMode: e.target.checked }))} style={{ opacity: 0, width: 0, height: 0 }} />
@@ -936,7 +937,7 @@ function SetariSection() {
 
           <div>
             <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: 'rgba(0,0,0,0.45)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 7 }}>
-              Mesaj global (apare în dashboard pentru toți utilizatorii)
+              Mesaj pentru toți fotografii (apare în dashboard)
             </label>
             <textarea
               value={settings.globalMessage || ''}
@@ -947,6 +948,21 @@ function SetariSection() {
               style={{ resize: 'vertical' }}
             />
             <div style={{ fontSize: '11.5px', fontWeight: 300, color: '#a8a299', marginTop: 6 }}>Lasă gol pentru a nu afișa niciun mesaj.</div>
+          </div>
+
+          <div>
+            <label htmlFor="ap-message-en" style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: 'rgba(0,0,0,0.6)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 7 }}>
+              Același mesaj în engleză (opțional)
+            </label>
+            <textarea
+              id="ap-message-en"
+              value={settings.globalMessageEn || ''}
+              onChange={e => setSettings(p => ({ ...p, globalMessageEn: e.target.value }))}
+              rows={3}
+              className="ap-modal-input"
+              style={{ resize: 'vertical' }}
+            />
+            <div style={{ fontSize: '11.5px', color: '#7d776f', marginTop: 6 }}>Fără text aici, fotografii care folosesc Mina în engleză văd mesajul în română.</div>
           </div>
 
           <button className="ap-btn ap-btn--primary" onClick={handleSave} disabled={saving} style={{ alignSelf: 'flex-start' }}>
@@ -973,6 +989,7 @@ export default function AdminPanel({ user }) {
   const [loadingSubscriptions, setLoadingSubscriptions] = useState(true)
   const [loadingMessages, setLoadingMessages] = useState(true)
   const [usersLoadError, setUsersLoadError] = useState('')
+  const [exchangeRates, setExchangeRates] = useState(null)
   const canAccessAdmin = hasAdminAccess(user)
 
   useEffect(() => {
@@ -1079,12 +1096,14 @@ export default function AdminPanel({ user }) {
             priceId,
             unitAmount: Number(price?.unit_amount ?? price?.unitAmount ?? price?.unit_amount_decimal),
             interval: String(price?.recurring?.interval || ''),
+            currency: String(price?.currency || d.currency || ''),
             created: d.created,
             current_period_end: d.current_period_end,
           }
         })
 
         setUsers(usersData)
+        setExchangeRates(snapshot?.exchangeRates || null)
         setSubscriptions(allSubs)
       } catch (err) {
         console.error('Error loading users:', err)
@@ -1150,12 +1169,9 @@ export default function AdminPanel({ user }) {
   }
 
   // ── Statistici ──
-  const esentialUsers = subscriptions.filter(s => (s.plan === 'Esențial' || s.plan === 'Starter') && ['active', 'trialing'].includes(s.status)).length
-  const plusUsers    = subscriptions.filter(s => s.plan === 'Plus'    && ['active', 'trialing'].includes(s.status)).length
-  const proUsers     = subscriptions.filter(s => s.plan === 'Pro'     && ['active', 'trialing'].includes(s.status)).length
-  const studioUsers  = subscriptions.filter(s => s.plan === 'Studio'  && ['active', 'trialing'].includes(s.status)).length
-  const paidUsers    = esentialUsers + plusUsers + proUsers + studioUsers
-  const freeUsers = Math.max(0, users.length - paidUsers)
+  const paid = countPlans(activeSubscriptions(subscriptions))
+  const { start: esentialUsers, plus: plusUsers, pro: proUsers, nelimitat: studioUsers } = paid
+  const paidUsers = esentialUsers + plusUsers + proUsers + studioUsers
   const newMessages = messages.filter(m => !m.read).length
 
   const stats = {
@@ -1163,7 +1179,9 @@ export default function AdminPanel({ user }) {
     totalUsers: users.length,
     totalGalerii: galerii.filter(g => !g.status || g.status === 'active').length,
     totalGaleriiAll: galerii.length,
-    paidUsers, esentialUsers, plusUsers, proUsers, studioUsers, freeUsers,
+    paidUsers, esentialUsers, plusUsers, proUsers, studioUsers,
+    planCounts: countPlans(users),
+    manualPlans: countManualPlans(users, subscriptions),
     newMessages,
   }
 
@@ -1180,14 +1198,14 @@ export default function AdminPanel({ user }) {
 
   const handleToggleSuspend = async (targetUser) => {
     const newStatus = targetUser.status === 'suspended' ? 'active' : 'suspended'
-    const msg = newStatus === 'suspended' ? `Suspendă contul ${targetUser.email}?` : `Reactivează contul ${targetUser.email}?`
+    const msg = newStatus === 'suspended' ? `Suspenzi contul ${targetUser.email}?\n\nNu se mai poate conecta, încărca sau șterge fotografii. Galeriile trimise clienților rămân online, iar abonamentul nu se oprește.` : `Reactivezi contul ${targetUser.email}?`
     if (!window.confirm(msg)) return
     try {
       await adminService.setUserStatus(targetUser.uid, newStatus)
       setUsers(prev => prev.map(u => u.uid === targetUser.uid ? { ...u, status: newStatus } : u))
     } catch (err) {
       console.error(err)
-      alert('Eroare.')
+      alert(err?.message || 'Nu am putut schimba starea contului. Încearcă din nou.')
     }
   }
 
@@ -1223,16 +1241,11 @@ export default function AdminPanel({ user }) {
     }
   }
 
-  const handleDeleteUser = async (targetUser) => {
-    if (!window.confirm(`Ești sigur că vrei să ștergi contul ${targetUser.email}? Această acțiune este ireversibilă.`)) return
-    if (!window.confirm('Confirmă din nou: se șterg datele din Firestore (galeriile rămân în R2).')) return
-    try {
-      await adminService.deleteUser(targetUser.uid)
-      setUsers(prev => prev.filter(u => u.uid !== targetUser.uid))
-    } catch (err) {
-      console.error(err)
-      alert('Eroare la ștergere.')
-    }
+  // Errors are shown by the confirmation window.
+  const handleDeleteUser = async (targetUser, confirmEmail) => {
+    await adminService.deleteUser(targetUser.uid, confirmEmail)
+    setUsers(prev => prev.filter(u => u.uid !== targetUser.uid))
+    setSubscriptions(prev => prev.filter(sub => sub.uid !== targetUser.uid))
   }
 
   const handleMarkRead = async (id) => {
@@ -1306,7 +1319,8 @@ export default function AdminPanel({ user }) {
                 </div>
               )}
               <UsersSection
-                photosByUid={galerii.reduce((acc, g) => { if (g.status !== 'trash') acc[g.userId] = (acc[g.userId] || 0) + Number(g.poze || 0); return acc }, {})}
+                photosByUid={photosByOwner(galerii, storageReport?.galleryStorage)}
+                subscriptions={subscriptions}
                 users={users}
                 loading={loadingUsers}
                 onChangePlan={handleChangePlan}
@@ -1323,6 +1337,7 @@ export default function AdminPanel({ user }) {
             <FinanciarSection
               users={users}
               subscriptions={subscriptions}
+              exchangeRates={exchangeRates}
               loadingUsers={loadingUsers}
               loadingSubscriptions={loadingSubscriptions}
             />
