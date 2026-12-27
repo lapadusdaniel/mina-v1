@@ -720,3 +720,29 @@
 .ap-nav-btn:hover { background: #f7f5f1; color: #2b2a28; }
 .ap-nav-btn.active { background: #2b2a28; color: #ffffff; }
 .ap-denied { background: #fcfbf9; }
+
+/* ── Phone and tablet: the sections become a row above the page ── */
+@media (max-width: 768px) {
+  .ap-layout { flex-direction: column; }
+  .ap-main { width: 100%; min-width: 0; box-sizing: border-box; }
+  .ap-sidebar {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    padding: 8px 0;
+    border-right: 0;
+    border-bottom: 1px solid #ece8e1;
+    z-index: 5;
+  }
+  .ap-sidebar-label { display: none; }
+  .ap-sidebar-section { display: flex; gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+  .ap-sidebar-section::-webkit-scrollbar { display: none; }
+  .ap-nav-btn { width: auto; flex-shrink: 0; min-height: 40px; margin: 0; }
+  .ap-card-header { flex-wrap: wrap; gap: 12px; }
+}
+
+@media (max-width: 480px) {
+  .ap-stats-grid { grid-template-columns: 1fr !important; }
+  .ap-topbar-user { display: none; }
+}

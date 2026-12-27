@@ -29,6 +29,8 @@ const {
   deleteAccount,
   isRecentLogin,
 } = require('./src/services/account-deletion.service')
+const { AdminAccountError, assertDeletionConfirmed, setAccountSuspended } = require('./src/services/admin-accounts.service')
+const { createExchangeRates } = require('./src/services/exchange-rate.service')
 const {
   deleteGalleryFirestoreData,
   purgeOldContactMessages,
@@ -1909,6 +1911,8 @@ async function requireAdminCallableUser(request) {
   return uid
 }
 
+const getExchangeRates = createExchangeRates()
+
 exports.getAdminAuthUserIds = onCall(
   {
     region: 'us-central1',
@@ -1916,14 +1920,47 @@ exports.getAdminAuthUserIds = onCall(
   },
   async (request) => {
     await requireAdminCallableUser(request)
+    const ratesPromise = getExchangeRates()
     const uids = []
+    const suspendedUids = []
     let pageToken
     do {
       const page = await admin.auth().listUsers(1000, pageToken)
       uids.push(...page.users.map((user) => user.uid))
+      suspendedUids.push(...page.users.filter((user) => user.disabled).map((user) => user.uid))
       pageToken = page.pageToken
     } while (pageToken)
-    return { uids }
+    return { uids, suspendedUids, exchangeRates: await ratesPromise }
+  }
+)
+
+function toAdminAccountHttpsError(error, fallback) {
+  if (error instanceof HttpsError) return error
+  if (error instanceof AdminAccountError) return new HttpsError(error.code, error.message)
+  return new HttpsError('internal', fallback)
+}
+
+// Admin → Utilizatori → Suspendă / Reactivează. See admin-accounts.service.js.
+exports.adminSetUserSuspended = onCall(
+  { region: 'us-central1', maxInstances: 5 },
+  async (request) => {
+    const adminUid = await requireAdminCallableUser(request)
+    const uid = String(request.data?.uid || '').trim()
+    try {
+      const result = await setAccountSuspended({
+        adminUid,
+        uid,
+        suspended: request.data?.suspended,
+        db,
+        auth: admin.auth(),
+        serverTimestamp,
+      })
+      logger.info('admin changed account status', { adminUid, uid, status: result.status })
+      return result
+    } catch (error) {
+      logger.error('adminSetUserSuspended failed', { adminUid, uid, code: error?.code, message: error?.message || String(error) })
+      throw toAdminAccountHttpsError(error, 'Nu am putut schimba starea contului. Încearcă din nou.')
+    }
   }
 )
 
@@ -3908,8 +3945,23 @@ exports.createCheckoutSession = onCall(
   }
 )
 
-// Change plan on an active Start / Nelimitat subscription (Cont → Plan).
-// { planId: 'nelimitat_yearly', preview: true } only shows what it would cost.
+async function runAccountDeletion(uid) {
+  const { stripeCustomerId } = await getCheckoutCustomerContext(uid)
+  const stripeKey = getCheckoutStripeKey()
+  const stripe = stripeKey ? new Stripe(stripeKey, { apiVersion: '2024-06-20' }) : null
+  const b2Session = await openB2Session()
+  return deleteAccount({
+    uid,
+    db,
+    stripe,
+    stripeCustomerId,
+    deleteB2Prefix: (prefix) => deleteB2Prefix(prefix, b2Session),
+    deleteAuthUser: (targetUid) => admin.auth().deleteUser(targetUid),
+    serverTimestamp,
+    logger,
+  })
+}
+
 // Cont → Securitate → Șterge contul. Cancels Stripe, deletes galleries (B2 + Firestore),
 // the photographer's data and finally the login. See account-deletion.service.js.
 exports.deleteMyAccount = onCall(
@@ -3928,20 +3980,7 @@ exports.deleteMyAccount = onCall(
     }
 
     try {
-      const { stripeCustomerId } = await getCheckoutCustomerContext(uid)
-      const stripeKey = getCheckoutStripeKey()
-      const stripe = stripeKey ? new Stripe(stripeKey, { apiVersion: '2024-06-20' }) : null
-      const b2Session = await openB2Session()
-      const summary = await deleteAccount({
-        uid,
-        db,
-        stripe,
-        stripeCustomerId,
-        deleteB2Prefix: (prefix) => deleteB2Prefix(prefix, b2Session),
-        deleteAuthUser: (targetUid) => admin.auth().deleteUser(targetUid),
-        serverTimestamp,
-        logger,
-      })
+      const summary = await runAccountDeletion(uid)
       return { ok: true, ...summary }
     } catch (error) {
       logger.error('deleteMyAccount failed', { uid, code: error?.code, message: error?.message || String(error) })
@@ -3951,6 +3990,38 @@ exports.deleteMyAccount = onCall(
   }
 )
 
+// Admin → Utilizatori → Șterge cont: the same full deletion, for another account.
+exports.adminDeleteUser = onCall(
+  {
+    region: 'us-central1',
+    maxInstances: 5,
+    timeoutSeconds: 540,
+    memory: '512MiB',
+    secrets: [STRIPE_EXTENSION_API_KEY, STRIPE_SECRET_KEY, B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME],
+  },
+  async (request) => {
+    const adminUid = await requireAdminCallableUser(request)
+    const uid = String(request.data?.uid || '').trim()
+    try {
+      await assertDeletionConfirmed({
+        adminUid,
+        uid,
+        confirmEmail: request.data?.confirmEmail,
+        db,
+        auth: admin.auth(),
+      })
+      const summary = await runAccountDeletion(uid)
+      logger.info('admin deleted account', { adminUid, uid, ...summary })
+      return { ok: true, ...summary }
+    } catch (error) {
+      logger.error('adminDeleteUser failed', { adminUid, uid, code: error?.code, message: error?.message || String(error) })
+      throw toAdminAccountHttpsError(error, 'Nu am putut șterge tot contul. Încearcă din nou; ștergerea continuă de unde a rămas.')
+    }
+  }
+)
+
+// Change plan on an active Start / Nelimitat subscription (Cont → Plan).
+// { planId: 'nelimitat_yearly', preview: true } only shows what it would cost.
 exports.changeSubscriptionPlan = onCall(
   {
     region: 'us-central1',
