@@ -1153,3 +1153,12 @@
 - Verificare: teste 275/275, build PASS, probă locală cu date inventate (375 px); live, neconectat: fișiere identice cu `dist`, galerie, foldere, Înapoi și X la poză, pagina de galerie închisă
 - Neverificat: selecție reală pe serverul live, telefon real, contactele pe o galerie reală expirată
 - Rămas: fără internet chiar la deschiderea linkului, `GallerySlugRouter` din `App.jsx` duce la prima pagină
+
+### 2026-12-28 — Galeriile noi refuzau selecțiile și recenziile clienților (publicat)
+
+- Commit `32a1016`, branch `fix/selections-new-galleries`; funcțiile `saveGallerySelection`, `getGallerySelectionAccess`, `finalizeGallerySelection`, `submitGalleryReview`, publicate după „Da, publică”
+- De ce: `isGalleryOpenForClientSelection` cerea `publicShareRequired === false`, iar `createGallery` nu scrie deloc câmpul. Găsit la proba cu o selecție reală; galeriile active ale lui Daniel create din 22 dec 2026 erau afectate (4)
+- Acum e refuzată doar o galerie cu `publicShareRequired === true`, ca în Worker; nu s-a modificat nicio galerie
+- Verificare: teste 275/275 (cazul fără câmp e acoperit), build PASS. Live, cu galeria „Test Mina”, neconectat: 12 imagini trase peste listă încărcate; 7 inimi apăsate repede, 7 salvate și după reîncărcare; alt dispozitiv: numele e explicat ca folosit, linkul personal regăsește selecția și o modifică; dashboardul arată 8 selectate
+- „Test Mina” e în coș, cu o selecție netrimisă; se șterge singură după 30 de zile
+- Neverificat live: trimiterea selecției, recenzia, un telefon real

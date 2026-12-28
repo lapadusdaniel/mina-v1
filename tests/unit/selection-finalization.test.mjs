@@ -51,5 +51,8 @@ test('public client selection is allowed only for an active shared gallery', () 
   assert.equal(isGalleryOpenForClientSelection({ ...open, status: 'trash' }, now), false)
   assert.equal(isGalleryOpenForClientSelection({ ...open, statusActiv: false }, now), false)
   assert.equal(isGalleryOpenForClientSelection({ ...open, publicShareRequired: true }, now), false)
+  // Galleries made by createGallery have no such field: clients must be able to choose photos.
+  const { publicShareRequired: _unused, ...created } = open
+  assert.equal(isGalleryOpenForClientSelection(created, now), true)
   assert.equal(isGalleryOpenForClientSelection({ ...open, dataExpirare: '2026-08-05T10:00:00.000Z' }, now), false)
 })
