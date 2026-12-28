@@ -40,11 +40,11 @@ Opresc clienții care caută un fotograf, pe cei care caută cursuri sau aplica�
 
 ## Anunț adaptabil (același în fiecare grup)
 
-**Titluri (max 30):** Galerii foto pentru clienți · Livrează pozele elegant · 15 GB gratuit, fără card · Galerii cu parolă · Clientul alege favoritele · Mina pentru fotografi · De la 19 lei pe lună · Stocare nelimitată 45 lei/lună · Un link, toată galeria · Făcut în România · Încearcă gratuit acum · Galerie online pentru nuntă · Selecții foto de la clienți · Livrare foto profesională · Galerii elegante, fără efort
+**Titluri (max 30):** Galerii foto pentru clienți · Livrează pozele elegant · 15 GB gratuit, fără card · Galerii cu parolă · Clientul alege favoritele · Mina pentru fotografi · De la 29 lei pe lună · 500 GB cu 59 lei pe lună · Un link, toată galeria · Făcut în România · Încearcă gratuit acum · Galerie online pentru nuntă · Selecții foto de la clienți · Livrare foto profesională · Galerii elegante, fără efort
 
 **Descrieri (max 90):**
 1. Încarci pozele, trimiți un link, clientul vede galeria și alege favoritele.
-2. Începe gratuit cu 15 GB și 3 galerii active. Fără card. Planuri de la 19 lei/lună.
+2. Începe gratuit cu 15 GB și 3 galerii active. Fără card. Planuri de la 29 lei/lună.
 3. Galerii cu parolă, stocare sigură și design curat. Construit pentru fotografi.
 4. Pentru nunți, botezuri și evenimente. Livrezi profesionist, fără bătăi de cap.
 
