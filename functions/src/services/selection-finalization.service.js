@@ -62,7 +62,9 @@ function isGalleryOpenForClientSelection(galleryData = {}, nowMs = Date.now()) {
   return status !== 'trash'
     && status !== 'archived'
     && galleryData?.statusActiv !== false
-    && galleryData?.publicShareRequired === false
+    // Only a gallery explicitly limited to a share token is refused, as in the
+    // Worker and the rules. New galleries do not have this field at all.
+    && galleryData?.publicShareRequired !== true
     && (!Number.isFinite(expiryMs) || expiryMs >= nowMs)
 }
 
