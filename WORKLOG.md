@@ -1184,3 +1184,12 @@
 - Galeria goală: buton cu contur auriu și iconiță în loc de emoji. Antetul galeriei pe telefon: butoane de aceeași mărime, iconițele împreună
 - Verificare: teste 278/278, build PASS, fișierele live identice cu `dist`; live cu „Test Mina”: recenzie nouă fără stea în panou și în email; galeria e din nou în coș
 - Neverificat: un telefon real
+
+### 2026-12-28 — Planurile 2027 și galerii fără expirare (publicat)
+
+- Commit-uri `64aa587`, `cc0f2d6`, branch `feature/plans-2027`; toate funcțiile, Worker-ul și hosting, publicate după „Da, publică”
+- Planuri: Free 15 GB, Start 100 GB (29 lei), Pro 500 GB (59 lei), Studio 1,5 TB (99 lei); „Nelimitat” nu mai există. Un test verifică că niciun plan plin nu costă mai mult decât aduce
+- Planurile plătite: galerii pe 1, 3, 12 luni, o dată aleasă sau fără expirare (implicit); Free: 1 sau 3 luni. La oprirea abonamentului galeriile primesc 3 luni, iar la reluare revine alegerea dinainte
+- Prima publicare a Worker-ului a pornit cu limitele vechi, fiindcă `worker/wrangler.toml` le suprascrie pe cele din cod; corectat și republicat imediat, iar testul citește acum și fișierul acesta
+- Verificare: teste 285/285, build PASS, 27 de fișiere live identice cu `dist`; live: prețurile de pe landing și din cont, „Test Mina” trecută pe „Fără expirare” și deschisă ca un client neconectat; galeria e din nou în coș
+- Neverificat: o plată reală, verificarea de noapte cu regulile noi, un telefon real
