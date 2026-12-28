@@ -1141,3 +1141,15 @@
 - Listă: filtre pe un rând, detalii vizibile pe telefon (`GalleryList.css`); „Start” în loc de „Esential”; texte rămase în română traduse în engleză
 - Verificare: teste 266/266, build PASS, probă locală cu date inventate (calculator, 375 px, engleză); live: fișiere identice cu `dist`, cazul cu pozele amestecate refăcut și corect, filtre, selecție ascunsă, numele planului
 - Neverificat: telefon real, încărcare reală până la server, foldere trase peste listă
+
+### 2026-12-28 — Galeria clientului: inimi pierdute, alt dispozitiv, Înapoi, galerie închisă (publicat)
+
+- Commit `eed7f25`, branch `fix/client-gallery-review`; hosting și `askMinaAssistant`, publicate după „Da, publică”. `ClientGallery.jsx` (protejat) modificat cu acordul lui Daniel
+- De ce: clienții nu pot citi selecția din Firestore (doar proprietarul poate), deci inimile apăsate repede se suprascriau (6 apăsate, 4 salvate), iar refuzurile serverului nu apăreau nicăieri
+- Salvare: o singură cerere odată, cu starea cea mai nouă (`selection-sync.js`); nimic nu se salvează înainte să se încarce selecția veche; mesaje la eșec
+- „Continuă pe alt dispozitiv”: link personal cu cheia selecției după `#` (`selection-link.js`); un nume folosit deja e explicat în dialog
+- Înapoi închide poza (`useBackToClose.js`); galerie închisă cu contactele fotografului și „Încearcă din nou” la erori (`GalleryUnavailable.jsx`)
+- Email verificat, comentariu la trimitere, pozele șterse nu mai sunt numărate, texte în engleză
+- Verificare: teste 275/275, build PASS, probă locală cu date inventate (375 px); live, neconectat: fișiere identice cu `dist`, galerie, foldere, Înapoi și X la poză, pagina de galerie închisă
+- Neverificat: selecție reală pe serverul live, telefon real, contactele pe o galerie reală expirată
+- Rămas: fără internet chiar la deschiderea linkului, `GallerySlugRouter` din `App.jsx` duce la prima pagină
