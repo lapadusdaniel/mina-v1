@@ -57,6 +57,13 @@ function statusClass(status) {
   return 'is-muted'
 }
 
+// The name shown to photographers ("Start"), not the internal one ("Esential").
+function planName(internalName, lang) {
+  const wanted = String(internalName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const plan = PRICING_PLANS.find((item) => String(item.internalPlan || item.key).toLowerCase() === wanted)
+  return plan ? localizePlan(plan, lang).name : internalName
+}
+
 const DASH_PLANS = PRICING_PLANS.map((plan) => ({
   ...plan,
   id: plan.key,
@@ -655,7 +662,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
           <div className="sub-kv">
             <div className="sub-kv-row">
               <span>{tt('sub.plan_curent')}</span>
-              <strong>{userPlan}</strong>
+              <strong>{planName(userPlan, lang)}</strong>
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.limita_stocare')}</span>
@@ -675,15 +682,15 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.sursa_plan')}</span>
-              <strong>{hasManualOverride ? `Manual (${overridePlan})` : tt('sub.stripe_automat')}</strong>
+              <strong>{hasManualOverride ? `Manual (${planName(overridePlan, lang)})` : tt('sub.stripe_automat')}</strong>
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.anulare_la_final_perioada')}</span>
               <strong>{activeSubscription?.cancelAtPeriodEnd ? tt('sub.da') : tt('sub.nu')}</strong>
             </div>
             <div className="sub-kv-row">
-              <span>Add-on storage</span>
-              <strong>{addonActive ? tt('sub.activ_500_gb') : 'Inactiv'}</strong>
+              <span>{tt('sub.addon_storage')}</span>
+              <strong>{addonActive ? tt('sub.activ_500_gb') : tt('sub.inactive')}</strong>
             </div>
           </div>
 
