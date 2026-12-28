@@ -1168,3 +1168,11 @@
 - Galeria „Test Mina”, client neconectat: 3 poze trimise cu comentariu, selecția rămâne blocată și după reîncărcare; emailul „Selecție finalizată” a ajuns; dashboardul arată „Finalizată” și comentariul; „Permite modificări” o redeschide, iar clientul adaugă a patra poză
 - Recenzia e acceptată de server („Recenzia a fost trimisă”), dar dashboardul live nu are unde să o arate și nu pleacă email. Secțiunea există doar pe `feature/gallery-reviews-share`
 - „Test Mina” e din nou în coș. Neverificat: un telefon real
+
+### 2026-12-28 — Recenziile clienților în dashboard și pe email (publicat)
+
+- Commit `78f3a51`, branch `feature/reviews-dashboard`; funcțiile `submitGalleryReview`, `askMinaAssistant` și hosting, publicate după „Da, publică”
+- Recenziile se salvau, dar nu se vedeau nicăieri. Acum: butonul „Recenzii” lângă „Selecții” (apare după prima recenzie, inclusiv cele vechi) și un email la fiecare recenzie nouă; un email nereușit nu blochează recenzia
+- Pe telefon, la galeriile cu selecții sau recenzii, butoanele din antet se așază pe două rânduri (înainte setările ieșeau din ecran)
+- Verificare: teste 279/279, build PASS, fișierele live identice cu `dist`; live cu „Test Mina”: recenzia mai veche apare în panou, una nouă e acceptată; galeria e din nou în coș
+- Găsit la probă: fiecare recenzie apare cu o stea, deși clientul nu dă note (serverul transformă lipsa notei în 1); reparația e pe altă ramură, nepublicată
