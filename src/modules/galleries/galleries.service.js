@@ -556,6 +556,32 @@ export function createGalleriesModule({ db }) {
       return response?.data || null
     },
 
+    // The key that lets this device edit the selection; it goes in the personal link.
+    getSelectionAccessToken(galleryId, clientName) {
+      const clientId = toClientSelectionId(clientName)
+      return galleryId && clientId ? getOrCreateSelectionAccessToken(galleryId, clientId) : ''
+    },
+
+    // Opened from the personal link: this device may now edit that selection too.
+    adoptSelectionAccessToken(galleryId, clientName, token) {
+      const clientId = toClientSelectionId(clientName)
+      if (!galleryId || !clientId || !token) return
+      const storageKey = selectionAccessTokenKey(galleryId, clientId)
+      selectionAccessTokenCache.set(storageKey, token)
+      try {
+        window.localStorage.setItem(storageKey, token)
+      } catch (_) {
+      }
+    },
+
+    // Who a gallery link belongs to; known even after the gallery is closed.
+    async getSlugOwnerId(slug) {
+      const normalizedSlug = String(slug || '').trim().toLowerCase()
+      if (!normalizedSlug) return ''
+      const snap = await getDoc(doc(db, 'slugs', normalizedSlug))
+      return snap.exists() ? String(snap.data()?.uid || '') : ''
+    },
+
     async finalizeClientSelection(galleryId, clientName) {
       const normalizedName = normalizeClientName(clientName)
       const clientId = toClientSelectionId(normalizedName)
