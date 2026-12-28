@@ -4,6 +4,7 @@ import Masonry from 'react-masonry-css'
 import { httpsCallable } from 'firebase/functions'
 import { Check, ChevronLeft, ChevronRight, Eye, FolderPlus, ImagePlus, Link as LinkIcon, MessageCircle, MoreHorizontal, Pencil, Send, Settings, Trash2, X } from 'lucide-react'
 import AdminSelections from './AdminSelections'
+import GalleryReviews from './GalleryReviews'
 import GallerySettingsModal from './GallerySettingsModal'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { functions as firebaseFunctions } from '../firebase'
@@ -1205,6 +1206,7 @@ export default function GalleryDetailView({
             {tt('gallery.adauga_poze')}
           </button>
           <AdminSelections galerie={galerie} userId={user?.uid} />
+          <GalleryReviews galerie={galerie} />
           <button
             type="button"
             onClick={openSendLinkModal}

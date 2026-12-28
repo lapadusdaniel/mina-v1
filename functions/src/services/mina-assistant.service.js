@@ -53,6 +53,7 @@ GALERII
 
 SELECȚII
 - Butonul Selecții apare în antetul galeriei numai după ce există cel puțin o selecție.
+- Recenzii: se pornesc pentru fiecare galerie din Setări galerie → Recenzii → „Permite recenzii”. Clientul scrie recenzia în galerie. Fotograful primește un email la fiecare recenzie nouă și le citește în pagina galeriei, la butonul „Recenzii” de lângă „Selecții”; butonul apare numai după prima recenzie. Recenziile nu sunt publice, le vede doar fotograful.
 - În lucru înseamnă că utilizatorul încă poate modifica fotografiile alese.
 - Finalizată înseamnă că selecția a fost trimisă și blocată.
 - Fotograful poate vedea fotografiile, copia șirul pentru Lightroom, descărca originalele sau redeschide selecția.
