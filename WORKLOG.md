@@ -1162,3 +1162,9 @@
 - Verificare: teste 275/275 (cazul fără câmp e acoperit), build PASS. Live, cu galeria „Test Mina”, neconectat: 12 imagini trase peste listă încărcate; 7 inimi apăsate repede, 7 salvate și după reîncărcare; alt dispozitiv: numele e explicat ca folosit, linkul personal regăsește selecția și o modifică; dashboardul arată 8 selectate
 - „Test Mina” e în coș, cu o selecție netrimisă; se șterge singură după 30 de zile
 - Neverificat live: trimiterea selecției, recenzia, un telefon real
+
+### 2026-12-28 — Probă live: trimiterea selecției și recenzia (fără schimbări de cod)
+
+- Galeria „Test Mina”, client neconectat: 3 poze trimise cu comentariu, selecția rămâne blocată și după reîncărcare; emailul „Selecție finalizată” a ajuns; dashboardul arată „Finalizată” și comentariul; „Permite modificări” o redeschide, iar clientul adaugă a patra poză
+- Recenzia e acceptată de server („Recenzia a fost trimisă”), dar dashboardul live nu are unde să o arate și nu pleacă email. Secțiunea există doar pe `feature/gallery-reviews-share`
+- „Test Mina” e din nou în coș. Neverificat: un telefon real
