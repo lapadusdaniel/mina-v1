@@ -379,3 +379,42 @@ select.dashboard-category-select {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ── Gallery or folder without photos: same quiet look as the header ── */
+.gallery-empty-photos-icon {
+  display: block;
+  margin: 0 auto 18px;
+  color: #a8895a;
+}
+.dashboard-root .dashboard-gallery-content .dashboard-empty-text {
+  margin: 0 0 26px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  color: #2b2a28;
+}
+.gallery-empty-photos-btn {
+  height: 40px;
+  padding: 0 22px;
+  border: 1px solid #a8895a;
+  border-radius: 3px;
+  background: transparent;
+  font-family: 'Jost', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a8895a;
+  cursor: pointer;
+}
+.gallery-empty-photos-btn:hover {
+  background: #a8895a;
+  color: #fff;
+}
+
+/* App.css enlarges every primary button on small phones; this one must match its neighbours. */
+@media (max-width: 480px) {
+  .dashboard-gallery-header--fine .dashboard-add-poze-btn {
+    padding: 0 11px !important;
+    font-size: 10.5px !important;
+  }
+}

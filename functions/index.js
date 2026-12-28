@@ -3057,7 +3057,8 @@ exports.submitGalleryReview = onCall(
     const galleryId = normalizeGalleryId(request.data?.galleryId)
     const name = sanitizeDisplayName(request.data?.name, 120)
     const message = sanitizeContactField(request.data?.message, 2000)
-    const ratingRaw = Number(request.data?.rating)
+    // No rating sends null, and Number(null) is 0: that used to be stored as 1 star.
+    const ratingRaw = Number(request.data?.rating || NaN)
     const rating = Number.isFinite(ratingRaw)
       ? Math.max(1, Math.min(5, Math.round(ratingRaw)))
       : null
@@ -3101,7 +3102,6 @@ exports.submitGalleryReview = onCall(
         galleryName: sanitizeDisplayName(galleryData.nume || 'Galerie Mina', 160),
         clientName: name,
         message,
-        rating,
         language: await getUserLanguage(ownerUid),
       })
     } catch (error) {

@@ -445,8 +445,7 @@ function buildSelectionFinalizedEmailHtml({
   `
 }
 
-function buildReviewNotificationEmailHtml({ galleryName = '', clientName = '', message = '', rating = null, dashboardUrl = '' } = {}) {
-  const stars = Number(rating) >= 1 ? `<p style="margin:0 0 10px">Notă: <strong>${escapeHtml(String(rating))} din 5</strong></p>` : ''
+function buildReviewNotificationEmailHtml({ galleryName = '', clientName = '', message = '', dashboardUrl = '' } = {}) {
   return `
     <div style="margin:0;background:#f5f4f1;padding:36px 18px;font-family:Arial,sans-serif;color:#1d1d1f">
       <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e8e6e1;border-radius:18px;overflow:hidden">
@@ -455,7 +454,6 @@ function buildReviewNotificationEmailHtml({ galleryName = '', clientName = '', m
           <p style="margin:0 0 10px;color:#b8965a;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase">Recenzie nouă</p>
           <h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:30px;font-weight:400">${escapeHtml(clientName || 'Un client')} ți-a lăsat o recenzie.</h2>
           <p style="margin:0 0 10px">Galeria: <strong>${escapeHtml(galleryName || 'Galerie Mina')}</strong></p>
-          ${stars}
           <p style="margin:14px 0 24px;padding:16px 18px;background:#faf9f7;border-left:2px solid #b8965a;white-space:pre-line">${escapeHtml(message)}</p>
           <p style="margin:0 0 24px;color:#666">O găsești oricând în galerie, la butonul „Recenzii”.</p>
           <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:13px 20px;background:#1d1d1f;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:600">Deschide Mina</a>
@@ -807,7 +805,6 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     galleryName,
     clientName,
     message,
-    rating = null,
     language,
   } = {}) {
     const isEn = EN.normalizeEmailLanguage(language) === 'en'
@@ -826,7 +823,6 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
         galleryName,
         clientName,
         message,
-        rating,
         dashboardUrl,
       }),
     })

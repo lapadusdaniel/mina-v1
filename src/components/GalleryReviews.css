@@ -8,12 +8,6 @@
   overflow-wrap: anywhere;
 }
 
-.gallery-review-stars {
-  margin: 12px 0 0;
-  color: #a8895a;
-  letter-spacing: 2px;
-}
-
 /* Phone: with "Selections" or "Reviews" there, the buttons take two rows instead of being cut off. */
 @media (max-width: 768px) {
   .dashboard-root .dashboard-gallery-header--fine .dashboard-header-actions:has(.dashboard-selections-trigger) {
