@@ -1130,3 +1130,14 @@
 - Commit `ca05016`, branch `fix/account-page-loading`; doar hosting, publicat după „Da, publică”
 - De ce: cu o galerie rămasă deschisă, `/settings` și `?tab=brand` deschise direct rămâneau pe „Se încarcă galeria…”, pentru că redeschiderea rulează doar în Galerii. La fel un cont fără galerii, cu un id de galerie rămas în browser
 - Verificare: teste 260/260, build PASS, probă locală cu date inventate (Cont, Brand, Galerii, cont fără galerii); live: galerie deschisă, apoi Cont, Brand și înapoi în Galerii (galeria se redeschide)
+
+### 2026-12-28 — Dashboard: poze amestecate între galerii, încărcare, selecții, listă (publicat)
+
+- Commit `c75b507`, branch `fix/dashboard-review`; hosting și `askMinaAssistant`, publicate după „Da, publică”
+- De ce: două galerii deschise repede una după alta puteau arăta pozele primei galerii în a doua (reprodus live). Acum contează doar ultima deschisă (`open-guard.js`), iar ștergerea refuză poze din altă galerie
+- Încărcare: avertisment la închiderea paginii (`useUnloadWarning.js`), bară de progres și în listă, Brand și Cont (`UploadStatusBar.jsx`)
+- Selecții: „Șterge” ia doar galeriile vizibile; selecția de poze se golește la schimbarea folderului; apăsarea lungă nu se mai anulează singură, derularea nu selectează (`press-select.js`)
+- Pozele și folderele trase peste lista de galerii se încarcă după crearea galeriei; mesaje când restaurarea sau mutarea în coș eșuează (limita Free inclusă)
+- Listă: filtre pe un rând, detalii vizibile pe telefon (`GalleryList.css`); „Start” în loc de „Esential”; texte rămase în română traduse în engleză
+- Verificare: teste 266/266, build PASS, probă locală cu date inventate (calculator, 375 px, engleză); live: fișiere identice cu `dist`, cazul cu pozele amestecate refăcut și corect, filtre, selecție ascunsă, numele planului
+- Neverificat: telefon real, încărcare reală până la server, foldere trase peste listă
