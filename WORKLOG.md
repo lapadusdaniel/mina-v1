@@ -1176,3 +1176,11 @@
 - Pe telefon, la galeriile cu selecții sau recenzii, butoanele din antet se așază pe două rânduri (înainte setările ieșeau din ecran)
 - Verificare: teste 279/279, build PASS, fișierele live identice cu `dist`; live cu „Test Mina”: recenzia mai veche apare în panou, una nouă e acceptată; galeria e din nou în coș
 - Găsit la probă: fiecare recenzie apare cu o stea, deși clientul nu dă note (serverul transformă lipsa notei în 1); reparația e pe altă ramură, nepublicată
+
+### 2026-12-28 — Recenzii fără steaua falsă, galeria goală refăcută (publicat)
+
+- Commit-uri `ccf3ef7`, `ccb4ff4`, branch `fix/review-rating-empty-gallery`; `submitGalleryReview` și hosting, publicate după „Da, publică”
+- Clientul nu dă note, dar serverul salva lipsa notei ca 1; acum nu se mai salvează, iar stelele nu apar nici la recenziile vechi, nici în email
+- Galeria goală: buton cu contur auriu și iconiță în loc de emoji. Antetul galeriei pe telefon: butoane de aceeași mărime, iconițele împreună
+- Verificare: teste 278/278, build PASS, fișierele live identice cu `dist`; live cu „Test Mina”: recenzie nouă fără stea în panou și în email; galeria e din nou în coș
+- Neverificat: un telefon real
