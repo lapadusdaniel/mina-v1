@@ -26,6 +26,10 @@ import { formatBytes, formatDateRO, CATEGORII_FILTRU } from '../utils/galleryUti
 import { getGalleryPublicUrl } from '../utils/publicLinks'
 
 import './Dashboard.css'
+import './GalleryList.css'
+import { imageFilesFrom, readDroppedFolders } from '../hooks/useFileDrop'
+import { takeDroppedEntries } from '../modules/media/dropped-folders'
+import { activationErrorKey } from '../modules/galleries/activation-error'
 import { FirstStepsWelcome } from './FirstSteps'
 import { galleryExpiryMillis, isExpiringSoon } from '../modules/galleries/expiring-galleries'
 import { markFirstStep } from '../hooks/useFirstSteps'
@@ -331,7 +335,7 @@ function GalleryRow({
           </span>
         )}
       </div>
-      <div className="gallery-row-col gallery-row-col-stat gallery-row-col-date" data-label="Data Eveniment">
+      <div className={`gallery-row-col gallery-row-col-stat gallery-row-col-date${dataEvenimentFormatted ? ' has-date' : ''}`} data-label="Data Eveniment">
         <span className="gallery-stat-label">{dataEvenimentFormatted ? `📅 ${dataEvenimentFormatted}` : '—'}</span>
       </div>
       <div className="gallery-row-col gallery-row-col-stat gallery-row-col-date gallery-row-col-status" data-label={isTrashView ? tt('galleries.stergere') : 'Status'}>
@@ -359,7 +363,7 @@ function GalleryRow({
           <div className="gallery-row-quick-actions">
             <button type="button" className="gallery-row-quick-btn" onClick={handleCopy} title={tt('galleries.copiaza_link')}>
               <Link2 size={16} />
-              {copyTooltip && <span className="gallery-row-copy-tooltip">Copiat!</span>}
+              {copyTooltip && <span className="gallery-row-copy-tooltip">{tt('gallery.copiat')}</span>}
             </button>
           </div>
         )}
@@ -369,7 +373,7 @@ function GalleryRow({
             className="gallery-row-restore-btn"
             onClick={(e) => { e.stopPropagation(); onRestore?.(galerie?.id); }}
           >
-            Restaurare
+            {tt('galleries.restore')}
           </button>
         )}
         <div style={{ position: 'relative', display: 'inline-block' }} ref={menuRef}>
@@ -406,7 +410,7 @@ function GalleryRow({
                 onClick={() => { onCloseMenu?.(); onTogglePin?.(galerie?.id); }}
               >
                 <Pin size={16} />
-                <span>{tt('galleries.fixeaza_galerie')}</span>
+                <span>{isPinned ? tt('galleries.unpin') : tt('galleries.fixeaza_galerie')}</span>
               </button>
               {showArchiveInMenu && (
                 <button
@@ -478,7 +482,8 @@ export default function AdminGalleryTable({
   const [statusFilter, setStatusFilter] = useState('active')
   const [sortOrder, setSortOrder] = useState('recent')
   const [createModalOpen, setCreateModalOpen] = useState(false)
-  const [createModalFiles, setCreateModalFiles] = useState([])
+  // Photos dropped on the list, as groups (see dropped-folders.js).
+  const [createModalGroups, setCreateModalGroups] = useState([])
   const [selectedGaleriiIds, setSelectedGaleriiIds] = useState([])
   const [dragOverlayVisible, setDragOverlayVisible] = useState(false)
   const dragCounterRef = useRef(0)
@@ -512,7 +517,7 @@ export default function AdminGalleryTable({
       onGalleryUnarchived?.(id)
     } catch (error) {
       console.error('Error:', error)
-      alert(tt('galleries.eroare_la_restaurare_din_arhiva'))
+      alert(tt(activationErrorKey(error, 'galleries.eroare_la_restaurare_din_arhiva')))
     }
   }
 
@@ -524,7 +529,7 @@ export default function AdminGalleryTable({
 
   const handleBulkPin = () => {
     setPinnedGaleriiIds((prev) => {
-      const next = [...new Set([...prev, ...selectedGaleriiIds])]
+      const next = [...new Set([...prev, ...visibleSelectedIds])]
       localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next))
       return next
     })
@@ -541,8 +546,8 @@ export default function AdminGalleryTable({
   }
 
   const handleBulkMoveToTrash = async () => {
-    if (!selectedGaleriiIds.length || !window.confirm(tt('galleries.stergi_selectedgaleriiids_length_galerii', { v0: selectedGaleriiIds.length }))) return
-    for (const id of selectedGaleriiIds) {
+    if (!visibleSelectedIds.length || !window.confirm(tt('galleries.stergi_selectedgaleriiids_length_galerii', { v0: visibleSelectedIds.length }))) return
+    for (const id of visibleSelectedIds) {
       await handleMoveToTrashWithCleanup(id)
     }
     setSelectedGaleriiIds([])
@@ -557,14 +562,30 @@ export default function AdminGalleryTable({
     }
   }
 
-  const openCreateModal = (files = []) => {
-    setCreateModalFiles(Array.isArray(files) ? files : [])
+  const openCreateModal = (groups = []) => {
+    setCreateModalGroups(Array.isArray(groups) ? groups : [])
     setCreateModalOpen(true)
   }
 
   const closeCreateModal = () => {
     setCreateModalOpen(false)
-    setCreateModalFiles([])
+    setCreateModalGroups([])
+  }
+
+  // Must read the drop right away: the browser empties it after the event.
+  const handleListDrop = (dataTransfer) => {
+    const entries = takeDroppedEntries(dataTransfer)
+    if (entries) {
+      readDroppedFolders(entries)
+        .then((groups) => (groups.length > 0 ? openCreateModal(groups) : alert(tt('dash.drop_no_photos'))))
+        .catch((error) => {
+          console.error('Error reading dropped folders:', error)
+          alert(tt('dash.drop_no_photos'))
+        })
+      return
+    }
+    const files = imageFilesFrom(dataTransfer?.files)
+    if (files.length > 0) openCreateModal([{ folderName: null, files, exactOnly: false }])
   }
 
   // The photographer's list, plus any category still used by a gallery but no longer in the list.
@@ -652,10 +673,7 @@ export default function AdminGalleryTable({
       e.preventDefault()
       dragCounterRef.current = 0
       setDragOverlayVisible(false)
-      const files = Array.from(e.dataTransfer.files || []).filter((f) => f.type.startsWith('image/'))
-      if (files.length > 0) {
-        openCreateModal(files)
-      }
+      handleListDrop(e.dataTransfer)
     }
     const onDragOver = (e) => { if (hasFiles(e)) e.preventDefault() }
     document.addEventListener('dragenter', onDragEnter)
@@ -669,6 +687,10 @@ export default function AdminGalleryTable({
       document.removeEventListener('dragover', onDragOver)
     }
   }, [activeTab])
+
+  // Only the ticked galleries that are on screen: one hidden by a filter or a
+  // search must not be deleted with the others.
+  const visibleSelectedIds = selectedGaleriiIds.filter((id) => filteredGalerii.some((g) => g?.id === id))
 
   const trashGalerii = galerii.filter((g) => g?.status === 'trash')
 
@@ -837,7 +859,7 @@ export default function AdminGalleryTable({
             <div className="gallery-list-wrapper">
               {activeTab === 'galerii' && pinnedGalerii.length > 0 && (
                 <div className="gallery-list-section">
-                  <h3 className="gallery-section-title">Importante</h3>
+                  <h3 className="gallery-section-title">{tt('galleries.important')}</h3>
                   <div className="gallery-list-premium">
                     {pinnedGalerii.map((galerie) => (
                       <GalleryRow
@@ -914,8 +936,8 @@ export default function AdminGalleryTable({
             user={user}
             mode="create"
             open={createModalOpen}
-            initialFiles={createModalFiles}
-            onCreated={onGalleryCreated}
+            photosToUpload={createModalGroups.reduce((sum, group) => sum + group.files.length, 0)}
+            onCreated={(gallery, folders) => onGalleryCreated?.(gallery, { folders, groups: createModalGroups })}
             onClose={closeCreateModal}
           />
         </div>
@@ -928,10 +950,7 @@ export default function AdminGalleryTable({
           onDrop={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            const files = Array.from(e.dataTransfer.files || []).filter((f) => f.type.startsWith('image/'))
-            if (files.length > 0) {
-              openCreateModal(files)
-            }
+            handleListDrop(e.dataTransfer)
             dragCounterRef.current = 0
             setDragOverlayVisible(false)
           }}
@@ -941,9 +960,9 @@ export default function AdminGalleryTable({
         </div>
       )}
 
-      {activeTab === 'galerii' && statusFilter === 'active' && selectedGaleriiIds.length > 0 && (
+      {activeTab === 'galerii' && statusFilter === 'active' && visibleSelectedIds.length > 0 && (
         <div className="gallery-bulk-bar">
-          <span className="gallery-bulk-count">{tt('galleries.selected_count', { n: selectedGaleriiIds.length })}</span>
+          <span className="gallery-bulk-count">{tt('galleries.selected_count', { n: visibleSelectedIds.length })}</span>
           <button
             type="button"
             className="gallery-bulk-btn gallery-bulk-btn-pin"

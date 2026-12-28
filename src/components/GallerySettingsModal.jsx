@@ -232,6 +232,7 @@ export default function GallerySettingsModal({
   onDeleted,
   initialFiles = [],
   pozeGalerie = [],
+  photosToUpload = 0,
 }) {
   const isCreate = mode === 'create'
   const [activeTab, setActiveTab] = useState('main')
@@ -403,9 +404,10 @@ export default function GallerySettingsModal({
         }
 
         // Folders typed in the form, created in order; the first one opens first.
+        const createdFolders = []
         for (const name of newFolderNames) {
           try {
-            await galleriesService.createFolder(createdGalleryId, { name })
+            createdFolders.push({ ...await galleriesService.createFolder(createdGalleryId, { name }), photoCount: 0 })
           } catch (folderError) {
             console.error('Error creating folder:', name, folderError)
           }
@@ -423,7 +425,7 @@ export default function GallerySettingsModal({
           poze: 0,
           coverKey: '',
           storageBytes: 0,
-        })
+        }, createdFolders)
       } else if (galerie?.id) {
         const coverKey = String(draftCoverKey || '').trim()
         const coverUrl = coverKey
@@ -573,6 +575,11 @@ export default function GallerySettingsModal({
 
           <div className="gallery-config-body gallery-config-body--create">
             <section className="gallery-config-card gallery-config-card--create">
+              {photosToUpload > 0 && (
+                <p className="gallery-config-upload-meta" role="status">
+                  {photosToUpload === 1 ? tt('gsettings.dropped_one') : tt('gsettings.dropped_many', { n: photosToUpload })}
+                </p>
+              )}
               <label className="gallery-config-label">{tt('gsettings.nume_galerie')}</label>
               <input
                 type="text"

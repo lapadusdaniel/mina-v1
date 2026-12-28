@@ -16,7 +16,7 @@ export function imageFilesFrom(fileList) {
   return Array.from(fileList || []).filter((file) => String(file?.type || '').startsWith('image/'))
 }
 
-async function readDroppedFolders(entries) {
+export async function readDroppedFolders(entries) {
   const trees = await Promise.all(entries.map((entry) => readEntryTree(entry)))
   const dirs = trees.filter((tree) => !tree.file)
   const looseFiles = trees.map((tree) => tree.file).filter(Boolean)

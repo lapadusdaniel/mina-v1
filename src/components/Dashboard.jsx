@@ -34,6 +34,10 @@ import { FirstStepsPill } from './FirstSteps'
 import { markFirstStep, useFirstSteps } from '../hooks/useFirstSteps'
 import { pickStepGallery } from '../modules/onboarding/first-steps'
 import { useFileDrop } from '../hooks/useFileDrop'
+import { useUnloadWarning } from '../hooks/useUnloadWarning'
+import UploadStatusBar from './UploadStatusBar'
+import { activationErrorKey } from '../modules/galleries/activation-error'
+import { createOpenGuard, photoKeysOfGallery } from '../modules/galleries/open-guard'
 import { splitAlreadyUploaded } from '../modules/media/upload-dedupe'
 import { orderForUpload, queueProgressPercent, uploadBaseName, waitingFolderNames, withUploadedPhoto, withoutQueuedFiles } from '../modules/media/upload-queue'
 import { findFolderByName } from '../modules/media/dropped-folders'
@@ -227,14 +231,20 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const uploadQueueRef = useRef([])
   const uploadQueueRunningRef = useRef(false)
   const uploadQueueTotalRef = useRef(0)
-  const [uploadFolderLabel, setUploadFolderLabel] = useState({ current: '', next: [], toDefault: false })
+  const [uploadFolderLabel, setUploadFolderLabel] = useState({ current: '', next: [], toDefault: false, gallery: null })
   const galerieActivaRef = useRef(null)
+  const openGuardRef = useRef(null)
+  if (!openGuardRef.current) openGuardRef.current = createOpenGuard()
+  const dropFoldersRef = useRef(null)
   // Keys of photos already added to the open gallery while uploading.
   const shownUploadKeysRef = useRef(new Set())
   const activeFolderIdRef = useRef(DEFAULT_FOLDER_ID)
   // Latest values for the upload queue, which runs across many renders.
   galerieActivaRef.current = galerieActiva
   activeFolderIdRef.current = activeFolderId
+
+  // Closing the page would stop the upload: the browser asks first.
+  useUnloadWarning(uploading)
 
   const persistActiveGalleryId = useCallback((galleryId) => {
     try {
@@ -259,6 +269,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
   const syncFolderCounts = useCallback((galleryId, folders = [], photos = []) => {
     if (!galleryId || !folders.length) return
+    // Another gallery was opened meanwhile: its folders stay as they are.
+    if (galerieActivaRef.current?.id !== galleryId) return
     const nextFolders = attachFolderCounts(folders, photos)
     setGalleryFolders(nextFolders)
   }, [attachFolderCounts])
@@ -409,7 +421,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   }, [activeFolderId, galerieActiva, galleryFolders, normalizePhotoFolderId, pozeGalerie])
   const closeActiveGallery = useCallback(() => {
     suppressAutoReopenRef.current = true
+    openGuardRef.current.cancel()
+    galerieActivaRef.current = null
     setGalerieActiva(null)
+    setLoadingPoze(false)
+    setLoadingFolders(false)
     setPozeGalerie([])
     setGalleryFolders([])
     setActiveFolderId(DEFAULT_FOLDER_ID)
@@ -421,6 +437,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const handleDeschideGalerie = useCallback(async (galerie) => {
     if (!galerie?.id) return
     suppressAutoReopenRef.current = false
+    const isCurrent = openGuardRef.current.start()
+    galerieActivaRef.current = galerie
     setGalerieActiva(galerie)
     setLoadingPoze(true)
     setLoadingFolders(true)
@@ -434,6 +452,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         galleriesService.getFolders(galerie.id).catch(() => []),
         galleriesService.listPhotoMetadata(galerie.id).catch(() => []),
       ])
+      // Another gallery was opened (or this one closed) while the photos loaded.
+      if (!isCurrent()) return
 
       const validFolderIds = new Set((folders || []).map((folder) => folder.id))
       const photoMetaByKey = new Map(
@@ -496,15 +516,19 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         }).catch(() => {})
       }
     } catch (error) {
+      if (!isCurrent()) return
       console.error('Error loading poze:', error)
       alert(tt('dash.eroare_la_incarcarea_pozelor'))
     } finally {
-      setLoadingPoze(false)
-      setLoadingFolders(false)
+      if (isCurrent()) {
+        setLoadingPoze(false)
+        setLoadingFolders(false)
+      }
     }
   }, [persistActiveGalleryId, syncFolderCounts, user.uid])
 
-  const handleGalleryCreated = useCallback((galerieCreata) => {
+  // `dropped`: photos dropped on the gallery list, uploaded once the new gallery is open.
+  const handleGalleryCreated = useCallback(async (galerieCreata, { folders = [], groups = [] } = {}) => {
     if (!galerieCreata?.id) return
 
     setGalerii((prev) => {
@@ -516,7 +540,14 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       })
     })
 
-    handleDeschideGalerie(galerieCreata)
+    await handleDeschideGalerie(galerieCreata)
+    if (groups.length > 0) {
+      await dropFoldersRef.current?.(groups, {
+        gallery: galerieCreata,
+        folders,
+        activeFolderId: folders[0]?.id || DEFAULT_FOLDER_ID,
+      })
+    }
   }, [handleDeschideGalerie])
 
   // Redeschide ultima galerie după refresh, fără să blocheze navigarea prin URL.
@@ -896,6 +927,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       current: current?.folderName || '',
       next: waitingFolderNames(waiting, current?.folderName || ''),
       toDefault: uploadQueueRef.current.some((job) => job.folderId === DEFAULT_FOLDER_ID),
+      gallery: current?.gallery || null,
     })
   }
 
@@ -931,7 +963,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         if (openGallery?.id === job.gallery.id) {
           const keepFolderId = activeFolderIdRef.current
           await handleDeschideGalerie(openGallery)
-          setActiveFolderId(keepFolderId)
+          if (galerieActivaRef.current?.id === openGallery.id) setActiveFolderId(keepFolderId)
         }
       }
       if (allFailed.length > 0) {
@@ -956,7 +988,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         setUploadTotalCount(0)
         setUploadedBytes(0)
         setUploadStartedAt(null)
-        setUploadFolderLabel({ current: '', next: [], toDefault: false })
+        setUploadFolderLabel({ current: '', next: [], toDefault: false, gallery: null })
       }
     }
   }
@@ -1021,8 +1053,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   // Folders dragged from Finder (planned in dropped-folders.js). Each group goes
   // to the gallery folder with the same name, created when missing; a group
   // without a name goes to the folder open right now, like picked photos.
-  const handleDropFolders = async (groups) => {
-    const gallery = galerieActiva
+  // `target` is used for a gallery created just now from dropped photos.
+  const handleDropFolders = async (groups, target = null) => {
+    const gallery = target?.gallery || galerieActiva
+    const currentFolders = target?.folders || galleryFolders
+    const currentFolderId = target?.activeFolderId || activeFolderId
     if (!gallery) return
     if (!groups?.length) {
       alert(tt('dash.drop_no_photos'))
@@ -1033,19 +1068,19 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       return
     }
     const defaultName = String(gallery?.defaultFolderName || '').trim()
-    const openFolderIds = galleryFolders.map((folder) => folder.id)
+    const openFolderIds = currentFolders.map((folder) => folder.id)
     const openFolderId = openFolderIds.length > 0
-      ? ((activeFolderId === DEFAULT_FOLDER_ID || openFolderIds.includes(activeFolderId))
-        ? activeFolderId
-        : (galleryFolders[0]?.id || DEFAULT_FOLDER_ID))
+      ? ((currentFolderId === DEFAULT_FOLDER_ID || openFolderIds.includes(currentFolderId))
+        ? currentFolderId
+        : (currentFolders[0]?.id || DEFAULT_FOLDER_ID))
       : DEFAULT_FOLDER_ID
     const openFolderName = openFolderId === DEFAULT_FOLDER_ID
       ? (defaultName || tt('gallery.default_folder'))
-      : (galleryFolders.find((folder) => folder.id === openFolderId)?.name || '')
+      : (currentFolders.find((folder) => folder.id === openFolderId)?.name || '')
     // The first folder only matches by name once the photographer has named it.
     const knownFolders = defaultName
-      ? [{ id: DEFAULT_FOLDER_ID, name: defaultName }, ...galleryFolders]
-      : [...galleryFolders]
+      ? [{ id: DEFAULT_FOLDER_ID, name: defaultName }, ...currentFolders]
+      : [...currentFolders]
 
     // Where each group goes (folders still to create have no id yet).
     const planned = groups.map((group) => {
@@ -1080,7 +1115,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     }
 
     // Missing folders are created now, in the order they were dropped.
-    let folders = [...galleryFolders]
+    let folders = [...currentFolders]
     const createdByName = new Map()
     for (const group of planned) {
       if (group.folderId || group.files.length === 0) continue
@@ -1128,6 +1163,8 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     processUploadQueue()
   }
 
+  dropFoldersRef.current = handleDropFolders
+
   const handleCancelUpload = () => {
     cancelUploadRef.current = true
     // Stop also drops the folders still waiting; the photo in progress finishes or is cleaned up.
@@ -1136,9 +1173,11 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
   // Deletes photos of the open gallery and updates the counts, folders and cover.
   // The photos leave the page as they are deleted. Returns { deleted, failed }.
-  const removePhotos = async (photoKeys) => {
+  const removePhotos = async (requestedKeys) => {
     const gallery = galerieActiva
-    if (!gallery?.id) return { deleted: [], failed: photoKeys }
+    if (!gallery?.id) return { deleted: [], failed: requestedKeys }
+    const photoKeys = photoKeysOfGallery(gallery.id, requestedKeys)
+    if (photoKeys.length !== requestedKeys.length) return { deleted: [], failed: requestedKeys }
     const photoByKey = new Map(pozeGalerie.map((photo) => [photo.key, photo]))
 
     const result = await mediaService.deletePhotos(gallery.id, photoKeys, {
@@ -1193,9 +1232,10 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     }
   }
 
+  // Returns false when the photographer changes their mind, so the selection stays.
   const handleBatchDeletePoza = async (pozaKeys) => {
-    if (!pozaKeys || pozaKeys.length === 0) return
-    if (!window.confirm(tt('dash.stergi_pozakeys_length_pozakeys_length', { v0: pozaKeys.length, v1: pozaKeys.length === 1 ? tt('common.photo') : tt('common.photos') }))) return
+    if (!pozaKeys || pozaKeys.length === 0) return false
+    if (!window.confirm(tt('dash.stergi_pozakeys_length_pozakeys_length', { v0: pozaKeys.length, v1: pozaKeys.length === 1 ? tt('common.photo') : tt('common.photos') }))) return false
     try {
       const { failed } = await removePhotos(pozaKeys)
       if (failed.length > 0) alert(tt('dash.au_ramas_failedkeys_length_poze', { v0: failed.length }))
@@ -1214,6 +1254,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
 
     try {
       const createdFolder = await galleriesService.createFolder(galerieActiva.id, { name })
+      if (galerieActivaRef.current?.id !== galerieActiva.id) return true
       setGalleryFolders((prev) => [...prev, { ...createdFolder, photoCount: 0 }])
       setActiveFolderId(createdFolder.id)
       return true
@@ -1282,7 +1323,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       )
     } catch (error) {
       console.error('Error reordering folders:', error)
-      await handleDeschideGalerie(galerieActiva)
+      if (galerieActivaRef.current?.id === galerieActiva.id) await handleDeschideGalerie(galerieActiva)
       alert(tt('dash.nu_am_putut_reordona_folderele'))
       throw error
     }
@@ -1291,7 +1332,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   const handleDeleteFolder = async (folderId) => {
     if (!galerieActiva?.id || !folderId || folderId === DEFAULT_FOLDER_ID) return
     const folder = galleryFolders.find((f) => f.id === folderId)
-    const folderName = folder?.name || 'Acest folder'
+    const folderName = folder?.name || tt('dash.this_folder')
     const photosInFolder = pozeGalerie.filter((photo) => photo.folderId === folderId)
 
     if (!window.confirm(tt('dash.foldername_stergi_folderul_si_photosinfolder', { v0: folderName, v1: photosInFolder.length }))) return
@@ -1299,13 +1340,14 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     try {
       const { failed } = await removePhotos(photosInFolder.map((photo) => photo.key))
       if (failed.length > 0) {
-        await handleDeschideGalerie(galerieActiva)
+        if (galerieActivaRef.current?.id === galerieActiva.id) await handleDeschideGalerie(galerieActiva)
         alert(tt('dash.au_ramas_failedkeys_length_poze', { v0: failed.length }))
         return
       }
 
       await galleriesService.deletePhotoMetadataByFolder(galerieActiva.id, folderId).catch(() => {})
       await galleriesService.deleteFolder(galerieActiva.id, folderId)
+      if (galerieActivaRef.current?.id !== galerieActiva.id) return
 
       const nextFolders = galleryFolders.filter((item) => item.id !== folderId)
       setGalleryFolders(nextFolders)
@@ -1325,6 +1367,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       }
     } catch (error) {
       console.error('Error:', error)
+      alert(tt('dash.trash_failed'))
     }
   }
 
@@ -1360,6 +1403,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
       await galleriesService.restoreGallery(id)
     } catch (error) {
       console.error('Error:', error)
+      alert(tt(activationErrorKey(error, 'dash.restore_failed')))
     }
   }
 
@@ -1372,6 +1416,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
   }
 
   const handleLogout = async () => {
+    if (uploading && !window.confirm(tt('dash.logout_while_uploading'))) return
     await onLogout?.()
   }
 
@@ -1762,7 +1807,7 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
     return (
       <div key={`view-${activeTab}`} className="dashboard-view-animate">
         {SUB_TABS[activeNavKey] && (
-          <div className="dashboard-subtabs" role="tablist" aria-label="Cont">
+          <div className="dashboard-subtabs" role="tablist" aria-label={tt('dashnav.cont')}>
             {SUB_TABS[activeNavKey].map(({ tab, section, label }) => {
               const isActive = tab === activeTab && (!section || section === settingsSection)
               return (
@@ -1909,10 +1954,10 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
             </div>
             <div className="dashboard-verification-actions">
               <button type="button" onClick={resendVerificationEmail} disabled={verificationStatus === 'sending'}>
-                {verificationStatus === 'sending' ? 'Se trimite...' : verificationStatus === 'sent' ? 'Email trimis' : 'Retrimite emailul'}
+                {verificationStatus === 'sending' ? tt('dash.verify_sending') : verificationStatus === 'sent' ? tt('dash.verify_sent') : tt('dash.verify_resend')}
               </button>
               <button type="button" onClick={refreshVerificationStatus} disabled={verificationStatus === 'checking'}>
-                {verificationStatus === 'checking' ? 'Verific...' : 'Am confirmat'}
+                {verificationStatus === 'checking' ? tt('dash.verify_checking') : tt('dash.verify_done')}
               </button>
             </div>
             {verificationStatus === 'not-verified' && <small>{tt('dash.adresa_nu_apare_inca_verificata')}</small>}
@@ -1927,6 +1972,21 @@ function Dashboard({ user, onLogout, initialTab, theme, setTheme }) {
         page={galerieActiva ? 'interior galerie' : activeTab}
         plan={userPlan}
       />
+
+      {uploading && !galerieActiva && uploadFolderLabel.gallery && (
+        <UploadStatusBar
+          galleryName={uploadFolderLabel.gallery.nume || ''}
+          uploadedCount={uploadedCount}
+          totalCount={uploadTotalCount}
+          progress={uploadProgress}
+          onOpen={() => runUiTransition(() => {
+            const gallery = galerii.find((g) => g.id === uploadFolderLabel.gallery.id) || uploadFolderLabel.gallery
+            handleGoToGalerii()
+            handleDeschideGalerie(gallery)
+          })}
+          onStop={handleCancelUpload}
+        />
+      )}
 
       {showPaymentSuccess && (
         <div className="dashboard-payment-success-overlay" onClick={() => setShowPaymentSuccess(false)}>

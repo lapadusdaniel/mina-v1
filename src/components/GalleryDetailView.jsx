@@ -15,6 +15,7 @@ import { markFirstStep } from '../hooks/useFirstSteps'
 import { formatGalleryMeta } from '../modules/galleries/gallery-meta'
 import { clientFileName } from '../modules/galleries/photo-save'
 import { sortGalleryPhotos } from '../modules/galleries/photo-sort'
+import { createPressSelect } from '../modules/galleries/press-select'
 import { countPhotoPicks } from '../modules/galleries/gallery-insights'
 import './DashboardFineArt.css'
 import { useFileDrop } from '../hooks/useFileDrop'
@@ -324,7 +325,6 @@ const shareOptionsModalCss = `
 
 function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, selectionMode, picks = 0 }) {
   const [thumbUrl, setThumbUrl] = useState(photo?.url || null)
-  const longPressRef = useRef(null)
   // Only photos near the screen fetch their thumbnail (a wedding has 1700+).
   const tileRef = useRef(null)
   const nearViewport = useNearViewport(tileRef)
@@ -361,21 +361,24 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
     }
   }, [photo?.key, photo?.url, nearViewport])
 
-  const handleMouseDown = () => {
-    longPressRef.current = setTimeout(() => {
-      longPressRef.current = null
-      onToggleSelect?.(photo.key)
-    }, 500)
-  }
-
-  const handleMouseUp = () => {
-    if (longPressRef.current) {
-      clearTimeout(longPressRef.current)
-      longPressRef.current = null
-    }
-  }
+  // Hold to select. Scrolling with the finger on a photo does not count as holding.
+  const onHoldRef = useRef(null)
+  useEffect(() => {
+    onHoldRef.current = () => onToggleSelect?.(photo.key)
+  })
+  // The ref is read when the timer fires, not while rendering.
+  // eslint-disable-next-line react-hooks/refs
+  const [press] = useState(() => createPressSelect({ onSelect: () => onHoldRef.current?.() }))
+  useEffect(() => () => press.cancel(), [press])
+  const mousePoint = (e) => ({ x: e.clientX, y: e.clientY })
+  const touchPoint = (e) => ({ x: e.touches[0]?.clientX || 0, y: e.touches[0]?.clientY || 0 })
 
   const handleClick = (e) => {
+    if (press.swallowClick()) {
+      e.preventDefault()
+      e.stopPropagation()
+      return
+    }
     if (selectionMode) {
       e.preventDefault()
       e.stopPropagation()
@@ -387,11 +390,14 @@ function GalleryPhotoTile({ photo, onDeletePoza, isSelected, onToggleSelect, sel
     <div
       ref={tileRef}
       className={`dashboard-masonry-item${isSelected ? ' is-selected' : ''}`}
-      onMouseDown={handleMouseDown}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onTouchStart={handleMouseDown}
-      onTouchEnd={handleMouseUp}
+      onMouseDown={(e) => { if (e.button === 0) press.mouseDown(mousePoint(e)) }}
+      onMouseMove={(e) => press.move(mousePoint(e))}
+      onMouseUp={press.cancel}
+      onMouseLeave={press.cancel}
+      onTouchStart={(e) => press.touchStart(touchPoint(e), e.touches.length)}
+      onTouchMove={(e) => press.move(touchPoint(e))}
+      onTouchEnd={press.end}
+      onTouchCancel={press.end}
       onClick={handleClick}
     >
       {thumbUrl ? (
@@ -517,8 +523,8 @@ export default function GalleryDetailView({
     if (batchDeleting || selectedKeys.size === 0) return
     setBatchDeleting(true)
     try {
-      await onBatchDeletePoza?.(Array.from(selectedKeys))
-      clearSelection()
+      const done = await onBatchDeletePoza?.(Array.from(selectedKeys))
+      if (done !== false) clearSelection()
     } finally {
       setBatchDeleting(false)
     }
@@ -530,6 +536,12 @@ export default function GalleryDetailView({
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [selectionMode])
+  // The selection belongs to the folder on screen: photos ticked in another
+  // folder would be deleted without being seen.
+  useEffect(() => {
+    setSelectedKeys((prev) => (prev.size > 0 ? new Set() : prev))
+  }, [activeFolderId])
+
   const getEffectiveFolderId = (folderId) => String(folderId || '').trim() || DEFAULT_FOLDER_ID
 
   // How many clients chose each photo, for the hearts and "Most chosen".
@@ -906,7 +918,7 @@ export default function GalleryDetailView({
       return
     }
     if (!clientName) {
-      alert('Introdu numele clientului.')
+      alert(tt('gallery.enter_client_name'))
       return
     }
     if (isPasswordProtected && !galleryPassword) {
@@ -928,7 +940,7 @@ export default function GalleryDetailView({
       setSendLinkEmail('')
       setSendLinkName('')
       setSendLinkPassword('')
-      alert('Link-ul galeriei a fost trimis pe email.')
+      alert(tt('gallery.link_emailed'))
     } catch (error) {
       console.error('Error sending gallery link:', error)
       alert(error?.message || tt('gallery.nu_am_putut_trimite_emailul'))
