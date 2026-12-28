@@ -472,3 +472,23 @@ body .cg-modal-overlay { z-index: 10050; }
 }
 .cg-root .cg-favorites-download:hover { background: #2b2a28; color: #fcfbf9; }
 .cg-root .cg-favorites-download:disabled { opacity: 0.6; cursor: default; }
+
+/* ── Continue on another device; messages in the name dialog ── */
+.cg-root .cg-other-device {
+  display: block;
+  margin: 10px auto 4px;
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  color: #7d776f;
+  font-family: 'Jost', sans-serif;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cg-name-error { margin: 0 0 18px; font-family: 'Jost', sans-serif; color: #a3412f; font-size: 13.5px; line-height: 1.5; text-align: left; }
+.cg-finalize-comment { margin-top: 14px; text-align: left; }
+/* Longer messages (why something was not saved) take several rows. */
+.cg-fav-toast--long { width: max-content; max-width: min(440px, calc(100vw - 32px)); border-radius: 12px; }
+.cg-fav-toast--long span { white-space: normal; line-height: 1.45; }

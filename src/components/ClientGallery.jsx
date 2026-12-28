@@ -57,6 +57,16 @@ import {
   ZIP_PART_LIMIT_MOBILE,
 } from '../modules/galleries/zip-download';
 import { requestServerZip, startServerZip } from '../modules/galleries/server-zip';
+import {
+  createSelectionSaver,
+  dropMissingPhotos,
+  missingClientDetail,
+  selectionErrorKind,
+  togglePhotoInLists,
+} from '../modules/galleries/selection-sync';
+import { buildSelectionLink, readSelectionLink } from '../modules/galleries/selection-link';
+import { useBackToClose } from '../hooks/useBackToClose';
+import GalleryUnavailable from './GalleryUnavailable';
 
 const VALID_THEMES = ['minimal'];
 const BATCH_SIZE = 24;
@@ -200,6 +210,12 @@ function normalizeSelectionLists(lists = [], fallbackKeys = []) {
     name: DEFAULT_SELECTION_LIST_NAME,
     keys: sanitizeSelectionKeys(fallbackKeys),
   }];
+}
+
+// The first list is stored as "Favorite"; the client sees it in their language.
+function selectionListLabel(list) {
+  const name = list?.name || DEFAULT_SELECTION_LIST_NAME;
+  return name === DEFAULT_SELECTION_LIST_NAME ? tt('cg.favorites') : name;
 }
 
 function useIsMobile(breakpoint = 768) {
@@ -471,7 +487,7 @@ function FavoriteListPicker({
               className={`cg-fav-picker-item ${hasPhoto ? 'is-active' : ''} ${activeListId === list.id ? 'is-current' : ''}`}
               onClick={() => onListClick?.(list.id)}
             >
-              <span className="cg-fav-picker-item-name">{list.name}</span>
+              <span className="cg-fav-picker-item-name">{selectionListLabel(list)}</span>
               <span className="cg-fav-picker-item-meta">
                 {hasPhoto ? tt('cg.selectata') : tt('cg.list_keys_length_0_poze', { v0: list.keys?.length || 0 })}
               </span>
@@ -668,6 +684,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   // The cover shows as soon as the gallery is known; the photo list loads behind it.
   const [photosLoading, setPhotosLoading] = useState(false);
   const [eroare, setEroare] = useState(null);
+  // 'closed' (expired, stopped, deleted) or 'load' (can be tried again).
+  const [errorKind, setErrorKind] = useState('load');
+  const [reloadKey, setReloadKey] = useState(0);
   const [showScrollTopButton, setShowScrollTopButton] = useState(false);
   const loadMoreRef = useRef(null);
 
@@ -684,6 +703,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const [commentInputValue, setCommentInputValue] = useState('');
   const [selectionTitleInputValue, setSelectionTitleInputValue] = useState('');
   const [pendingFavAction, setPendingFavAction] = useState(null);
+  const [nameError, setNameError] = useState('');
+  const [nameChecking, setNameChecking] = useState(false);
+  const nameAttemptRef = useRef(0);
   const [selectionLists, setSelectionLists] = useState(() => normalizeSelectionLists());
   const [selectionStatus, setSelectionStatus] = useState('draft');
   const [selectionFinalizedAt, setSelectionFinalizedAt] = useState(null);
@@ -752,9 +774,10 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     return orderPhotosByFolders(sortGalleryPhotos(poze, 'name'), clientFolders);
   }, [clientFolders, poze]);
 
+  const photoKeySet = useMemo(() => new Set(poze.map((poza) => poza.key)), [poze]);
   const normalizedSelectionLists = useMemo(
-    () => normalizeSelectionLists(selectionLists, galerie?.favorite || []),
-    [galerie?.favorite, selectionLists]
+    () => dropMissingPhotos(normalizeSelectionLists(selectionLists, galerie?.favorite || []), photoKeySet),
+    [galerie?.favorite, photoKeySet, selectionLists]
   );
   const allFavoriteKeys = useMemo(
     () => aggregateSelectionKeys(normalizedSelectionLists),
@@ -853,7 +876,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const watermarkLabel = (profile?.brandName || 'Mina').slice(0, 64);
 
   const selectionTitle = favoritesSettings.favoritesName || galerie?.numeSelectieClient || tt('cg.selectie');
-  const visibleClientName = String(numeSelectie || nameInputValue || '').trim();
+  const visibleClientName = String(numeSelectie || '').trim();
   const requiresEmail = favoritesSettings.requireEmail === true;
   const requiresPhone = favoritesSettings.requirePhoneNumber === true;
   const requiresAdditionalInfo = favoritesSettings.requireAdditionalInfo === true;
@@ -865,8 +888,25 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     : (galerie?.limitSelectie ?? galerie?.maxSelectie ?? null);
   const selectionLocked = selectionStatus === 'finalized';
   const canEditSelection = allowPhotoSelection && !selectionLocked;
+  // Newest state, readable right away by the next tap (before React redraws).
+  const listsRef = useRef(null);
+  const confirmedListsRef = useRef(null);
+  const loadedSelectionRef = useRef({ key: '', state: '' });
+  const loadingSelectionRef = useRef({ key: '', promise: null });
+  const galerieRef = useRef(null);
+  const photoKeySetRef = useRef(null);
+  const selectionTitleRef = useRef('');
+  useEffect(() => { galerieRef.current = galerie; }, [galerie]);
+  useEffect(() => { photoKeySetRef.current = photoKeySet; }, [photoKeySet]);
+  useEffect(() => { selectionTitleRef.current = selectionTitle; }, [selectionTitle]);
+  const readSelectionLists = () => dropMissingPhotos(
+    listsRef.current || normalizedSelectionLists,
+    photoKeySetRef.current
+  );
+
   const applySelectionListsLocally = useCallback((lists, options = {}) => {
     const normalizedLists = normalizeSelectionLists(lists);
+    listsRef.current = normalizedLists;
     const aggregatedKeys = aggregateSelectionKeys(normalizedLists);
     const preferredActiveId = options.activeListId;
     const nextActiveId = normalizedLists.some((list) => list.id === preferredActiveId)
@@ -887,24 +927,98 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     clientComment: String(metaOverride?.clientComment ?? latestSelection?.clientComment ?? commentInputValue ?? '').trim(),
   }), [additionalInfoInputValue, commentInputValue, emailInputValue, phoneInputValue]);
 
+  // One saver for the page: requests go one at a time, always with the newest lists.
+  const [selectionSaver] = useState(() => createSelectionSaver({
+    save: async (job) => {
+      await galleriesService.saveClientSelectionLists(job.galleryId, job.clientName, job.lists, job.title, job.meta);
+      if (loadedSelectionRef.current.key === job.key) confirmedListsRef.current = job.lists;
+    },
+  }));
+
+  const showFavToast = useCallback((toast) => {
+    window.clearTimeout(favToastTimerRef.current);
+    setFavToast(toast);
+    favToastTimerRef.current = window.setTimeout(() => setFavToast(null), toast.long ? 9000 : 4000);
+  }, []);
+
+  const selectionErrorText = useCallback((kind, clientName) => ({
+    taken: tt('cg.name_taken', { name: clientName }),
+    closed: tt('cg.fav_error_closed'),
+    sent: tt('cg.fav_error_sent'),
+  }[kind] || tt('cg.fav_error_network')), []);
+
+  // Shows the change at once and saves it. If it cannot be saved, the hearts go
+  // back to what the server has, and the client is told why.
   const saveSelectionLists = useCallback(async (lists, metaOverride = null, options = {}) => {
     // options.clientName: the name just typed, before the state has caught up.
     const clientName = options.clientName || numeSelectie;
     if (!galerie?.id || !clientName) return null;
 
-    const latestSelection = await galleriesService.getClientSelection(galerie.id, clientName).catch(() => null);
-    const normalizedLists = normalizeSelectionLists(lists, latestSelection?.keys || []);
-    const savedSelection = await galleriesService.saveClientSelectionLists(
-      galerie.id,
-      clientName,
-      normalizedLists,
-      selectionTitle,
-      buildClientSelectionMeta(latestSelection, metaOverride)
-    );
-    const resolvedLists = normalizeSelectionLists(savedSelection?.lists || normalizedLists, savedSelection?.keys || []);
-    applySelectionListsLocally(resolvedLists, { activeListId: options.activeListId });
-    return resolvedLists;
-  }, [applySelectionListsLocally, buildClientSelectionMeta, galerie?.id, numeSelectie, selectionTitle]);
+    const key = `${galerie.id}|${clientName}`;
+    const normalizedLists = normalizeSelectionLists(lists);
+    applySelectionListsLocally(normalizedLists, { activeListId: options.activeListId });
+    try {
+      await selectionSaver.push({
+        key,
+        galleryId: galerie.id,
+        clientName,
+        lists: normalizedLists,
+        title: selectionTitleRef.current || selectionTitle,
+        meta: buildClientSelectionMeta(null, metaOverride),
+      });
+      return normalizedLists;
+    } catch (error) {
+      const kind = selectionErrorKind(error);
+      if (loadedSelectionRef.current.key === key) {
+        applySelectionListsLocally(confirmedListsRef.current || []);
+        if (kind === 'sent') setSelectionStatus('finalized');
+      }
+      showFavToast({ text: selectionErrorText(kind, clientName), long: true });
+      throw error;
+    }
+  }, [applySelectionListsLocally, buildClientSelectionMeta, galerie?.id, numeSelectie, selectionErrorText, selectionSaver, selectionTitle, showFavToast]);
+
+  // Loads what this name has already chosen. Nothing is saved before this
+  // succeeds, so an earlier selection is never overwritten by an empty one.
+  // Returns 'draft', 'finalized' or an error kind ('taken', 'closed', 'network').
+  const ensureSelectionLoaded = useCallback((clientName, typed = null) => {
+    const galleryId = galerie?.id;
+    const key = `${galleryId}|${clientName}`;
+    if (loadedSelectionRef.current.key === key) return Promise.resolve(loadedSelectionRef.current.state);
+    if (loadingSelectionRef.current.key === key) return loadingSelectionRef.current.promise;
+
+    const load = async () => {
+      let selection = await galleriesService.getClientSelection(galleryId, clientName).catch(() => null);
+      if (!selection) {
+        try {
+          selection = await galleriesService.getClientSelectionAccess(galleryId, clientName);
+        } catch (error) {
+          if (loadingSelectionRef.current.key === key) loadingSelectionRef.current = { key: '', promise: null };
+          return selectionErrorKind(error);
+        }
+      }
+      if (loadingSelectionRef.current.key !== key) return 'cancelled';
+      loadingSelectionRef.current = { key: '', promise: null };
+
+      const legacy = galerieRef.current?.selectii?.[clientName];
+      const fallbackKeys = Array.isArray(legacy) && legacy.length > 0 ? legacy : (galerieRef.current?.favorite || []);
+      const lists = normalizeSelectionLists(selection?.lists || [], fallbackKeys);
+      const state = selection?.status === 'finalized' ? 'finalized' : 'draft';
+      loadedSelectionRef.current = { key, state };
+      confirmedListsRef.current = lists;
+      applySelectionListsLocally(lists);
+      setEmailInputValue(String(typed?.clientEmail || selection?.clientEmail || ''));
+      setPhoneInputValue(String(typed?.clientPhone || selection?.clientPhone || ''));
+      setAdditionalInfoInputValue(String(typed?.clientAdditionalInfo || selection?.clientAdditionalInfo || ''));
+      setCommentInputValue(String(typed?.clientComment || selection?.clientComment || ''));
+      setSelectionStatus(state);
+      setSelectionFinalizedAt(selection?.finalizedAt || null);
+      return state;
+    };
+    const promise = load();
+    loadingSelectionRef.current = { key, promise };
+    return promise;
+  }, [applySelectionListsLocally, galerie?.id]);
 
   const resetNewFavoriteListFlow = useCallback(() => {
     newFavoriteListHandledRef.current = false;
@@ -987,6 +1101,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     setSelectedImage(null);
     setLightboxDownloading(false);
   }, [clearLightboxMemory]);
+
+  useBackToClose(lightboxOpen, closeLightbox);
 
   const preloadMediumForLightbox = useCallback(async (photoKey) => {
     if (!photoKey) return null;
@@ -1136,6 +1252,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     const fetchDate = async () => {
       setLoading(true);
       setEroare(null);
+      setErrorKind('load');
       setActiveClientFolderId('all');
       setClientFolders([]);
       setHasPublicCardProfile(false);
@@ -1145,11 +1262,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           ? await galleriesService.getGalleryById(effectiveGalleryId)
           : await galleriesService.getGalleryBySlug(slug);
         if (!dateGal) {
+          setErrorKind('closed');
           setEroare(tt('cg.galeria_nu_a_fost_gasita'));
           setLoading(false);
           return;
         }
 
+        if (dateGal.status === 'trash' || dateGal.statusActiv === false) setErrorKind('closed');
         if (dateGal.status === 'trash') throw new Error(tt('cg.aceasta_galerie_a_fost_stearsa'));
         if (dateGal.statusActiv === false) throw new Error(tt('cg.aceasta_galerie_este_inactiva'));
 
@@ -1313,19 +1432,41 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
         }
         await brandingDone;
       } catch (err) {
-        setEroare(err.message || tt('cg.eroare_la_incarcare'));
+        // The database refuses galleries that are closed or expired.
+        if (err?.code === 'permission-denied') {
+          setErrorKind('closed');
+          setEroare(tt('cg.closed_text'));
+        } else {
+          console.error(err);
+          setEroare(tt('cg.load_failed_text'));
+        }
       } finally {
         setLoading(false);
       }
     };
 
     if (slug || galleryId || resolvedGalleryId) fetchDate();
-  }, [slug, galleryId, resolvedGalleryId, loadGalleryPhotos]);
+  }, [slug, galleryId, resolvedGalleryId, loadGalleryPhotos, reloadKey]);
 
+  // Opened from the personal link: continue the same selection on this device.
   useEffect(() => {
     if (!galerie?.id) return;
+    const link = readSelectionLink(window.location.hash);
+    if (!link) return;
+    try {
+      window.history.replaceState(window.history.state, '', window.location.href.split('#')[0]);
+    } catch (_) {}
+    galleriesService.adoptSelectionAccessToken(galerie.id, link.name, link.token);
+    persistSelectionName(link.name);
+    setNumeSelectie(link.name);
+  }, [galerie?.id]);
+
+  useEffect(() => {
+    if (!galerie?.id) return undefined;
 
     if (!numeSelectie) {
+      loadedSelectionRef.current = { key: '', state: '' };
+      confirmedListsRef.current = null;
       applySelectionListsLocally(normalizeSelectionLists([], []), { activeListId: DEFAULT_SELECTION_LIST_ID });
       setSelectionStatus('draft');
       setSelectionFinalizedAt(null);
@@ -1333,36 +1474,21 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setPhoneInputValue('');
       setAdditionalInfoInputValue('');
       setCommentInputValue('');
-      return;
+      return undefined;
     }
 
     let cancelled = false;
-
-    const loadClientSelection = async () => {
-      try {
-        const directSelection = await galleriesService.getClientSelection(galerie.id, numeSelectie).catch(() => null);
-        const selection = directSelection || await galleriesService.getClientSelectionAccess(galerie.id, numeSelectie).catch(() => null);
-        if (cancelled) return;
-
-        const fallbackLegacy = Array.isArray(galerie?.selectii?.[numeSelectie]) ? galerie.selectii[numeSelectie] : [];
-        const fallbackCurrent = Array.isArray(galerie?.favorite) ? galerie.favorite : [];
-        const fallbackKeys = fallbackLegacy.length > 0 ? fallbackLegacy : fallbackCurrent;
-        const lists = normalizeSelectionLists(selection?.lists || [], fallbackKeys);
-
-        applySelectionListsLocally(lists);
-        setEmailInputValue(String(selection?.clientEmail || ''));
-        setPhoneInputValue(String(selection?.clientPhone || ''));
-        setAdditionalInfoInputValue(String(selection?.clientAdditionalInfo || ''));
-        setCommentInputValue(String(selection?.clientComment || ''));
-        setSelectionStatus(selection?.status === 'finalized' ? 'finalized' : 'draft');
-        setSelectionFinalizedAt(selection?.finalizedAt || null);
-      } catch (_) {
-      }
-    };
-
-    loadClientSelection();
+    void ensureSelectionLoaded(numeSelectie).then((state) => {
+      if (cancelled || state !== 'taken') return;
+      // The remembered name belongs to someone else here: ask again at the first heart.
+      setNumeSelectie('');
+      setNameInputValue(numeSelectie);
+      setNameError(tt('cg.name_taken', { name: numeSelectie }));
+    });
     return () => { cancelled = true; };
-  }, [applySelectionListsLocally, galerie?.id, numeSelectie]);
+    // Runs for a new gallery or a new name, not after every heart.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [galerie?.id, numeSelectie]);
 
   useEffect(() => {
     setVisibleCount(INITIAL_VISIBLE);
@@ -1653,43 +1779,89 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     void toggleFavoriteWithFeedback(pozaKey, numeSelectie);
   };
 
+  const missingDetailText = (meta) => {
+    const missing = missingClientDetail(meta, {
+      email: requiresEmail,
+      phone: requiresPhone,
+      info: requiresAdditionalInfo,
+    });
+    if (!missing) return '';
+    return {
+      email: tt('cg.email_ul_este_obligatoriu_pentru'),
+      'email-invalid': tt('cg.email_invalid'),
+      phone: tt('cg.numarul_de_telefon_este_obligatoriu'),
+      info: tt('cg.completeaza_campul_de_informatii_aditionale'),
+    }[missing];
+  };
+
+  const closeNameModal = () => {
+    nameAttemptRef.current += 1;
+    setNameChecking(false);
+    setNameError('');
+    setShowNameModal(false);
+    setPendingFavAction(null);
+    setSelectionTitleInputValue('');
+  };
+
   const handleSaveName = async () => {
-    if (!nameInputValue.trim()) return;
-    if (requiresEmail && !emailInputValue.trim()) {
-      alert(tt('cg.email_ul_este_obligatoriu_pentru'));
-      return;
-    }
-    if (requiresPhone && !phoneInputValue.trim()) {
-      alert(tt('cg.numarul_de_telefon_este_obligatoriu'));
-      return;
-    }
-    if (requiresAdditionalInfo && !additionalInfoInputValue.trim()) {
-      alert(tt('cg.completeaza_campul_de_informatii_aditionale'));
-      return;
-    }
     const cleanName = nameInputValue.trim();
+    if (!cleanName || nameChecking) return;
+    const typedMeta = currentClientMeta();
+    const missingText = missingDetailText(typedMeta);
+    if (missingText) {
+      setNameError(missingText);
+      return;
+    }
+
+    // The name may already belong to a selection made on another device.
+    const attempt = nameAttemptRef.current + 1;
+    nameAttemptRef.current = attempt;
+    setNameError('');
+    setNameChecking(true);
+    const state = await ensureSelectionLoaded(cleanName, typedMeta);
+    if (nameAttemptRef.current !== attempt) {
+      // Cancelled meanwhile: let go of what was loaded for that name.
+      if (!numeSelectie) {
+        loadedSelectionRef.current = { key: '', state: '' };
+        applySelectionListsLocally([]);
+        setSelectionStatus('draft');
+      }
+      return;
+    }
+    setNameChecking(false);
+    if (state !== 'draft' && state !== 'finalized') {
+      setNameError(selectionErrorText(state, cleanName));
+      return;
+    }
+
     persistSelectionName(cleanName);
     setNumeSelectie(cleanName);
     setShowNameModal(false);
     const titleToSave = selectionTitleInputValue.trim() || tt('cg.selectie');
     if (!favoritesSettings?.favoritesName && !galerie?.numeSelectieClient && titleToSave) {
+      selectionTitleRef.current = titleToSave;
       setGalerie(prev => (prev ? { ...prev, numeSelectieClient: titleToSave } : prev));
     }
     setSelectionTitleInputValue('');
     if (pendingFavAction) {
+      setPendingFavAction(null);
       // The photo they tapped is saved right away, no extra step.
-      if (normalizedSelectionLists.length > 1) {
+      const lists = readSelectionLists();
+      if (state === 'finalized') {
+        showFavToast({ text: tt('cg.fav_error_sent'), long: true });
+      } else if (lists.length > 1) {
         openFavoriteMenu(pendingFavAction.photoKey, pendingFavAction.source || 'grid');
       } else {
-        void toggleFavoriteWithFeedback(pendingFavAction.photoKey, cleanName);
+        void toggleFavoriteWithFeedback(pendingFavAction.photoKey, cleanName, lists[0]?.id, true, typedMeta);
       }
-      setPendingFavAction(null);
     }
   };
 
   const handleClearClientName = () => {
     // The selection stays saved under this name; say so before letting go of it.
     if (!window.confirm(tt('cg.clear_name_confirm', { name: numeSelectie }))) return;
+    loadedSelectionRef.current = { key: '', state: '' };
+    loadingSelectionRef.current = { key: '', promise: null };
     clearStoredSelectionName();
     setNumeSelectie('');
     setNameInputValue('');
@@ -1711,6 +1883,9 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     setSelectionFinalizing(true);
     setSelectionFinalizeError('');
     try {
+      // Everything on screen (last hearts, the comment) is saved before sending.
+      const saved = await saveSelectionLists(readSelectionLists(), currentClientMeta());
+      if (!saved) throw new Error('selection not saved');
       const result = await galleriesService.finalizeClientSelection(galerie.id, numeSelectie);
       setSelectionStatus('finalized');
       setSelectionFinalizedAt(result?.finalizedAt || new Date().toISOString());
@@ -1719,78 +1894,56 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       trackEvent('selection_completed', { photo_count: favCount });
     } catch (error) {
       console.error(error);
-      const message = String(error?.message || tt('cg.selectia_nu_a_putut_fi'))
-        .replace(/^Firebase:\s*/i, '')
-        .replace(/^functions\/[a-z-]+:\s*/i, '');
-      setSelectionFinalizeError(message);
+      const kind = selectionErrorKind(error);
+      setSelectionFinalizeError(kind === 'network' ? tt('cg.selectia_nu_a_putut_fi') : selectionErrorText(kind, numeSelectie));
     } finally {
       setSelectionFinalizing(false);
     }
   };
 
-  const executeFavoriteToggle = async (pozaKey, numeClient, metaOverride = null, listId = activeSelectionListId) => {
-    if (!canEditSelection || !galerie?.id || !numeClient) return;
-    const latestSelection = await galleriesService.getClientSelection(galerie.id, numeClient).catch(() => null);
-    const currentLists = normalizeSelectionLists(latestSelection?.lists || normalizedSelectionLists, latestSelection?.keys || allFavoriteKeys);
-    const currentFav = aggregateSelectionKeys(currentLists);
-    const nextListId = currentLists.some((list) => list.id === listId)
-      ? listId
-      : (currentLists[0]?.id || DEFAULT_SELECTION_LIST_ID);
-    const targetList = currentLists.find((list) => list.id === nextListId) || currentLists[0];
-    const targetKeys = sanitizeSelectionKeys(targetList?.keys || []);
-    const isFav = targetKeys.includes(pozaKey);
-    const clientMeta = buildClientSelectionMeta(latestSelection, metaOverride);
-    if (requiresEmail && !clientMeta.clientEmail) {
+  // wanted: true puts the photo in, false takes it out; left out, it switches.
+  const executeFavoriteToggle = async (pozaKey, numeClient, metaOverride = null, listId = activeSelectionListId, wanted = undefined) => {
+    if (!canEditSelection || !galerie?.id || !numeClient) return null;
+    const clientMeta = buildClientSelectionMeta(null, metaOverride);
+    const missingText = missingDetailText(clientMeta);
+    if (missingText) {
+      // The tapped photo waits and is saved once the details are filled in.
+      setNameInputValue(numeClient);
+      setNameError(missingText);
+      setPendingFavAction({ photoKey: pozaKey, source: 'grid' });
       setShowNameModal(true);
-      return;
+      return null;
     }
-    if (requiresPhone && !clientMeta.clientPhone) {
-      setShowNameModal(true);
-      return;
+
+    const currentLists = readSelectionLists();
+    const targetList = currentLists.find((list) => list.id === listId) || currentLists[0];
+    const wasIn = (targetList.keys || []).includes(pozaKey);
+    const nextLists = togglePhotoInLists(currentLists, targetList.id, pozaKey, wanted);
+    const currentCount = aggregateSelectionKeys(currentLists).length;
+    const nextCount = aggregateSelectionKeys(nextLists).length;
+    if (limit != null && Number(limit) > 0 && nextCount > currentCount && nextCount > Number(limit)) {
+      alert(tt('cg.ai_atins_limita_de_limit', { v0: limit }));
+      return null;
     }
-    if (requiresAdditionalInfo && !clientMeta.clientAdditionalInfo) {
-      setShowNameModal(true);
-      return;
+
+    closeFavoriteMenus();
+    if (nextCount > currentCount) {
+      setCountPop(true);
+      setTimeout(() => setCountPop(false), 450);
     }
     try {
-      if (isFav) {
-        const nextLists = currentLists.map((list) => (
-          list.id === nextListId
-            ? { ...list, keys: sanitizeSelectionKeys(list.keys.filter((key) => key !== pozaKey)) }
-            : list
-        ));
-        const saved = await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId, clientName: numeClient });
-        if (!saved) return null;
-        closeFavoriteMenus();
-        return { action: 'removed', listId: nextListId, listName: targetList?.name || '', count: aggregateSelectionKeys(nextLists).length };
-      } else {
-        if (limit != null && Number(limit) > 0 && !currentFav.includes(pozaKey) && currentFav.length >= Number(limit)) {
-          alert(tt('cg.ai_atins_limita_de_limit', { v0: limit }));
-          return;
-        }
-        const nextLists = currentLists.map((list) => (
-          list.id === nextListId
-            ? { ...list, keys: sanitizeSelectionKeys([...(list.keys || []), pozaKey]) }
-            : list
-        ));
-        const nextFavoriteKeys = aggregateSelectionKeys(nextLists);
-        const saved = await saveSelectionLists(nextLists, clientMeta, { activeListId: nextListId, clientName: numeClient });
-        if (!saved) return null;
-        if (nextFavoriteKeys.length > currentFav.length) {
-          setCountPop(true);
-          setTimeout(() => setCountPop(false), 450);
-        }
-        closeFavoriteMenus();
-        return { action: 'added', listId: nextListId, listName: targetList?.name || '', count: nextFavoriteKeys.length };
-      }
-    } catch (e) { console.error(e); }
-    return null;
-  };
-
-  const showFavToast = (toast) => {
-    window.clearTimeout(favToastTimerRef.current);
-    setFavToast(toast);
-    favToastTimerRef.current = window.setTimeout(() => setFavToast(null), 4000);
+      const saved = await saveSelectionLists(nextLists, clientMeta, { activeListId: targetList.id, clientName: numeClient });
+      if (!saved) return null;
+      return {
+        action: (wanted ?? !wasIn) ? 'added' : 'removed',
+        listId: targetList.id,
+        listName: selectionListLabel(targetList),
+        count: nextCount,
+      };
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
   };
 
   // One tap on the heart saves the photo (or takes it out) and says so.
@@ -1801,30 +1954,23 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     clientComment: commentInputValue,
   });
 
-  const toggleFavoriteWithFeedback = async (pozaKey, numeClient, listId = activeSelectionListId) => {
-    // The heart changes at once; saving takes a moment. If saving does not
-    // happen (limit reached, missing details, error), it goes back.
-    const listsBefore = normalizedSelectionLists;
-    const targetList = listsBefore.find((list) => list.id === listId) || listsBefore[0];
-    if (targetList) {
-      const hasPhoto = (targetList.keys || []).includes(pozaKey);
-      applySelectionListsLocally(listsBefore.map((list) => (
-        list.id === targetList.id
-          ? { ...list, keys: hasPhoto ? list.keys.filter((key) => key !== pozaKey) : [...(list.keys || []), pozaKey] }
-          : list
-      )), { activeListId: activeSelectionListId });
-    }
-    const result = await executeFavoriteToggle(pozaKey, numeClient, currentClientMeta(), listId);
-    if (!result) {
-      applySelectionListsLocally(listsBefore, { activeListId: activeSelectionListId });
+  // The heart changes at once; saving takes a moment. If saving does not
+  // happen, it goes back and a message says why.
+  const toggleFavoriteWithFeedback = async (pozaKey, numeClient, listId = activeSelectionListId, wanted = undefined, meta = null) => {
+    const state = await ensureSelectionLoaded(numeClient);
+    if (state !== 'draft') {
+      if (state !== 'cancelled') {
+        showFavToast({ text: selectionErrorText(state === 'finalized' ? 'sent' : state, numeClient), long: true });
+      }
       return;
     }
-    const listName = result.listName || DEFAULT_SELECTION_LIST_NAME;
+    const result = await executeFavoriteToggle(pozaKey, numeClient, meta || currentClientMeta(), listId, wanted);
+    if (!result) return;
     showFavToast({
       text: result.action === 'added'
-        ? tt('cg.fav_saved', { list: listName, n: result.count })
-        : tt('cg.fav_removed', { list: listName }),
-      undo: { photoKey: pozaKey, clientName: numeClient, listId: result.listId },
+        ? tt('cg.fav_saved', { list: result.listName, n: result.count })
+        : tt('cg.fav_removed', { list: result.listName }),
+      undo: { photoKey: pozaKey, clientName: numeClient, listId: result.listId, wanted: result.action !== 'added' },
     });
   };
 
@@ -1833,7 +1979,24 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     window.clearTimeout(favToastTimerRef.current);
     setFavToast(null);
     if (!undo) return;
-    await executeFavoriteToggle(undo.photoKey, undo.clientName, currentClientMeta(), undo.listId);
+    await executeFavoriteToggle(undo.photoKey, undo.clientName, currentClientMeta(), undo.listId, undo.wanted);
+  };
+
+  // Personal link: the same selection, continued on another phone or computer.
+  const handleContinueElsewhere = async () => {
+    const token = galleriesService.getSelectionAccessToken(galerie?.id, numeSelectie);
+    const link = buildSelectionLink(window.location.href, numeSelectie, token);
+    if (!link) return;
+    try {
+      if (isMobile && typeof navigator.share === 'function') {
+        await navigator.share({ title: galerie?.nume || '', url: link });
+        return;
+      }
+      await navigator.clipboard.writeText(link);
+      showFavToast({ text: tt('cg.other_device_copied'), long: true });
+    } catch (error) {
+      if (error?.name !== 'AbortError') window.prompt(tt('cg.other_device'), link);
+    }
   };
 
   const handleCreateFavoriteList = async (photoKey = favoriteMenuState?.photoKey || null, explicitName = '') => {
@@ -1847,14 +2010,15 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
     const nextListId = buildSelectionListId(cleanName);
     const nextKeys = photoKey ? sanitizeSelectionKeys([photoKey]) : [];
-    const currentCount = allFavoriteKeys.length;
+    const currentLists = readSelectionLists();
+    const currentCount = aggregateSelectionKeys(currentLists).length;
     const nextLists = [
-      ...normalizedSelectionLists,
+      ...currentLists,
       { id: nextListId, name: cleanName, keys: nextKeys },
     ];
     const nextFavoriteKeys = aggregateSelectionKeys(nextLists);
 
-    if (limit != null && Number(limit) > 0 && nextFavoriteKeys.length > Number(limit) && !allFavoriteKeySet.has(photoKey)) {
+    if (limit != null && Number(limit) > 0 && nextFavoriteKeys.length > Number(limit) && nextFavoriteKeys.length > currentCount) {
       alert(tt('cg.ai_atins_limita_de_limit', { v0: limit }));
       return;
     }
@@ -1920,7 +2084,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
     try {
       await saveSelectionLists(
-        normalizedSelectionLists.map((item) => (
+        readSelectionLists().map((item) => (
           item.id === listId ? { ...item, name: cleanName } : item
         )),
         null,
@@ -1940,7 +2104,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     const confirmed = window.confirm(tt('cg.stergi_lista_list_name', { v0: list.name }));
     if (!confirmed) return;
 
-    const remainingLists = normalizedSelectionLists.filter((item) => item.id !== listId);
+    const remainingLists = readSelectionLists().filter((item) => item.id !== listId);
     const nextLists = remainingLists.length > 0
       ? remainingLists
       : normalizeSelectionLists([], []);
@@ -2187,7 +2351,13 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setPrivacyError('');
       setPrivacyUnlocked(true);
       setLoading(true);
-      await loadGalleryPhotos(galerie);
+      try {
+        await loadGalleryPhotos(galerie);
+      } catch (loadError) {
+        console.error(loadError);
+        setErrorKind('load');
+        setEroare(tt('cg.load_failed_text'));
+      }
     } catch (err) {
       const msg = err?.code === 'functions/permission-denied'
         ? tt('cg.parola_incorecta')
@@ -2225,7 +2395,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       setReviewText('');
     } catch (error) {
       console.error(error);
-      alert(error?.message || tt('cg.nu_am_putut_salva_recenzia'));
+      alert(tt('cg.nu_am_putut_salva_recenzia'));
     } finally {
       setReviewSubmitting(false);
     }
@@ -2254,21 +2424,21 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
     );
   }
 
+  // Public brand and contacts of the photographer, for a gallery that is closed.
+  const getPhotographer = async () => {
+    const ownerId = galerie?.userId || await galleriesService.getSlugOwnerId(slug);
+    return ownerId ? sitesService.getProfile(ownerId) : null;
+  };
+
   if (eroare) {
     return (
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fcfbf9', fontFamily: "'Jost', sans-serif", textAlign: 'center', padding: '40px' }}>
-        <p style={{ margin: '0 0 16px' }}><span style={{
-  fontFamily: "'Cormorant Garamond', Georgia, serif",
-  fontWeight: 300,
-  fontSize: '2.2rem',
-  letterSpacing: '0.15em',
-  color: '#2b2a28',
-  fontStyle: 'normal',
-  textDecoration: 'none'
-}}>MINA</span></p>
-        <p style={{ fontSize: '15px', color: '#4a4641', fontWeight: 400, margin: '0 0 8px' }}>{eroare}</p>
-        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '12px 28px', background: '#2b2a28', color: '#fff', border: 'none', borderRadius: '100px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px' }}>{tt('cg.acasa')}</button>
-      </div>
+      <GalleryUnavailable
+        kind={errorKind}
+        message={eroare}
+        getPhotographer={getPhotographer}
+        onRetry={() => setReloadKey((key) => key + 1)}
+        whatsappDigits={whatsappDigits}
+      />
     );
   }
 
@@ -2371,24 +2541,8 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
   const isArchived = galerie?.status === 'archived';
   const isExpired = isGalleryExpired(galerie);
 
-  if (isArchived) {
-    return (
-      <div className="cg-root">
-        <div className="cg-expired-block">
-          <p className="cg-expired-message">{tt('cg.aceasta_galerie_nu_mai_este')}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isExpired) {
-    return (
-      <div className="cg-root">
-        <div className="cg-expired-block">
-          <p className="cg-expired-message">{tt('cg.aceasta_galerie_a_expirat_contacteaza')}</p>
-        </div>
-      </div>
-    );
+  if (isArchived || isExpired) {
+    return <GalleryUnavailable kind="closed" getPhotographer={getPhotographer} whatsappDigits={whatsappDigits} />;
   }
 
   return (
@@ -2585,6 +2739,12 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
           </button>
         )}
 
+        {canEditSelection && doarFavorite && numeSelectie && favCount > 0 && (
+          <button type="button" className="cg-other-device" onClick={handleContinueElsewhere}>
+            {tt('cg.other_device')}
+          </button>
+        )}
+
         {allowPhotoSelection && doarFavorite && normalizedSelectionLists.length > 0 && (
           <div className="cg-favorite-lists-bar" role="tablist" aria-label={tt('cg.liste_favorite')}>
             {normalizedSelectionLists.map((list) => {
@@ -2619,7 +2779,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                       onClick={() => setActiveSelectionListId(list.id)}
                       aria-pressed={isActive}
                     >
-                      <span>{list.name}</span>
+                      <span>{selectionListLabel(list)}</span>
                       <span className="cg-favorite-list-count">{list.keys?.length || 0}</span>
                     </button>
                   )}
@@ -2720,7 +2880,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               {photosLoading ? tt('cg.se_incarca_fotografiile') : doarFavorite
                 ? (favCount === 0
                     ? tt('cg.favorites_empty_hint')
-                    : tt('cg.list_empty', { name: activeSelectionList?.name || DEFAULT_SELECTION_LIST_NAME }))
+                    : tt('cg.list_empty', { name: selectionListLabel(activeSelectionList) }))
                 : (!clientFolders.length
                     ? tt('cg.galeria_este_goala')
                     : tt('cg.folder_empty', { name: activeClientFolderName || '' }))}
@@ -3040,7 +3200,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
 
       {/* On the page itself, so it also shows above the large photo view. */}
       {favToast && createPortal(
-        <div className={`cg-fav-toast${lightboxOpen ? ' cg-fav-toast--light' : ''}`} role="status">
+        <div className={`cg-fav-toast${lightboxOpen ? ' cg-fav-toast--light' : ''}${favToast.long ? ' cg-fav-toast--long' : ''}`} role="status">
           <span>{favToast.text}</span>
           {favToast.undo && (
             <button type="button" onClick={handleUndoFavorite}>{tt('cg.undo')}</button>
@@ -3224,6 +3384,20 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
             <div className="cg-finalize-modal-note">
               {tt('cg.fotograful_primeste_imediat_un_email')}
             </div>
+            {allowSelectionComments && (
+              <div className="cg-modal-field cg-finalize-comment">
+                <label className="cg-modal-label" htmlFor="cg-finalize-comment">{tt('cg.comentariu_optional')}</label>
+                <textarea
+                  id="cg-finalize-comment"
+                  rows="3"
+                  maxLength={1000}
+                  placeholder={tt('cg.mesaj_pentru_fotograf')}
+                  value={commentInputValue}
+                  onChange={(event) => setCommentInputValue(event.target.value)}
+                  className="cg-modal-input"
+                />
+              </div>
+            )}
             {selectionFinalizeError && <p className="cg-finalize-modal-error">{selectionFinalizeError}</p>}
             <div className="cg-modal-actions">
               <button
@@ -3240,7 +3414,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 onClick={handleFinalizeSelection}
                 className="cg-modal-btn cg-modal-btn--confirm"
               >
-                {selectionFinalizing ? 'Se trimite…' : tt('cg.da_trimite_selectia')}
+                {selectionFinalizing ? tt('cg.sending') : tt('cg.da_trimite_selectia')}
               </button>
             </div>
           </div>
@@ -3250,7 +3424,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
       {/* ── MODAL NUME ── */}
       {/* Opened on the page itself, so it also shows above the large photo view. */}
       {showNameModal && createPortal(
-        <div className="cg-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) { setShowNameModal(false); setPendingFavAction(null); } }}>
+        <div className="cg-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeNameModal(); }}>
           <div className="cg-modal">
             <h3 className="cg-modal-title">{tt('cg.salveaza_selectia')}</h3>
             <p className="cg-modal-sub">
@@ -3271,7 +3445,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               </div>
               {(requiresEmail || emailInputValue) && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Email {requiresEmail ? '(obligatoriu)' : tt('cg.optional')}</label>
+                  <label className="cg-modal-label">Email {requiresEmail ? tt('cg.required') : tt('cg.optional')}</label>
                   <input
                     type="email"
                     placeholder={tt('cg.ex_client_email_com')}
@@ -3284,7 +3458,7 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
               )}
               {(requiresPhone || phoneInputValue) && (
                 <div className="cg-modal-field">
-                  <label className="cg-modal-label">Telefon {requiresPhone ? '(obligatoriu)' : tt('cg.optional')}</label>
+                  <label className="cg-modal-label">{tt('cg.phone')} {requiresPhone ? tt('cg.required') : tt('cg.optional')}</label>
                   <input
                     type="text"
                     placeholder={tt('cg.ex_07xxxxxxxx')}
@@ -3333,15 +3507,16 @@ const ClientGallery = ({ resolvedGalleryId = null }) => {
                 </div>
               )}
             </div>
+            {nameError && <p className="cg-name-error" role="alert">{nameError}</p>}
             <div className="cg-modal-actions">
               <button
-                onClick={() => { setShowNameModal(false); setPendingFavAction(null); setSelectionTitleInputValue(''); }}
+                onClick={closeNameModal}
                 className="cg-modal-btn cg-modal-btn--cancel"
               >
                 {tt('cg.anuleaza')}
               </button>
-              <button onClick={handleSaveName} className="cg-modal-btn cg-modal-btn--confirm">
-                {tt('cg.continua')}
+              <button onClick={handleSaveName} disabled={nameChecking} className="cg-modal-btn cg-modal-btn--confirm">
+                {nameChecking ? tt('cg.checking') : tt('cg.continua')}
               </button>
             </div>
           </div>
