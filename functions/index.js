@@ -3048,6 +3048,7 @@ exports.submitGalleryReview = onCall(
   {
     region: 'us-central1',
     maxInstances: 20,
+    secrets: ['RESEND_API_KEY'],
   },
   async (request) => {
     if (sanitizeContactField(request.data?.websiteConfirm, 200)) {
@@ -3090,6 +3091,23 @@ exports.submitGalleryReview = onCall(
     }
     if (rating !== null) data.rating = rating
     await reviewRef.set(data)
+
+    // The review is saved; a failed email must not make the client send it again.
+    try {
+      const ownerUid = String(galleryData.userId || '').trim()
+      const photographer = await getPhotographerProfile(ownerUid)
+      await getEmailService().sendReviewNotificationEmail({
+        toEmail: photographer.email,
+        galleryName: sanitizeDisplayName(galleryData.nume || 'Galerie Mina', 160),
+        clientName: name,
+        message,
+        rating,
+        language: await getUserLanguage(ownerUid),
+      })
+    } catch (error) {
+      logger.error('submitGalleryReview email failed', { galleryId, message: error?.message || String(error) })
+    }
+
     return { ok: true, accepted: true, id: reviewRef.id }
   }
 )

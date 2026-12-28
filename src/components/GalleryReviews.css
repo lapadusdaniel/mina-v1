@@ -1,0 +1,27 @@
+.gallery-review-message {
+  margin: 14px 0 0;
+  color: #2b2a28;
+  font-family: 'Jost', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gallery-review-stars {
+  margin: 12px 0 0;
+  color: #a8895a;
+  letter-spacing: 2px;
+}
+
+/* Phone: with "Selections" or "Reviews" there, the buttons take two rows instead of being cut off. */
+@media (max-width: 768px) {
+  .dashboard-root .dashboard-gallery-header--fine .dashboard-header-actions:has(.dashboard-selections-trigger) {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-gallery-header--fine .dashboard-header-actions:has(.dashboard-selections-trigger) .dashboard-add-poze-btn {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}

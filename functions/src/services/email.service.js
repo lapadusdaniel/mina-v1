@@ -445,6 +445,27 @@ function buildSelectionFinalizedEmailHtml({
   `
 }
 
+function buildReviewNotificationEmailHtml({ galleryName = '', clientName = '', message = '', rating = null, dashboardUrl = '' } = {}) {
+  const stars = Number(rating) >= 1 ? `<p style="margin:0 0 10px">Notă: <strong>${escapeHtml(String(rating))} din 5</strong></p>` : ''
+  return `
+    <div style="margin:0;background:#f5f4f1;padding:36px 18px;font-family:Arial,sans-serif;color:#1d1d1f">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e8e6e1;border-radius:18px;overflow:hidden">
+        <div style="padding:22px 28px;border-bottom:1px solid #efede8;font-family:Georgia,serif;font-size:24px;letter-spacing:0.18em">MINA</div>
+        <div style="padding:34px 28px;line-height:1.65">
+          <p style="margin:0 0 10px;color:#b8965a;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase">Recenzie nouă</p>
+          <h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:30px;font-weight:400">${escapeHtml(clientName || 'Un client')} ți-a lăsat o recenzie.</h2>
+          <p style="margin:0 0 10px">Galeria: <strong>${escapeHtml(galleryName || 'Galerie Mina')}</strong></p>
+          ${stars}
+          <p style="margin:14px 0 24px;padding:16px 18px;background:#faf9f7;border-left:2px solid #b8965a;white-space:pre-line">${escapeHtml(message)}</p>
+          <p style="margin:0 0 24px;color:#666">O găsești oricând în galerie, la butonul „Recenzii”.</p>
+          <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:13px 20px;background:#1d1d1f;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:600">Deschide Mina</a>
+        </div>
+        <div style="padding:18px 28px;background:#faf9f7;color:#777;font-size:12px">cloudbymina.com · galerii profesionale pentru fotografi</div>
+      </div>
+    </div>
+  `
+}
+
 function formatDateRo(value) {
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return ''
@@ -780,6 +801,39 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     }
   }
 
+  // A client left a review in a gallery.
+  async function sendReviewNotificationEmail({
+    toEmail,
+    galleryName,
+    clientName,
+    message,
+    rating = null,
+    language,
+  } = {}) {
+    const isEn = EN.normalizeEmailLanguage(language) === 'en'
+    const to = normalizeEmail(toEmail)
+    if (!to) {
+      return { skipped: true, reason: 'missing_to_email' }
+    }
+
+    await resend.emails.send({
+      from: fromEmail,
+      to: [to],
+      subject: (isEn
+        ? EN.SUBJECTS_EN.review(sanitize(clientName), sanitize(galleryName))
+        : `[Mina] Recenzie nouă — ${sanitize(clientName) || 'Client'}, ${sanitize(galleryName) || 'Galerie Mina'}`).slice(0, 190),
+      html: (isEn ? EN.buildReviewNotificationEmailHtmlEn : buildReviewNotificationEmailHtml)({
+        galleryName,
+        clientName,
+        message,
+        rating,
+        dashboardUrl,
+      }),
+    })
+
+    return { skipped: false, email: to }
+  }
+
   // A client chose photos but has not sent the selection for a day.
   async function sendUnsentSelectionReminderEmail({
     toEmail,
@@ -875,6 +929,7 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
     sendContactNotificationEmail,
     sendAdminNoticeEmail,
     sendSelectionFinalizedNotificationEmail,
+    sendReviewNotificationEmail,
     sendUnsentSelectionReminderEmail,
     sendGalleryLinkEmail,
   }
@@ -883,4 +938,5 @@ function createEmailService({ apiKey, fromEmail, dashboardUrl, priceIdToPlan = {
 module.exports = {
   createEmailService,
   buildGalleryExpiryDigestEmailHtml,
+  buildReviewNotificationEmailHtml,
 }

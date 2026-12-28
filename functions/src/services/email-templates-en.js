@@ -154,6 +154,21 @@ function buildSelectionFinalizedEmailHtmlEn({ galleryName = '', clientName = '',
   })
 }
 
+function buildReviewNotificationEmailHtmlEn({ galleryName = '', clientName = '', message = '', rating = null, dashboardUrl = '' } = {}) {
+  return shell({
+    eyebrow: 'New review',
+    title: `${escapeHtml(clientName || 'A client')} left you a review.`,
+    body: [
+      p(`Gallery: <strong>${escapeHtml(galleryName || 'Mina gallery')}</strong>`),
+      Number(rating) >= 1 ? p(`Rating: <strong>${escapeHtml(String(rating))} out of 5</strong>`) : '',
+      p(escapeHtml(message), 'margin:14px 0 24px;padding:16px 18px;background:#faf9f7;border-left:2px solid #b8965a;white-space:pre-line'),
+      p('You can find it any time in the gallery, under “Reviews”.', 'color:#666;margin-bottom:24px'),
+    ].join(''),
+    ctaUrl: escapeHtml(dashboardUrl),
+    ctaLabel: 'Open Mina',
+  })
+}
+
 function formatDateEn(value) {
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return ''
@@ -216,6 +231,7 @@ const SUBJECTS_EN = Object.freeze({
   paymentFailed: 'Payment failed • Mina',
   dispute: 'Payment disputed • Mina',
   selectionFinalized: (clientName, count) => `[Mina] Selection submitted — ${clientName || 'Client'}, ${count} ${count === 1 ? 'photo' : 'photos'}`,
+  review: (clientName, galleryName) => `[Mina] New review — ${clientName || 'Client'}, ${galleryName || 'Mina gallery'}`,
   galleryLink: (sender, galleryName) => `${sender || 'Your photographer'} sent you the gallery ${galleryName || 'Mina'}`,
   expiryTrash: (n) => `[Mina] ${n} ${n === 1 ? 'gallery has expired' : 'galleries have expired'}`,
   expirySoon: (n) => `[Mina] ${n} ${n === 1 ? 'gallery expires' : 'galleries expire'} in 7 days`,
@@ -236,6 +252,7 @@ module.exports = {
   buildPaymentFailedEmailHtmlEn,
   buildDisputeEmailHtmlEn,
   buildSelectionFinalizedEmailHtmlEn,
+  buildReviewNotificationEmailHtmlEn,
   buildGalleryExpiryDigestEmailHtmlEn,
   buildGalleryLinkEmailHtmlEn,
 }
