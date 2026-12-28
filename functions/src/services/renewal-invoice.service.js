@@ -19,7 +19,7 @@ function priceIdOf(line = {}) {
   return value || null
 }
 
-// "Mina Nelimitat – diferență pentru perioada rămasă" for the invoice Stripe
+// "Mina Pro (500 GB) – diferență pentru perioada rămasă" for the invoice Stripe
 // makes when a plan is upgraded (the product name is kept in the
 // subscription metadata at the change).
 function planChangeLineName(invoice = {}, currency = 'RON') {

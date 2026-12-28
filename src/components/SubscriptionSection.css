@@ -218,7 +218,18 @@
     padding: 32px 28px;
   }
 
-  /* Three public plans (Free, Start, Nelimitat) */
+  /* Four public plans (Free, Start, Pro, Studio) */
+  .sub-pricing-grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+
+  .sub-pricing-grid-4 .sub-plan-card {
+    padding: 32px 20px;
+  }
+
+  /* Three plans side by side (before January 2027) */
   .sub-pricing-grid-3 {
     grid-template-columns: repeat(3, 1fr);
     max-width: 1040px;
@@ -661,6 +672,7 @@
   /* Ajustări pentru ecrane mici */
   @media (max-width: 1200px) {
     .sub-pricing-grid-5 { grid-template-columns: repeat(3, 1fr); }
+    .sub-pricing-grid-4 { grid-template-columns: repeat(2, 1fr); }
   }
 
   @media (max-width: 1000px) {

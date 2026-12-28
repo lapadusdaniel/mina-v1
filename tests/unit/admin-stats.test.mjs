@@ -21,8 +21,8 @@ test('income converts EUR and yearly payments and ignores ended subscriptions', 
     { plan: 'Studio', status: 'active', unitAmount: NaN },
   ], rates)
   assert.equal(income.start, 46)
-  assert.equal(Math.round(income.nelimitat * 100), 8167)
-  assert.equal(Math.round(income.total * 100), 12767)
+  assert.equal(Math.round(income.nelimitat * 100), 13567)
+  assert.equal(Math.round(income.total * 100), 18167)
 })
 
 test('costs include Cloudflare even when the storage is free', () => {

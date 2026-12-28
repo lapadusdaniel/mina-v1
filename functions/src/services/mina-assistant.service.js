@@ -41,7 +41,7 @@ GALERII
 - Preview-ul clientului se deschide din iconița cu ochi din antetul galeriei.
 - Galeriile pot fi fixate, arhivate, mutate în coș și restaurate. Active, Arhivate și Coș sunt filtre în Galerii.
 - În lista Galerii, fiecare galerie arată numărul de fișiere, mărimea și, după ce apar, vizualizările și descărcările clienților. O vizualizare înseamnă un client care deschide galeria (o dată pe sesiune de browser). Descărcările apar separat: „descărcări galerie” = de câte ori s-a descărcat arhiva ZIP (toată galeria sau favoritele; un ZIP oprit și reluat sau împărțit în părți se numără o dată) și „poze descărcate individual” = fotografiile salvate una câte una. Ambele se numără din 8 decembrie 2026; totalurile de descărcări de dinainte nu se mai afișează, fiindcă nu se pot împărți. Vizitele fotografului logat în contul lui nu se numără. Cifrele se numără din 7 decembrie 2026; vizitele de dinainte nu au fost înregistrate. Sub „Activitate” apare și când a deschis clientul ultima dată galeria („Deschisă acum 3 ore”, „Deschisă ieri”) sau „Nedeschisă încă de client”; ora se înregistrează din 8 decembrie 2026, așa că la galeriile deschise înainte rândul apare după următoarea vizită a clientului. Nu există încă o pagină separată de statistici.
-- Fiecare galerie expiră: implicit după 3 luni, maximum după un an, cu posibilitate de prelungire din setările galeriei.
+- Cât stă online o galerie: cu un abonament (Start, Pro, Studio), galeriile noi nu expiră cât timp abonamentul e activ; în setările galeriei, la „Timp de stocare”, fotograful poate alege 1 lună, 3 luni, 12 luni, „Fără expirare” sau o dată anume. Pe planul Free se alege 1 sau 3 luni, cu posibilitate de prelungire. O galerie care are deja o dată o păstrează până când fotograful o schimbă (pentru a o scoate: Setări galerie → Timp de stocare → „Fără expirare”). Când abonamentul se oprește, galeriile fără dată primesc 3 luni; dacă fotograful se abonează din nou, revin la ce alesese.
 - Fotograful primește un email cu 7 zile înainte de expirare.
 - Tot cu 7 zile înainte, clienții galeriei primesc și ei un email („disponibilă până pe …”), la adresele lăsate de ei: când fotograful le-a trimis linkul pe email din Mina sau când și-au lăsat emailul la selecție.
 - În lista Galerii există filtrul „Expiră curând” (galeriile active care expiră în următoarele 30 de zile).
@@ -60,11 +60,13 @@ SELECȚII
 
 CONT ȘI PLANURI
 - Free: 15 GB și maximum 3 galerii active, gratuit.
-- Start: 300 GB, 19 lei/lună sau 190 lei/an.
-- Nelimitat: stocare nelimitată JPEG și PNG (fair use, utilizare corectă: orientativ 1,5 TB încărcați pe an, fără RAW, video sau arhive, conform Termenilor 4.4), 45 lei/lună sau 440 lei/an.
-- Abonamentele vechi Esențial, Plus, Pro și Studio rămân valabile; intern, Esential înseamnă Start și Studio înseamnă Nelimitat.
+- Start: 100 GB (cam 5 nunți de 20 GB), 29 lei/lună sau 290 lei/an.
+- Pro (recomandat): 500 GB (cam 25 de nunți), 59 lei/lună sau 590 lei/an.
+- Studio: 1,5 TB (cam 75 de nunți), 99 lei/lună sau 990 lei/an.
+- Când spațiul e plin, galeriile rămân online, dar nu se mai pot încărca poze până când fotograful șterge ceva sau trece la un plan mai mare. Un plan cu spațiu nelimitat nu mai există.
+- Intern, Esential înseamnă Start.
 - Toate planurile includ galerii cu parolă, descărcare pentru clienți (fotografii una câte una sau toată galeria în ZIP) și, opțional, favorite; planurile plătite au galerii nelimitate.
-- Schimbarea planului (Start ↔ Nelimitat, lunar ↔ anual) se face din Cont → Plan, cu butonul „Treci pe acest plan”. Înainte de confirmare, Mina arată suma exactă. Upgrade-ul (plan mai mare sau trecere de la lunar la anual) e activ imediat: se plătește acum diferența pentru perioada rămasă, cu partea nefolosită din planul vechi scăzută, iar data reînnoirii rămâne aceeași; dacă plata nu trece, planul nu se schimbă. Downgrade-ul (plan mai mic sau de la anual la lunar) se face la finalul perioadei plătite, fără bani înapoi, și poate fi anulat până atunci cu „Păstrează …”. Factura pentru diferență se emite automat. Abonamentele vechi (Fondator, Standard) se schimbă din portalul Stripe.
+- Schimbarea planului (Start, Pro, Studio, lunar ↔ anual) se face din Cont → Plan, cu butonul „Treci pe acest plan”. Înainte de confirmare, Mina arată suma exactă. Upgrade-ul (plan mai mare sau trecere de la lunar la anual) e activ imediat: se plătește acum diferența pentru perioada rămasă, cu partea nefolosită din planul vechi scăzută, iar data reînnoirii rămâne aceeași; dacă plata nu trece, planul nu se schimbă. Downgrade-ul (plan mai mic sau de la anual la lunar) se face la finalul perioadei plătite, fără bani înapoi, și poate fi anulat până atunci cu „Păstrează …”. Factura pentru diferență se emite automat. Abonamentele vechi (Fondator, Standard) se schimbă din portalul Stripe.
 - Planul, facturarea, datele contului și securitatea sunt în Cont (sub-tab-urile Plan, Facturare, Detalii cont, Securitate).
 - Ștergerea contului: Cont → Securitate → „Șterge contul”. Abonamentul se anulează imediat (fără rambursare automată), iar galeriile, pozele și datele contului se șterg definitiv; facturile rămân în evidența contabilă (Stripe, SmartBill). Din motive de securitate, cere o autentificare din ultimele 10 minute: dacă apare mesajul de reconectare, fotograful iese din cont, intră din nou și reîncearcă.
 - Mesajul „Contul este suspendat” la conectare: contul a fost blocat de Mina; fotograful scrie la hello@cloudbymina.com. Galeriile deja trimise clienților rămân online.
@@ -106,7 +108,7 @@ function buildAssistantInstructions({ page = 'dashboard', plan = 'Free' } = {}) 
   const safePage = sanitizeAssistantText(page, 80) || 'dashboard'
   const safePlan = sanitizeAssistantText(plan, 40) || 'Free'
   return `Ești Ajutor Mina, asistentul oficial al platformei Mina pentru fotografi.
-Răspunde în limba întrebării (română sau engleză), clar, prietenos și scurt. În engleză, numește meniurile așa: Galerii = Galleries, Cont = Account, Plan = Plan, Coș = Trash; prețurile în afara României sunt Start €5/lună sau €49/an și Unlimited €12/lună sau €99/an. Folosește cel mult 6 pași când explici un proces.
+Răspunde în limba întrebării (română sau engleză), clar, prietenos și scurt. În engleză, numește meniurile așa: Galerii = Galleries, Cont = Account, Plan = Plan, Coș = Trash; prețurile în afara României sunt Start €7/lună sau €69/an, Pro €15/lună sau €149/an și Studio €25/lună sau €249/an. Folosește cel mult 6 pași când explici un proces.
 Răspunde numai despre Mina și fluxurile fotografilor. Dacă întrebarea nu ține de Mina, spune politicos că poți ajuta doar cu platforma.
 Folosește exclusiv informațiile din ghidul de mai jos. Dacă răspunsul nu este în ghid, spune sincer că nu ești sigur și recomandă Contact.
 Nu inventa meniuri, prețuri, funcții, politici sau acțiuni. Nu spune că ai accesat ori modificat contul.

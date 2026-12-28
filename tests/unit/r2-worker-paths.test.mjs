@@ -95,12 +95,11 @@ test('quota plan names match the five plans sold by Mina', () => {
 
 test('server-side storage limits match the public pricing', () => {
   assert.equal(storageLimitBytesForPlan('Free', {}), 15 * GB)
-  assert.equal(storageLimitBytesForPlan('Esential', {}), 300 * GB)
+  assert.equal(storageLimitBytesForPlan('Esential', {}), 100 * GB)
   assert.equal(storageLimitBytesForPlan('Plus', {}), 500 * GB)
-  assert.equal(storageLimitBytesForPlan('Pro', {}), 1000 * GB)
-  // Unlimited: 5 TB safety net only (fair use is an email alert at 1.5 TB)
-  assert.equal(storageLimitBytesForPlan('Studio', {}), 5000 * GB)
-  assert.equal(storageLimitBytesForPlan('Studio', {}, true), 5500 * GB)
+  assert.equal(storageLimitBytesForPlan('Pro', {}), 500 * GB)
+  assert.equal(storageLimitBytesForPlan('Studio', {}), 1500 * GB)
+  assert.equal(storageLimitBytesForPlan('Studio', {}, true), 2000 * GB)
 })
 
 test('Stripe subscriptions resolve to current Mina plans', () => {
@@ -125,5 +124,11 @@ test('inline-priced catalog plans resolve from metadata and amounts', () => {
   assert.equal(inferPlanFromSubscription({ price: { unit_amount: 1900 } }, {}), 'Esential')
   assert.equal(inferPlanFromSubscription({ price: { unit_amount: 19000 } }, {}), 'Esential')
   assert.equal(inferPlanFromSubscription({ price: { unit_amount: 4500 } }, {}), 'Studio')
-  assert.equal(inferPlanFromSubscription({ price: { unit_amount: 44000 } }, {}), 'Studio')
+  for (const [plan, amounts] of [
+    ['Esential', [2900, 29000, 700, 6900]],
+    ['Pro', [5900, 59000, 1500, 14900]],
+    ['Studio', [9900, 99000, 2500, 24900]],
+  ]) {
+    for (const amount of amounts) assert.equal(inferPlanFromSubscription({ price: { unit_amount: amount } }, {}), plan)
+  }
 })

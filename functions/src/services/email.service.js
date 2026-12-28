@@ -15,11 +15,10 @@ const FALLBACK_PLAN_BY_PRICE_ID = Object.freeze({
 })
 
 const PLAN_STORAGE_BY_NAME = Object.freeze({
-  Start: 300,
+  Start: 100,
   Plus: 500,
-  Pro: 1000,
-  // Unlimited: no number in emails (the 5 TB worker limit is only a safety net).
-  Nelimitat: 'unlimited',
+  Pro: 500,
+  Studio: 1500,
 })
 
 function sanitize(value) {
@@ -42,8 +41,8 @@ function escapeHtml(value) {
 function toDisplayPlanName(value) {
   const normalized = sanitize(value).toLowerCase()
   if (!normalized) return ''
-  // Internal "Studio" is sold as "Nelimitat"; internal "Esential" as "Start".
-  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Nelimitat'
+  // Internal "Esential" is sold as "Start".
+  if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Studio'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
   if (normalized.includes('esential') || normalized.includes('esențial') || normalized.includes('starter') || normalized.includes('start')) return 'Start'
@@ -88,10 +87,10 @@ function resolvePlanForPaymentEmail({ session = {}, paymentData = {}, priceIdToP
 
   const amount = Number(paymentData.amount)
   if (Number.isFinite(amount)) {
-    if ([19, 190, 29, 289, 39, 390].includes(amount)) return 'Start'
-    if ([49, 489, 69, 690].includes(amount)) return 'Plus'
-    if ([79, 789, 99, 990].includes(amount)) return 'Pro'
-    if ([45, 440, 129, 1289, 149, 1490].includes(amount)) return 'Nelimitat'
+    // Amounts sold today (lei and euro).
+    if ([29, 290, 7, 69].includes(amount)) return 'Start'
+    if ([59, 590, 15, 149].includes(amount)) return 'Pro'
+    if ([99, 990, 25, 249].includes(amount)) return 'Studio'
   }
 
   return 'Plan plătit'
@@ -300,7 +299,7 @@ function buildPaymentSuccessEmailHtml({ displayName = '', planName = 'Plan plăt
   const safeStorage = storageLimitGb === 'unlimited'
     ? 'nelimitată'
     : (storageLimitGb !== null && Number.isFinite(Number(storageLimitGb)))
-    ? escapeHtml(Number(storageLimitGb) >= 1000 ? `${Number(storageLimitGb) / 1000} TB` : `${storageLimitGb} GB`)
+    ? escapeHtml(Number(storageLimitGb) >= 1000 ? `${String(Number(storageLimitGb) / 1000).replace('.', ',')} TB` : `${storageLimitGb} GB`)
     : ''
   const safeDashboardUrl = escapeHtml(dashboardUrl)
 
@@ -479,7 +478,7 @@ function buildGalleryExpiryDigestEmailHtml({ expiringSoon = [], movedToTrash = [
       <ul style="margin:0 0 22px;padding-left:20px">
         ${expiringSoon.map((g) => item(`<strong>${escapeHtml(g.name)}</strong> — ${escapeHtml(formatDateRo(g.expiresAt))}`)).join('')}
       </ul>
-      <p style="margin:0 0 22px;color:#666">Dacă clientul mai are nevoie de ele, prelungește perioada din setările galeriei (maximum un an).</p>`
+      <p style="margin:0 0 22px;color:#666">Dacă clientul mai are nevoie de ele, prelungește perioada din setările galeriei. Cu un abonament, galeriile pot rămâne online fără dată de expirare.</p>`
     : ''
   const trashHtml = movedToTrash.length
     ? `

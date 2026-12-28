@@ -1,6 +1,6 @@
 'use strict'
 
-// Changing plan on an active Start / Nelimitat subscription, from Cont → Plan.
+// Changing plan on an active Start / Pro / Studio subscription, from Cont → Plan.
 // Upgrades (to a bigger plan) take effect now: Stripe charges the difference
 // for the rest of the paid period (credit for the unused part of the old plan).
 // Downgrades take effect at the end of the paid period, through a
@@ -8,7 +8,7 @@
 
 const { CATALOG_PRICING_VERSION, PLAN_CATALOG, resolveCatalogCheckout } = require('./plan-catalog.service')
 
-const PLAN_RANK = Object.freeze({ start: 1, nelimitat: 2 })
+const PLAN_RANK = Object.freeze({ start: 1, pro: 2, studio: 3 })
 
 class PlanChangeError extends Error {
   constructor(code, message) {

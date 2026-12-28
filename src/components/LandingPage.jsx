@@ -15,8 +15,8 @@ import './LandingPageLight.css'
 
 const sitesService = getAppServices().sites
 
-const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'start', 'nelimitat'].includes(key))
-const VOLUME_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['pro', 'studio'].includes(key))
+const PRIMARY_PRICING_PLANS = PRICING_PLANS.filter(({ key }) => ['free', 'start', 'pro', 'studio'].includes(key))
+const VOLUME_PRICING_PLANS = PRICING_PLANS.filter((plan) => !PRIMARY_PRICING_PLANS.includes(plan))
 
 function LandingPage({ user }) {
   const navigate = useNavigate()
@@ -296,7 +296,7 @@ function LandingPage({ user }) {
             </p>
           </div>
 
-          <div className="fl-pricing-grid fl-pricing-grid-primary">
+          <div className="fl-pricing-grid">
             {PRIMARY_PRICING_PLANS.map((basePlan, i) => {
               const plan = localizePlan(basePlan, lang)
               const price = getPlanPrice(plan, billingCycle, { currency })

@@ -44,14 +44,14 @@ test('prețurile în euro de pe site sunt aceleași cu cele trimise la Stripe', 
 
 test('în lei nu se schimbă nimic; moneda necunoscută revine la lei', () => {
   const start = PRICING_PLANS.find((p) => p.key === 'start')
-  assert.equal(getPlanPrice(start, 'monthly').display, '19 lei')
+  assert.equal(getPlanPrice(start, 'monthly').display, '29 lei')
   assert.equal(resolveCatalogCheckout('start_monthly', 'usd').currency, 'ron')
-  assert.equal(resolveCatalogCheckout('nelimitat_yearly', 'eur').productName, 'Mina Unlimited')
+  assert.equal(resolveCatalogCheckout('studio_yearly', 'eur').productName, 'Mina Studio (1.5 TB)')
 })
 
 test('planurile au nume și beneficii în engleză', () => {
-  const unlimited = localizePlan(PRICING_PLANS.find((p) => p.key === 'nelimitat'), 'en')
-  assert.equal(unlimited.name, 'Unlimited')
-  assert.ok(unlimited.features.every((f) => !/[ăâîșț]/.test(f)))
-  assert.equal(localizePlan(unlimited, 'ro').name, 'Unlimited') // ro leaves the object untouched
+  const studio = localizePlan(PRICING_PLANS.find((p) => p.key === 'studio'), 'en')
+  assert.equal(studio.storage, '1.5 TB')
+  assert.ok(studio.features.every((f) => !/[ăâîșț]/.test(f)))
+  assert.equal(localizePlan(studio, 'ro').storage, '1.5 TB') // ro leaves the object untouched
 })

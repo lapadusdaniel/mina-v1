@@ -1,16 +1,20 @@
 import { generateSlug } from './slug'
 import {
+  CUSTOM_DURATION,
   DEFAULT_STORAGE_DURATION,
   STORAGE_DURATION_OPTIONS,
+  UNLIMITED_DURATION,
+  effectiveStorageDuration,
   resolveStoreUntil,
   toDateInputValue,
 } from './galleryExpiry'
 
 export {
+  CUSTOM_DURATION,
   DEFAULT_STORAGE_DURATION,
-  MAX_STORAGE_MONTHS,
   STORAGE_DURATION_OPTIONS,
-  STORAGE_RULES_HINT,
+  effectiveStorageDuration,
+  getStorageDurationOptions,
   getExpiryDateBounds,
   resolveStoreUntil,
   toDateInputValue,
@@ -102,6 +106,7 @@ function inferDurationKeyFromDates(startDate, expiryDate) {
   const monthsDiff = Math.max(1, Math.round((end.getTime() - start.getTime()) / (30 * 24 * 3600000)))
   let closest = STORAGE_DURATION_OPTIONS[0]
   for (const option of STORAGE_DURATION_OPTIONS) {
+    if (!option.months) continue
     if (Math.abs(option.months - monthsDiff) < Math.abs(closest.months - monthsDiff)) {
       closest = option
     }
@@ -116,9 +121,12 @@ export function buildGalleryFormState(gallery = null) {
   const shootDate = toDateInputValue(gallery?.dataEveniment)
   const storeUntil = toDateInputValue(gallery?.dataExpirare)
   const storageMode = 'lifetime'
-  const storageDuration = gallery
-    ? inferDurationKeyFromDates(gallery?.createdAt?.toDate?.() || gallery?.data || null, gallery?.dataExpirare || null)
-    : DEFAULT_STORAGE_DURATION
+  // Empty for a new gallery: the form then shows the default of the plan.
+  const storageDuration = !gallery
+    ? ''
+    : storeUntil
+      ? inferDurationKeyFromDates(gallery?.createdAt?.toDate?.() || gallery?.data || null, gallery?.dataExpirare || null)
+      : UNLIMITED_DURATION
 
   return {
     galleryName: gallery?.nume || '',
@@ -139,6 +147,7 @@ export async function buildGalleryPayload({
   existingGallery = null,
   ownerUid,
   ownerName,
+  isPaid = false,
 }) {
   const settings = normalizeGallerySettings(formState?.settings || {})
   const privacyPassword = String(formState?.privacyPassword || '').trim()
@@ -150,7 +159,14 @@ export async function buildGalleryPayload({
   const limitEnabled = !!settings.favorites.limitSelectedPhotos
   const maxSelected = Math.max(0, Number(settings.favorites.maxSelectedPhotos || 0))
 
-  const expiryIso = resolveStoreUntil({
+  // An untouched date stays exactly as it is, whatever the plan allows today.
+  const existingDay = mode === 'create' ? '' : toDateInputValue(existingGallery?.dataExpirare)
+  const keepsExistingDate = Boolean(existingDay) && formState.storeUntil === existingDay
+  const existingDate = keepsExistingDate
+    ? (existingGallery.dataExpirare?.toDate?.() || new Date(existingGallery.dataExpirare))
+    : null
+  const expiryIso = keepsExistingDate ? existingDate.toISOString() : resolveStoreUntil({
+    isPaid,
     storageMode: formState.storageMode,
     storageDuration: formState.storageDuration,
     shootDate: formState.shootDate,
@@ -163,7 +179,7 @@ export async function buildGalleryPayload({
     dataEveniment: formState.shootDate ? new Date(formState.shootDate).toISOString() : null,
     dataExpirare: expiryIso,
     dataExpirareTs: expiryIso ? new Date(expiryIso) : null,
-    storageDuration: String(formState.storageDuration || DEFAULT_STORAGE_DURATION),
+    storageDuration: formState.storeUntil ? CUSTOM_DURATION : effectiveStorageDuration(formState.storageDuration, isPaid),
     settings,
     gridLayout: formState.gridLayout || '4col',
 

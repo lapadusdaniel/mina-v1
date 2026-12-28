@@ -80,13 +80,15 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const [billingError, setBillingError] = useState('')
   const [billingCycle, setBillingCycle] = useState(initialBillingCycle === 'yearly' ? 'yearly' : 'monthly')
   const [termsAccepted, setTermsAccepted] = useState(false)
-  // Plan change on an active Start / Nelimitat subscription:
+  // Plan change on an active Start / Pro / Studio subscription:
   // { planId, preview, loading, applying, error, done }
   const [planChange, setPlanChange] = useState(null)
   // Step 1: pick a plan. Step 2: accept the terms and continue to payment.
   const { t, lang, currency } = useI18n()
   const [selectedCheckoutId, setSelectedCheckoutId] = useState(() => {
-    const planKey = String(initialPlanKey || '').trim().toLowerCase()
+    const requestedKey = String(initialPlanKey || '').trim().toLowerCase()
+    // Links from before January 2027 may still ask for the old Unlimited plan.
+    const planKey = requestedKey === 'nelimitat' ? 'pro' : requestedKey
     if (!DASH_PLANS.some((plan) => plan.id === planKey && plan.id !== 'free')) return null
     return `${planKey}_${initialBillingCycle === 'yearly' ? 'yearly' : 'monthly'}`
   })
@@ -191,7 +193,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
     ? String(import.meta.env.VITE_STRIPE_PORTAL_CONFIGURATION_FOUNDER || '').trim()
     : String(import.meta.env.VITE_STRIPE_PORTAL_CONFIGURATION_STANDARD || '').trim()
 
-  // Start / Nelimitat subscriptions change plan right here; older ones use the Stripe portal.
+  // Start / Pro / Studio subscriptions change plan right here; older ones use the Stripe portal.
   const canChangePlanInMina = Boolean(activeSubscription?.catalog && activeSubscription?.planId)
   const currentPlanId = canChangePlanInMina ? activeSubscription.planId : ''
   const pendingPlanChange = billingData?.pendingPlanChange || null
@@ -391,7 +393,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
           </div>
 
-          <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-3">
+          <div className="sub-pricing-grid sub-pricing-grid-5 sub-pricing-grid-4">
             {DASH_PLANS.map((basePlan) => {
               const plan = { ...localizePlan(basePlan, lang), id: basePlan.id, highlight: basePlan.highlight }
               const isCurrent = canChangePlanInMina
@@ -485,7 +487,8 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                     </button>
                   )}
 
-                  {plan.id === 'studio' && (
+                  {/* The add-on is no longer sold; only an account that still has it sees it. */}
+                  {plan.id === 'studio' && addonActive && (
                     <div className={`sub-addon-card ${addonActive ? 'is-active' : ''}`}>
                       <div className="sub-addon-head">
                         <h4>Storage Add-on 500 GB</h4>
@@ -666,7 +669,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.limita_stocare')}</span>
-              <strong>{userPlan === 'Studio' ? tt('sub.storage_unlimited') : `${effectiveStorageLimit} GB`}</strong>
+              <strong>{`${effectiveStorageLimit} GB`}</strong>
             </div>
             <div className="sub-kv-row">
               <span>{tt('sub.email_cont')}</span>

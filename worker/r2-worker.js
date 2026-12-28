@@ -49,12 +49,10 @@ const PLAN_PRIORITY = {
 }
 const DEFAULT_STORAGE_LIMITS_GB = {
   Free: 15,
-  Esential: 300,
+  Esential: 100,
   Plus: 500,
-  Pro: 1000,
-  // Unlimited: a safety net against abuse only, far above fair use (1.5 TB a
-  // year). Daniel is emailed at 1.5 TB (reconcileStorageUsage) long before.
-  Studio: 5000,
+  Pro: 500,
+  Studio: 1500,
 }
 const STUDIO_ADDON_BONUS_GB = 500
 const FALLBACK_STRIPE_PRICE_IDS = Object.freeze({
@@ -779,10 +777,14 @@ function inferPlanFromSubscription(docData, env) {
   if (fromLabels) return fromLabels
   const unitAmount = Number(priceObj?.unit_amount ?? priceObj?.unitAmount ?? priceObj?.unit_amount_decimal ?? docData?.unit_amount ?? docData?.unitAmount ?? docData?.unit_amount_decimal)
   if (Number.isFinite(unitAmount)) {
-    if ([1200, 9900, 4500, 44000, 12900, 128900, 14900, 149000].includes(unitAmount)) return 'Studio'
-    if ([7900, 78900, 9900, 99000].includes(unitAmount)) return 'Pro'
-    if ([4900, 48900, 6900, 69000].includes(unitAmount)) return 'Plus'
-    if ([500, 4900, 1900, 19000, 2900, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
+    // Plans sold today first (lei, then euro), then amounts of older plans.
+    if ([9900, 99000, 2500, 24900].includes(unitAmount)) return 'Studio'
+    if ([5900, 59000, 1500, 14900].includes(unitAmount)) return 'Pro'
+    if ([2900, 29000, 700, 6900].includes(unitAmount)) return 'Esential'
+    if ([1200, 4500, 44000, 12900, 128900, 149000].includes(unitAmount)) return 'Studio'
+    if ([7900, 78900].includes(unitAmount)) return 'Pro'
+    if ([4900, 48900, 69000].includes(unitAmount)) return 'Plus'
+    if ([500, 1900, 19000, 28900, 3900, 39000].includes(unitAmount)) return 'Esential'
   }
   return 'Free'
 }

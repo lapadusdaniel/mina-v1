@@ -9,10 +9,12 @@ import { trackEvent } from '../services/analytics'
 import {
   buildGalleryFormState,
   buildGalleryPayload,
-  STORAGE_DURATION_OPTIONS,
-  STORAGE_RULES_HINT,
+  CUSTOM_DURATION,
+  effectiveStorageDuration,
+  getStorageDurationOptions,
   getExpiryDateBounds,
 } from '../utils/gallerySettings'
+import { useUserSubscription } from '../hooks/useUserSubscription'
 import GalleryFoldersField from './GalleryFoldersField'
 import GalleryCategoryField from './GalleryCategoryField'
 
@@ -236,6 +238,9 @@ export default function GallerySettingsModal({
 }) {
   const isCreate = mode === 'create'
   const [activeTab, setActiveTab] = useState('main')
+  // Paid plans can keep a gallery with no expiry; Free picks 1 or 3 months.
+  const { userPlan } = useUserSubscription(user?.uid)
+  const isPaid = userPlan !== 'Free'
   const [formState, setFormState] = useState(() => buildGalleryFormState(galerie || null))
   const [pendingFiles, setPendingFiles] = useState(initialFiles)
   const [newFolderNames, setNewFolderNames] = useState([])
@@ -394,6 +399,7 @@ export default function GallerySettingsModal({
         existingGallery: galerie,
         ownerUid: user.uid,
         ownerName: user?.name || 'Fotograf',
+        isPaid,
       })
 
       if (isCreate) {
@@ -611,15 +617,15 @@ export default function GallerySettingsModal({
 
               <label className="gallery-config-label">{tt('gsettings.timp_de_stocare')}</label>
               <select
-                value={formState.storageDuration}
+                value={effectiveStorageDuration(formState.storageDuration, isPaid)}
                 onChange={(event) => setStorageDuration(event.target.value)}
                 className="gallery-config-input"
               >
-                {STORAGE_DURATION_OPTIONS.map((option) => (
+                {getStorageDurationOptions(isPaid).map((option) => (
                   <option key={option.key} value={option.key}>{tt(`duration.${option.key}`) || option.label}</option>
                 ))}
               </select>
-              <p className="gallery-config-sub-label">{tt('gsettings.storage_hint')}</p>
+              <p className="gallery-config-sub-label">{tt(isPaid ? 'gsettings.storage_hint_paid' : 'gsettings.storage_hint')}</p>
 
               <div className="gallery-config-create-toggle-wrap">
                 <ToggleField
@@ -712,11 +718,12 @@ export default function GallerySettingsModal({
 
                 <label className="gallery-config-label">{tt('gsettings.timp_de_stocare_de_azi')}</label>
                 <select
-                  value={formState.storageDuration}
+                  value={formState.storeUntil ? CUSTOM_DURATION : effectiveStorageDuration(formState.storageDuration, isPaid)}
                   onChange={(event) => setStorageDuration(event.target.value)}
                   className="gallery-config-input"
                 >
-                  {STORAGE_DURATION_OPTIONS.map((option) => (
+                  {formState.storeUntil && <option value={CUSTOM_DURATION}>{tt('duration.custom')}</option>}
+                  {getStorageDurationOptions(isPaid).map((option) => (
                     <option key={option.key} value={option.key}>{tt(`duration.${option.key}`) || option.label}</option>
                   ))}
                 </select>
@@ -725,12 +732,12 @@ export default function GallerySettingsModal({
                 <input
                   type="date"
                   value={formState.storeUntil}
-                  min={getExpiryDateBounds().min}
-                  max={getExpiryDateBounds().max}
+                  min={getExpiryDateBounds(new Date(), isPaid).min}
+                  max={getExpiryDateBounds(new Date(), isPaid).max}
                   onChange={(event) => setField('storeUntil', event.target.value)}
                   className="gallery-config-input"
                 />
-                <p className="gallery-config-sub-label">{tt('gsettings.storage_hint')}</p>
+                <p className="gallery-config-sub-label">{tt(isPaid ? 'gsettings.storage_hint_paid' : 'gsettings.storage_hint')}</p>
 
                 <label className="gallery-config-label">{tt('gsettings.client_language')}</label>
                 <select

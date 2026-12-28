@@ -1,6 +1,6 @@
 'use strict'
 
-// Public plans sold from December 2026. Prices live here, in code, and are sent
+// Public plans sold from January 2027. Prices live here, in code, and are sent
 // to Stripe inline (price_data) at checkout, so no Stripe dashboard setup is needed.
 // `internalPlan` maps each public plan onto the plan names the Worker, webhook
 // and quota code already understand. Keep amounts in sync with
@@ -10,18 +10,26 @@ const PLAN_CATALOG = Object.freeze({
   start: Object.freeze({
     key: 'start',
     internalPlan: 'Esential',
-    productName: 'Mina Start (300 GB)',
-    storageGb: 300,
-    amounts: Object.freeze({ monthly: 1900, yearly: 19000 }),
-    amountsEur: Object.freeze({ monthly: 500, yearly: 4900 }),
+    productName: 'Mina Start (100 GB)',
+    storageGb: 100,
+    amounts: Object.freeze({ monthly: 2900, yearly: 29000 }),
+    amountsEur: Object.freeze({ monthly: 700, yearly: 6900 }),
   }),
-  nelimitat: Object.freeze({
-    key: 'nelimitat',
+  pro: Object.freeze({
+    key: 'pro',
+    internalPlan: 'Pro',
+    productName: 'Mina Pro (500 GB)',
+    storageGb: 500,
+    amounts: Object.freeze({ monthly: 5900, yearly: 59000 }),
+    amountsEur: Object.freeze({ monthly: 1500, yearly: 14900 }),
+  }),
+  studio: Object.freeze({
+    key: 'studio',
     internalPlan: 'Studio',
-    productName: 'Mina Nelimitat',
-    storageGb: 2000,
-    amounts: Object.freeze({ monthly: 4500, yearly: 44000 }),
-    amountsEur: Object.freeze({ monthly: 1200, yearly: 9900 }),
+    productName: 'Mina Studio (1,5 TB)',
+    storageGb: 1500,
+    amounts: Object.freeze({ monthly: 9900, yearly: 99000 }),
+    amountsEur: Object.freeze({ monthly: 2500, yearly: 24900 }),
   }),
 })
 
@@ -36,7 +44,7 @@ function normalizeCheckoutCurrency(value) {
 const CATALOG_PRICING_VERSION = 'catalog-2026-12'
 
 /**
- * @param {string} planId e.g. "start_monthly" or "nelimitat_yearly"
+ * @param {string} planId e.g. "start_monthly" or "pro_yearly"
  * @returns {null | {planKey:string, cycle:'monthly'|'yearly', internalPlan:string, productName:string, unitAmount:number}}
  */
 function resolveCatalogCheckout(planId, currencyInput = 'ron') {
@@ -50,7 +58,7 @@ function resolveCatalogCheckout(planId, currencyInput = 'ron') {
     planKey: plan.key,
     cycle,
     internalPlan: plan.internalPlan,
-    productName: currency === 'eur' ? plan.productName.replace('Nelimitat', 'Unlimited') : plan.productName,
+    productName: currency === 'eur' ? plan.productName.replace('1,5 TB', '1.5 TB') : plan.productName,
     unitAmount: currency === 'eur' ? plan.amountsEur[cycle] : plan.amounts[cycle],
     currency,
   }

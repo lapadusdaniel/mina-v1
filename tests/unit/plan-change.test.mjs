@@ -22,7 +22,7 @@ function startYearly(overrides = {}) {
     cancel_at_period_end: false,
     schedule: null,
     metadata: { uid: 'u1', planId: 'start_yearly', plan: 'Esential', type: 'plan', pricingVersion: 'catalog-2026-12', currency: 'ron' },
-    items: { data: [{ id: 'si_1', price: { id: 'price_adhoc', unit_amount: 19000, currency: 'ron', product: 'prod_start', recurring: { interval: 'year' } } }] },
+    items: { data: [{ id: 'si_1', price: { id: 'price_adhoc', unit_amount: 29000, currency: 'ron', product: 'prod_start', recurring: { interval: 'year' } } }] },
     ...overrides,
   }
 }
@@ -52,9 +52,9 @@ function fakeStripe({ products = [], upcomingAmount = 12500 } = {}) {
 
 test('which way a change goes', () => {
   const start = { planKey: 'start', cycle: 'yearly' }
-  assert.equal(changeDirection(start, { planKey: 'nelimitat', cycle: 'yearly' }), 'upgrade')
-  assert.equal(changeDirection(start, { planKey: 'nelimitat', cycle: 'monthly' }), 'upgrade')
-  assert.equal(changeDirection({ planKey: 'nelimitat', cycle: 'yearly' }, start), 'downgrade')
+  assert.equal(changeDirection(start, { planKey: 'pro', cycle: 'yearly' }), 'upgrade')
+  assert.equal(changeDirection(start, { planKey: 'pro', cycle: 'monthly' }), 'upgrade')
+  assert.equal(changeDirection({ planKey: 'pro', cycle: 'yearly' }, start), 'downgrade')
   assert.equal(changeDirection({ planKey: 'start', cycle: 'monthly' }, start), 'upgrade')
   assert.equal(changeDirection(start, { planKey: 'start', cycle: 'monthly' }), 'downgrade')
   assert.equal(changeDirection(start, start), 'same')
@@ -63,58 +63,58 @@ test('which way a change goes', () => {
 })
 
 test('upgrade preview asks Stripe for the prorated amount, changing nothing', async () => {
-  const stripe = fakeStripe({ products: [{ id: 'prod_unl', metadata: { mina_plan: 'nelimitat', mina_currency: 'ron' } }] })
-  const preview = await previewPlanChange({ stripe, subscription: startYearly(), targetPlanId: 'nelimitat_yearly' })
+  const stripe = fakeStripe({ products: [{ id: 'prod_unl', metadata: { mina_plan: 'pro', mina_currency: 'ron' } }] })
+  const preview = await previewPlanChange({ stripe, subscription: startYearly(), targetPlanId: 'pro_yearly' })
   assert.equal(preview.direction, 'upgrade')
   assert.equal(preview.amountDue, 12500)
-  assert.equal(preview.newAmount, 44000)
+  assert.equal(preview.newAmount, 59000)
   const [, args] = stripe.calls.find(([name]) => name === 'invoices.retrieveUpcoming')
-  assert.deepEqual(args.subscription_items, [{ id: 'si_1', price_data: { currency: 'ron', product: 'prod_unl', unit_amount: 44000, recurring: { interval: 'year' } } }])
+  assert.deepEqual(args.subscription_items, [{ id: 'si_1', price_data: { currency: 'ron', product: 'prod_unl', unit_amount: 59000, recurring: { interval: 'year' } } }])
   assert.equal(args.subscription_proration_behavior, 'always_invoice')
   assert.ok(!stripe.calls.some(([name]) => name === 'subscriptions.update'))
 })
 
 test('upgrade charges now, keeps the renewal date and switches the plan', async () => {
   const stripe = fakeStripe()
-  const result = await applyPlanChange({ stripe, subscription: startYearly({ cancel_at_period_end: true }), targetPlanId: 'nelimitat_yearly' })
+  const result = await applyPlanChange({ stripe, subscription: startYearly({ cancel_at_period_end: true }), targetPlanId: 'pro_yearly' })
   assert.equal(result.direction, 'upgrade')
   assert.equal(result.amountDue, 12500)
-  // No product for Nelimitat yet: created once, tagged so it is found next time.
-  assert.deepEqual(stripe.calls.find(([name]) => name === 'products.create')[1], { name: 'Mina Nelimitat', metadata: { mina_plan: 'nelimitat', mina_currency: 'ron' } })
+  // No product for Pro yet: created once, tagged so it is found next time.
+  assert.deepEqual(stripe.calls.find(([name]) => name === 'products.create')[1], { name: 'Mina Pro (500 GB)', metadata: { mina_plan: 'pro', mina_currency: 'ron' } })
   const [, id, args] = stripe.calls.find(([name]) => name === 'subscriptions.update')
   assert.equal(id, 'sub_1')
   assert.equal(args.proration_behavior, 'always_invoice')
   assert.equal(args.payment_behavior, 'error_if_incomplete')
   assert.equal(args.cancel_at_period_end, false)
-  assert.equal(args.items[0].price_data.unit_amount, 44000)
-  assert.equal(args.metadata.plan, 'Studio')
-  assert.equal(args.metadata.planId, 'nelimitat_yearly')
-  assert.equal(args.metadata.productName, 'Mina Nelimitat')
+  assert.equal(args.items[0].price_data.unit_amount, 59000)
+  assert.equal(args.metadata.plan, 'Pro')
+  assert.equal(args.metadata.planId, 'pro_yearly')
+  assert.equal(args.metadata.productName, 'Mina Pro (500 GB)')
   assert.equal(args.metadata.uid, 'u1')
   assert.equal(args.billing_cycle_anchor, undefined)
 })
 
 test('downgrade waits for the end of the paid period, without a refund', async () => {
-  const nelimitat = startYearly({
-    metadata: { uid: 'u1', planId: 'nelimitat_yearly', plan: 'Studio', type: 'plan', pricingVersion: 'catalog-2026-12' },
-    items: { data: [{ id: 'si_1', price: { id: 'p', unit_amount: 44000, currency: 'ron', product: 'prod_unl', recurring: { interval: 'year' } } }] },
+  const pro = startYearly({
+    metadata: { uid: 'u1', planId: 'pro_yearly', plan: 'Pro', type: 'plan', pricingVersion: 'catalog-2026-12' },
+    items: { data: [{ id: 'si_1', price: { id: 'p', unit_amount: 59000, currency: 'ron', product: 'prod_unl', recurring: { interval: 'year' } } }] },
   })
   const stripe = fakeStripe({ products: [{ id: 'prod_start', metadata: { mina_plan: 'start', mina_currency: 'ron' } }] })
-  const preview = await previewPlanChange({ stripe, subscription: nelimitat, targetPlanId: 'start_yearly' })
+  const preview = await previewPlanChange({ stripe, subscription: pro, targetPlanId: 'start_yearly' })
   assert.equal(preview.direction, 'downgrade')
   assert.equal(preview.amountDue, 0)
   assert.equal(preview.effectiveAt, 1796000000)
   assert.equal(stripe.calls.length, 0)
 
-  const result = await applyPlanChange({ stripe, subscription: nelimitat, targetPlanId: 'start_yearly' })
+  const result = await applyPlanChange({ stripe, subscription: pro, targetPlanId: 'start_yearly' })
   assert.equal(result.effectiveAt, 1796000000)
   assert.ok(!stripe.calls.some(([name]) => name === 'subscriptions.update'))
   const [, scheduleId, args] = stripe.calls.find(([name]) => name === 'schedules.update')
   assert.equal(scheduleId, 'sub_sched_1')
   assert.equal(args.end_behavior, 'release')
   assert.equal(args.phases[0].end_date, 1796000000)
-  assert.equal(args.phases[0].items[0].price_data.unit_amount, 44000)
-  assert.equal(args.phases[1].items[0].price_data.unit_amount, 19000)
+  assert.equal(args.phases[0].items[0].price_data.unit_amount, 59000)
+  assert.equal(args.phases[1].items[0].price_data.unit_amount, 29000)
   assert.equal(args.phases[1].items[0].price_data.product, 'prod_start')
   assert.equal(args.phases[1].metadata.plan, 'Esential')
   assert.ok(args.phases.every((phase) => phase.proration_behavior === 'none'))
@@ -129,10 +129,10 @@ test('choosing the current plan again drops a planned downgrade', async () => {
 
 test('old subscriptions, failed payments and unknown plans are refused', async () => {
   const stripe = fakeStripe()
-  await assert.rejects(applyPlanChange({ stripe, subscription: startYearly({ metadata: { pricingVersion: 'standard-2026' } }), targetPlanId: 'nelimitat_yearly' }), { code: 'legacy' })
-  await assert.rejects(applyPlanChange({ stripe, subscription: startYearly({ status: 'past_due' }), targetPlanId: 'nelimitat_yearly' }), { code: 'past-due' })
-  await assert.rejects(applyPlanChange({ stripe, subscription: startYearly(), targetPlanId: 'pro_yearly' }), { code: 'invalid-plan' })
-  await assert.rejects(applyPlanChange({ stripe, subscription: null, targetPlanId: 'nelimitat_yearly' }), { code: 'no-subscription' })
+  await assert.rejects(applyPlanChange({ stripe, subscription: startYearly({ metadata: { pricingVersion: 'standard-2026' } }), targetPlanId: 'pro_yearly' }), { code: 'legacy' })
+  await assert.rejects(applyPlanChange({ stripe, subscription: startYearly({ status: 'past_due' }), targetPlanId: 'pro_yearly' }), { code: 'past-due' })
+  await assert.rejects(applyPlanChange({ stripe, subscription: startYearly(), targetPlanId: 'plus_yearly' }), { code: 'invalid-plan' })
+  await assert.rejects(applyPlanChange({ stripe, subscription: null, targetPlanId: 'pro_yearly' }), { code: 'no-subscription' })
   assert.equal(stripe.calls.length, 0)
 })
 
@@ -142,12 +142,12 @@ test('the SmartBill invoice for an upgrade names the new plan, not Stripe Englis
     currency: 'ron',
     billing_reason: 'subscription_update',
     amount_paid: 12500,
-    subscription_details: { metadata: { productName: 'Mina Nelimitat' } },
+    subscription_details: { metadata: { productName: 'Mina Pro (500 GB)' } },
     lines: { data: [
-      { description: 'Unused time on Mina Start (300 GB) after 9 Dec 2026', amount: -9500, quantity: 1 },
-      { description: 'Remaining time on Mina Nelimitat after 9 Dec 2026', amount: 22000, quantity: 1 },
+      { description: 'Unused time on Mina Start (100 GB) after 9 Dec 2026', amount: -9500, quantity: 1 },
+      { description: 'Remaining time on Mina Pro (500 GB) after 9 Dec 2026', amount: 22000, quantity: 1 },
     ] },
   }, { id: 'evt_1' })
   assert.equal(data.amount, 125)
-  assert.deepEqual(data.lineItems.map((item) => [item.name, item.unitPrice]), [['Mina Nelimitat – diferență pentru perioada rămasă', 125]])
+  assert.deepEqual(data.lineItems.map((item) => [item.name, item.unitPrice]), [['Mina Pro (500 GB) – diferență pentru perioada rămasă', 125]])
 })

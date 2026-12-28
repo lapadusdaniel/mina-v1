@@ -147,10 +147,23 @@ mina-v1/
 
 ---
 
-## 💰 PLANURI (din decembrie 2026)
+## 💰 PLANURI (din ianuarie 2027)
 
 | Plan | Stocare | Lunar | Anual |
 |------|---------|-------|-------|
+| Free | 15 GB, 3 galerii active | 0 | 0 |
+| Start (intern: `Esential`) | 100 GB, cam 5 nunți | 29 lei / €7 | 290 lei / €69 |
+| Pro, recomandat | 500 GB, cam 25 de nunți | 59 lei / €15 | 590 lei / €149 |
+| Studio | 1,5 TB, cam 75 de nunți | 99 lei / €25 | 990 lei / €249 |
+
+- Regula: niciun plan nu iese pe pierdere, nici plin și plătit anual (test în `pricing-config.test.mjs`). De aceea nu mai există „Nelimitat”
+- La schimbare (28 dec 2026) nu exista niciun abonament plătit, doar 2 planuri date manual
+- Galerii pe planurile plătite: 1, 3, 12 luni, o dată aleasă sau fără expirare (implicit). Free: 1 sau 3 luni
+- Când se oprește abonamentul, verificarea de noapte pune 3 luni pe galeriile fără dată (sau cu dată mai îndepărtată); la reluare revine alegerea dinainte (`planExpirySetFor`, `expiryBeforePlanEnd`)
+- Coșul: 30 de zile. Când spațiul e plin, se opresc doar încărcările noi
+- Stocarea fizică: Backblaze B2, cont cu card și Daily Storage Cap „No Cap” (din 7 dec 2026; înainte limita gratuită de 10 GB a oprit toate încărcările)
+
+------|---------|-------|-------|
 | Free | 15 GB, 3 galerii active | 0 | 0 |
 | Start | 300 GB, galerii nelimitate | 19 lei / €5 | 190 lei / €49 |
 | Nelimitat (intern: `Studio`) | nelimitată* | 45 lei / €12 | 440 lei / €99 |

@@ -55,7 +55,7 @@ test('history lines say what happened', async () => {
   const { docs, deps } = setup()
   const entry = await recordAdminAction({ ...deps, adminEmail: 'boss@exemplu.ro', action: 'plan', targetUid: 'ana', targetEmail: 'ana@exemplu.ro', detail: 'Studio' })
   assert.equal([...docs.values()].at(-1).createdAt, 'now')
-  assert.equal(describeAdminAction(entry), 'Plan manual Nelimitat: ana@exemplu.ro')
+  assert.equal(describeAdminAction(entry), 'Plan manual Studio: ana@exemplu.ro')
   assert.equal(describeAdminAction({ ...entry, detail: '' }), 'Plan manual scos: ana@exemplu.ro')
   assert.equal(describeAdminAction({ action: 'delete', targetUid: 'abcdefghijk' }), 'Cont șters definitiv: abcdefgh')
 })
@@ -97,7 +97,7 @@ test('worker: a manual plan never lowers the paid one', async (t) => {
 
 test('billing alerts: right words, amounts and escaping', () => {
   const event = (type, object) => ({ id: 'evt_1', type, data: { object } })
-  const paid = buildBillingAlert({ event: event('checkout.session.completed', { amount_total: 4500, currency: 'ron' }), email: 'ana@exemplu.ro', planName: 'Mina Nelimitat' })
+  const paid = buildBillingAlert({ event: event('checkout.session.completed', { amount_total: 4500, currency: 'ron' }), email: 'ana@exemplu.ro', planName: 'Mina Pro (500 GB)' })
   assert.equal(paid.subject, '[Mina] Abonament nou: ana@exemplu.ro')
   assert.match(paid.html, /45,00 lei/)
   assert.match(buildBillingAlert({ event: event('invoice.payment_failed', { amount_due: 500, currency: 'eur' }) }).html, /5,00 EUR/)
