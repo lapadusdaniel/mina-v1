@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { formatReviewDate, reviewStars } from '../../src/modules/galleries/reviews.utils.js'
+import { formatReviewDate } from '../../src/modules/galleries/reviews.utils.js'
 import ro from '../../src/i18n/dictionaries/ro.js'
 import en from '../../src/i18n/dictionaries/en.js'
 
@@ -17,22 +17,15 @@ test('review date follows the dashboard language and tolerates missing dates', (
   assert.equal(formatReviewDate('nope'), '')
 })
 
-test('stars show only for reviews that carry a rating', () => {
-  assert.equal(reviewStars(4), '★★★★☆')
-  assert.equal(reviewStars(9), '★★★★★')
-  assert.equal(reviewStars(null), '')
-  assert.equal(reviewStars(0), '')
-})
-
 test('review emails escape what the client wrote, in both languages', () => {
-  const input = { galleryName: 'A & B', clientName: '<b>Ana</b>', message: 'Superb <script>x</script>\nMulțumim', dashboardUrl: 'https://cloudbymina.com/dashboard' }
+  const input = { galleryName: 'A & B', clientName: '<b>Ana</b>', rating: 1, message: 'Superb <script>x</script>\nMulțumim', dashboardUrl: 'https://cloudbymina.com/dashboard' }
   for (const html of [buildReviewNotificationEmailHtml(input), EN.buildReviewNotificationEmailHtmlEn(input)]) {
     assert.doesNotMatch(html, /<script>|<b>Ana/)
     assert.match(html, /A &amp; B/)
     assert.match(html, /Superb &lt;script&gt;/)
+    // Clients never give a rating, so none may appear, even for old reviews stored with 1.
     assert.doesNotMatch(html, /din 5|out of 5/)
   }
-  assert.match(buildReviewNotificationEmailHtml({ ...input, rating: 5 }), /5 din 5/)
 })
 
 test('review texts exist in both dictionaries', () => {

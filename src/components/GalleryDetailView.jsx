@@ -1372,11 +1372,11 @@ export default function GalleryDetailView({
           </div>
         ) : pozeGalerie.length === 0 ? (
           <div className="dashboard-empty-state">
-            <p className="dashboard-empty-icon">📸</p>
+            <ImagePlus className="gallery-empty-photos-icon" size={34} strokeWidth={1.1} aria-hidden="true" />
             <p className="dashboard-empty-text">
               {activeFolderId === DEFAULT_FOLDER_ID ? tt('gallery.defaultfoldername_nu_are_poze_inca', { v0: defaultFolderName }) : tt('gallery.acest_folder_nu_are_poze')}
             </p>
-            <button onClick={() => fileInputRef.current?.click()} className="btn-primary">
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="gallery-empty-photos-btn">
               {tt('gallery.adauga_prima_poza')}
             </button>
           </div>

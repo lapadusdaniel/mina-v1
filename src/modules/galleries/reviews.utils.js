@@ -15,12 +15,3 @@ export function formatReviewDate(value, lang = 'ro') {
     day: 'numeric', month: 'long', year: 'numeric',
   })
 }
-
-/** "★★★★☆", or '' for a review without a rating. */
-export function reviewStars(rating) {
-  if (rating === null || rating === undefined || rating === '') return ''
-  const value = Math.round(Number(rating))
-  if (!Number.isFinite(value) || value < 1) return ''
-  const full = Math.min(5, value)
-  return '★'.repeat(full) + '☆'.repeat(5 - full)
-}

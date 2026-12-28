@@ -8,20 +8,16 @@
   overflow-wrap: anywhere;
 }
 
-.gallery-review-stars {
-  margin: 12px 0 0;
-  color: #a8895a;
-  letter-spacing: 2px;
-}
-
 /* Phone: with "Selections" or "Reviews" there, the buttons take two rows instead of being cut off. */
-@media (max-width: 768px) {
+@media (max-width: 560px) {
   .dashboard-root .dashboard-gallery-header--fine .dashboard-header-actions:has(.dashboard-selections-trigger) {
     flex-wrap: wrap;
   }
 
+  /* Two wide buttons a row, so the three icons always stay together. */
+  .dashboard-gallery-header--fine .dashboard-header-actions .dashboard-selections-trigger,
   .dashboard-gallery-header--fine .dashboard-header-actions:has(.dashboard-selections-trigger) .dashboard-add-poze-btn {
-    flex: 1 1 auto;
+    flex: 1 1 46%;
     width: auto;
   }
 }

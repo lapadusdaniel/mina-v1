@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { MessageSquareQuote, X } from 'lucide-react'
 import { getLocale, tt } from '../i18n'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
-import { formatReviewDate, reviewStars } from '../modules/galleries/reviews.utils'
+import { formatReviewDate } from '../modules/galleries/reviews.utils'
 import './GalleryReviews.css'
 
 const { galleries: galleriesService } = getAppServices()
@@ -74,7 +74,6 @@ export default function GalleryReviews({ galerie }) {
             </header>
             <div className="dashboard-selections-list">
               {reviews.map((review) => {
-                const stars = reviewStars(review.rating)
                 const date = formatReviewDate(review.createdAt, lang)
                 return (
                   <article className="dashboard-selection-card" key={review.id}>
@@ -87,7 +86,6 @@ export default function GalleryReviews({ galerie }) {
                         {date && <p>{date}</p>}
                       </div>
                     </div>
-                    {stars && <p className="gallery-review-stars">{stars}</p>}
                     <p className="gallery-review-message">{review.message}</p>
                   </article>
                 )
