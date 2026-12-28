@@ -27,22 +27,24 @@ export const REGULAR_STRIPE_PRICES = Object.freeze({
   studio_yearly: (PUBLIC_ENV.VITE_STRIPE_PRICE_STUDIO_REGULAR_YEARLY || '').trim(),
 })
 
-// Plans sold from December 2026. Prices are defined here and sent to Stripe
+// Plans sold from January 2027 (Start, Pro, Studio; every plan has a storage limit). Prices are defined here and sent to Stripe
 // inline at checkout (functions/src/services/plan-catalog.service.js holds the
 // same amounts in bani; a unit test keeps them in sync).
 // `internalPlan` is the plan name the Worker, webhook and quota code use.
 // RON amounts (bani). Kept as the default export shape for existing callers.
 export const PLAN_CATALOG_AMOUNTS = Object.freeze({
-  start: Object.freeze({ monthly: 1900, yearly: 19000 }),
-  nelimitat: Object.freeze({ monthly: 4500, yearly: 44000 }),
+  start: Object.freeze({ monthly: 2900, yearly: 29000 }),
+  pro: Object.freeze({ monthly: 5900, yearly: 59000 }),
+  studio: Object.freeze({ monthly: 9900, yearly: 99000 }),
 })
 
 // Amounts per checkout currency, in minor units (bani / cents).
 export const PLAN_CATALOG_AMOUNTS_BY_CURRENCY = Object.freeze({
   RON: PLAN_CATALOG_AMOUNTS,
   EUR: Object.freeze({
-    start: Object.freeze({ monthly: 500, yearly: 4900 }),
-    nelimitat: Object.freeze({ monthly: 1200, yearly: 9900 }),
+    start: Object.freeze({ monthly: 700, yearly: 6900 }),
+    pro: Object.freeze({ monthly: 1500, yearly: 14900 }),
+    studio: Object.freeze({ monthly: 2500, yearly: 24900 }),
   }),
 })
 
@@ -56,18 +58,23 @@ export function formatPlanAmount(minorUnits, currency = 'RON') {
 const PLAN_TEXT_EN = Object.freeze({
   free: {
     name: 'Free', storage: '15 GB',
-    features: ['15 GB storage', '3 active galleries', 'Password-protected galleries', 'ZIP downloads for clients'],
-    desc: 'To get started, no card needed.', cta: 'Start free',
+    features: ['15 GB storage', '3 active galleries', 'Galleries kept 1 or 3 months', 'Password-protected galleries', 'ZIP downloads for clients'],
+    desc: 'To get started, no card needed.', cta: 'Start for free',
   },
   start: {
-    name: 'Start', storage: '300 GB',
-    features: ['300 GB storage', 'Unlimited galleries', 'Password-protected galleries', 'ZIP downloads for clients'],
-    desc: 'For photographers who deliver every week.', cta: 'Choose Start',
+    name: 'Start', storage: '100 GB',
+    features: ['About 5 weddings of 20 GB', 'Unlimited galleries, with no expiry date', 'Password-protected galleries', 'ZIP downloads for clients'],
+    desc: 'Room for about 5 weddings. For a few events a year.', cta: 'Choose Start',
   },
-  nelimitat: {
-    name: 'Unlimited', storage: 'Unlimited', storageLabel: 'Unlimited JPEG and PNG storage · fair use',
-    features: ['Unlimited JPEG and PNG storage', 'Unlimited galleries', 'Password-protected galleries', 'ZIP downloads for clients'],
-    desc: 'The whole season, without counting gigabytes.', cta: 'Choose Unlimited',
+  pro: {
+    name: 'Pro', storage: '500 GB',
+    features: ['About 25 weddings of 20 GB', 'Unlimited galleries, with no expiry date', 'Password-protected galleries', 'ZIP downloads for clients'],
+    desc: 'Room for about 25 weddings. For delivering all season.', cta: 'Choose Pro',
+  },
+  studio: {
+    name: 'Studio', storage: '1.5 TB',
+    features: ['About 75 weddings of 20 GB', 'Unlimited galleries, with no expiry date', 'Password-protected galleries', 'ZIP downloads for clients'],
+    desc: 'Room for about 75 weddings. For teams and high volume.', cta: 'Choose Studio',
   },
 })
 
@@ -77,9 +84,11 @@ export function localizePlan(plan, lang = 'ro') {
   return { ...plan, ...PLAN_TEXT_EN[plan.key] }
 }
 
+// Free galleries stay online 1 or 3 months. On paid plans the photographer
+// chooses 1, 3 or 12 months, a date, or no expiry at all (the default).
 export const GALLERY_STORAGE_RULES = Object.freeze({
-  defaultMonths: 3,
-  maxMonths: 12,
+  freeDefaultMonths: 3,
+  freeMaxMonths: 3,
   trashRetentionDays: 30,
 })
 
@@ -91,7 +100,7 @@ export const PRICING_PLANS = Object.freeze([
     storage: '15 GB',
     monthly: { founder: '0 lei', regular: '0 lei', founderEquiv: null, regularEquiv: null },
     yearly: { founder: '0 lei', regular: '0 lei', founderEquiv: null, regularEquiv: null },
-    features: ['15 GB stocare', '3 galerii active', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
+    features: ['15 GB stocare', '3 galerii active', 'Galerii păstrate 1 sau 3 luni', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
     lockedFeatures: [],
     desc: 'Pentru început, fără card.',
     cta: 'Începe gratuit',
@@ -101,28 +110,40 @@ export const PRICING_PLANS = Object.freeze([
     key: 'start',
     internalPlan: 'Esential',
     name: 'Start',
-    storage: '300 GB',
-    monthly: { founder: '19 lei', regular: '19 lei', founderEquiv: null, regularEquiv: null },
-    yearly: { founder: '190 lei', regular: '190 lei', founderEquiv: 'aprox. 16 lei/lună', regularEquiv: 'aprox. 16 lei/lună' },
-    features: ['300 GB stocare', 'Galerii nelimitate', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
+    storage: '100 GB',
+    monthly: { founder: '29 lei', regular: '29 lei', founderEquiv: null, regularEquiv: null },
+    yearly: { founder: '290 lei', regular: '290 lei', founderEquiv: 'aprox. 24 lei/lună', regularEquiv: 'aprox. 24 lei/lună' },
+    features: ['Cam 5 nunți de 20 GB', 'Galerii nelimitate, fără dată de expirare', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
     lockedFeatures: [],
-    desc: 'Pentru fotograful care livrează constant.',
+    desc: 'Loc pentru cam 5 nunți. Pentru câteva evenimente pe an.',
     cta: 'Alege Start',
     featured: false,
   },
   {
-    key: 'nelimitat',
-    internalPlan: 'Studio',
-    name: 'Nelimitat',
-    storage: 'Nelimitat',
-    storageLabel: 'Stocare nelimitată JPEG și PNG · fair use',
-    monthly: { founder: '45 lei', regular: '45 lei', founderEquiv: null, regularEquiv: null },
-    yearly: { founder: '440 lei', regular: '440 lei', founderEquiv: 'aprox. 37 lei/lună', regularEquiv: 'aprox. 37 lei/lună' },
-    features: ['Stocare nelimitată JPEG și PNG', 'Galerii nelimitate', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
+    key: 'pro',
+    internalPlan: 'Pro',
+    name: 'Pro',
+    storage: '500 GB',
+    monthly: { founder: '59 lei', regular: '59 lei', founderEquiv: null, regularEquiv: null },
+    yearly: { founder: '590 lei', regular: '590 lei', founderEquiv: 'aprox. 49 lei/lună', regularEquiv: 'aprox. 49 lei/lună' },
+    features: ['Cam 25 de nunți de 20 GB', 'Galerii nelimitate, fără dată de expirare', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
     lockedFeatures: [],
-    desc: 'Tot sezonul, fără grija spațiului.',
-    cta: 'Alege Nelimitat',
+    desc: 'Loc pentru cam 25 de nunți. Pentru cine livrează tot sezonul.',
+    cta: 'Alege Pro',
     featured: true,
+  },
+  {
+    key: 'studio',
+    internalPlan: 'Studio',
+    name: 'Studio',
+    storage: '1,5 TB',
+    monthly: { founder: '99 lei', regular: '99 lei', founderEquiv: null, regularEquiv: null },
+    yearly: { founder: '990 lei', regular: '990 lei', founderEquiv: 'aprox. 83 lei/lună', regularEquiv: 'aprox. 83 lei/lună' },
+    features: ['Cam 75 de nunți de 20 GB', 'Galerii nelimitate, fără dată de expirare', 'Galerii cu parolă', 'Descărcare ZIP pentru clienți'],
+    lockedFeatures: [],
+    desc: 'Loc pentru cam 75 de nunți. Pentru echipe și volum mare.',
+    cta: 'Alege Studio',
+    featured: false,
   },
 ])
 

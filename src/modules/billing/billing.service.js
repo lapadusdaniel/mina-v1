@@ -38,10 +38,10 @@ export const PLAN_PRICES = {
 
 export const STORAGE_LIMITS = {
   Free:    15,
-  Esential: 300,
+  Esential: 100,
   Plus:    500,
-  Pro:     1000,
-  Studio:  5000, // Unlimited: safety net only, see worker DEFAULT_STORAGE_LIMITS_GB
+  Pro:     500,
+  Studio:  1500,
 }
 
 export const BILLING_TYPES = {
@@ -168,7 +168,7 @@ function normalizeSubscription(docSnap) {
     status: toStripeStatus(data.status),
     plan: metadataPlan !== 'Free' ? metadataPlan : priceIdToPlan(priceId),
     priceId,
-    // Start / Nelimitat subscriptions (Dec 2026 prices) can change plan from Mina.
+    // Start / Pro / Studio subscriptions (prices in code) can change plan from Mina.
     planId: sanitizeText(data.metadata?.planId, 40).toLowerCase(),
     catalog: data.metadata?.pricingVersion === 'catalog-2026-12',
     currency: String(data.metadata?.currency || '').toLowerCase(),
@@ -319,7 +319,8 @@ export function createBillingModule({ db, functions }) {
 
       const catalogPlanIds = new Set([
         'start_monthly', 'start_yearly',
-        'nelimitat_monthly', 'nelimitat_yearly',
+        'pro_monthly', 'pro_yearly',
+        'studio_monthly', 'studio_yearly',
       ])
       const legacyPlanIds = new Set([
         'esential_monthly', 'esential_yearly',
@@ -547,7 +548,7 @@ export function createBillingModule({ db, functions }) {
       }
     },
 
-    // Plan change on an active Start / Nelimitat subscription.
+    // Plan change on an active Start / Pro / Studio subscription.
     // preview: true only returns what it would cost.
     async changePlan({ planId, preview = false }) {
       if (!changeSubscriptionPlanCallable) throw new Error('Firebase Functions indisponibil')

@@ -179,7 +179,7 @@ function buildGalleryExpiryDigestEmailHtmlEn({ expiringSoon = [], movedToTrash =
   const soon = expiringSoon.length
     ? `<p style="margin:0 0 8px;font-weight:700">Expiring soon</p>
       <ul style="margin:0 0 22px;padding-left:20px">${expiringSoon.map((g) => item(`<strong>${escapeHtml(g.name)}</strong> — ${escapeHtml(formatDateEn(g.expiresAt))}`)).join('')}</ul>
-      <p style="margin:0 0 22px;color:#666">If your client still needs them, extend the storage period in the gallery settings (up to one year).</p>`
+      <p style="margin:0 0 22px;color:#666">If your client still needs them, extend the storage period in the gallery settings. With a paid plan, galleries can stay online with no expiry date.</p>`
     : ''
   const trash = movedToTrash.length
     ? `<p style="margin:0 0 8px;font-weight:700">Moved to the trash</p>

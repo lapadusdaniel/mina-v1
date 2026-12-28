@@ -39,8 +39,6 @@ const {
   sweepOrphanGalleryData,
 } = require('./src/services/data-retention.service')
 const {
-  DEFAULT_GALLERY_STORAGE_MONTHS,
-  addMonths: addMonthsMs,
   galleryExpiryMs,
   normalizeExpiryMs,
   planGalleryLifecycle,
@@ -545,7 +543,7 @@ function normalizePlanName(value) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
   if (!normalized) return ''
-  // Catalog products are named "Mina Nelimitat" and "Mina Start (300 GB)".
+  // Catalog products are named "Mina Start (100 GB)", "Mina Pro (500 GB)" and "Mina Studio (1,5 TB)".
   if (normalized.includes('studio') || normalized.includes('unlimited') || normalized.includes('nelimitat')) return 'Studio'
   if (normalized.includes('pro')) return 'Pro'
   if (normalized.includes('plus')) return 'Plus'
@@ -2128,10 +2126,11 @@ exports.createGallery = onCall(
         slugRef = fallbackSlugRef
       }
 
-      // Every gallery expires: 3 months by default, at most 12 months ahead.
+      // Paid plans: no expiry unless one is chosen. Free: 3 months at most.
       const requestedExpiryMs = input.dataExpirare ? Date.parse(String(input.dataExpirare)) : NaN
-      const expiryDate = new Date(normalizeExpiryMs(requestedExpiryMs, Date.now()))
-      const dataExpirare = expiryDate.toISOString()
+      const expiryMs = normalizeExpiryMs(requestedExpiryMs, Date.now(), plan)
+      const expiryDate = expiryMs === null ? null : new Date(expiryMs)
+      const dataExpirare = expiryDate ? expiryDate.toISOString() : null
       const payload = {
         nume: name,
         slug,
@@ -2285,10 +2284,15 @@ exports.setGalleryStatus = onCall(
         // otherwise the nightly job would move it straight back to Trash.
         const nowMs = Date.now()
         const currentExpiryMs = galleryExpiryMs(gallerySnap.data() || {})
+        // On a paid plan it comes back with no expiry. A date still ahead is kept;
+        // the nightly job applies the limits of the Free plan.
         const nextExpiryMs = currentExpiryMs && currentExpiryMs > nowMs
-          ? normalizeExpiryMs(currentExpiryMs, nowMs)
-          : addMonthsMs(nowMs, DEFAULT_GALLERY_STORAGE_MONTHS)
-        if (nextExpiryMs !== currentExpiryMs) {
+          ? currentExpiryMs
+          : normalizeExpiryMs(NaN, nowMs, plan)
+        if (nextExpiryMs === null) {
+          patch.dataExpirare = null
+          patch.dataExpirareTs = null
+        } else if (nextExpiryMs !== currentExpiryMs) {
           const nextExpiry = new Date(nextExpiryMs)
           patch.dataExpirare = nextExpiry.toISOString()
           patch.dataExpirareTs = admin.firestore.Timestamp.fromDate(nextExpiry)
@@ -3888,7 +3892,7 @@ exports.createCheckoutSession = onCall(
         throw new HttpsError('unauthenticated', 'Trebuie să fii autentificat pentru checkout.')
       }
 
-      // Current plans (Start, Nelimitat) are priced in code and sent inline.
+      // Current plans (Start, Pro, Studio) are priced in code and sent inline.
       const catalogCheckout = resolveCatalogCheckout(request.data?.planId, request.data?.currency)
       const requestedPlanKey = catalogCheckout ? '' : sanitizeCheckoutPlanKey(request.data?.planId)
       const requestedPriceId = catalogCheckout ? '' : sanitizePriceId(request.data?.priceId)
@@ -3964,12 +3968,12 @@ exports.createCheckoutSession = onCall(
         ...(catalogCheckout ? { currency: catalogCheckout.currency } : {}),
         type: 'plan',
         pricingVersion,
-        termsVersion: '2026-11-30',
+        termsVersion: '2026-12-28',
       }
 
       await db.collection('users').doc(uid).set({
         termsAcceptedAt: serverTimestamp(),
-        termsVersion: '2026-11-30',
+        termsVersion: '2026-12-28',
         digitalServiceImmediateConsentAt: serverTimestamp(),
       }, { merge: true })
 
@@ -4107,8 +4111,8 @@ exports.adminDeleteUser = onCall(
   }
 )
 
-// Change plan on an active Start / Nelimitat subscription (Cont → Plan).
-// { planId: 'nelimitat_yearly', preview: true } only shows what it would cost.
+// Change plan on an active Start / Pro / Studio subscription (Cont → Plan).
+// { planId: 'pro_yearly', preview: true } only shows what it would cost.
 exports.changeSubscriptionPlan = onCall(
   {
     region: 'us-central1',
@@ -4636,14 +4640,32 @@ async function resolveUserEmail(uid) {
   }
 }
 
+// Plan of each photographer who owns galleries. One whose plan cannot be read
+// is left out, so the lifecycle never puts a date on their galleries by mistake.
+async function readPlansOfOwners(galleries) {
+  const uids = [...new Set(galleries.map((gallery) => String(gallery?.userId || '')).filter(Boolean))]
+  const plans = new Map()
+  for (let index = 0; index < uids.length; index += 50) {
+    await Promise.all(uids.slice(index, index + 50).map(async (uid) => {
+      try {
+        plans.set(uid, await resolveUserPlanFromFirestore(uid))
+      } catch (error) {
+        logger.error('gallery lifecycle plan lookup failed', { uid, error: error?.message || String(error) })
+      }
+    }))
+  }
+  return plans
+}
+
 /**
  * Applies the gallery lifecycle in place on `galleries` (expired ones get
  * status "trash" so the purge step sees them on a later run, after 30 days).
  */
 async function runGalleryLifecycle(galleries, nowMs) {
-  const plan = planGalleryLifecycle({ galleries, nowMs })
+  const planByUser = await readPlansOfOwners(galleries)
+  const plan = planGalleryLifecycle({ galleries, nowMs, planByUser })
   const byId = new Map(galleries.map((gallery) => [gallery.id, gallery]))
-  const summary = { clamped: 0, reminded: 0, expired: 0, emailsSent: 0, emailErrors: 0 }
+  const summary = { clamped: 0, planRestored: 0, reminded: 0, expired: 0, emailsSent: 0, emailErrors: 0 }
 
   const writes = []
   for (const item of plan.clamp) {
@@ -4652,8 +4674,23 @@ async function runGalleryLifecycle(galleries, nowMs) {
       dataExpirare: expiry.toISOString(),
       dataExpirareTs: admin.firestore.Timestamp.fromDate(expiry),
       expiryCappedAt: admin.firestore.FieldValue.serverTimestamp(),
+      // Remembered so the photographer's own choice returns with a new subscription.
+      ...(item.planEnded ? {
+        planExpirySetFor: admin.firestore.Timestamp.fromDate(expiry),
+        expiryBeforePlanEnd: item.previousMs === null ? null : admin.firestore.Timestamp.fromMillis(item.previousMs),
+      } : {}),
     }])
     summary.clamped += 1
+  }
+  for (const item of plan.restore) {
+    const expiry = item.expiryMs === null ? null : new Date(item.expiryMs)
+    writes.push([item.id, {
+      dataExpirare: expiry ? expiry.toISOString() : null,
+      dataExpirareTs: expiry ? admin.firestore.Timestamp.fromDate(expiry) : null,
+      planExpirySetFor: admin.firestore.FieldValue.delete(),
+      expiryBeforePlanEnd: admin.firestore.FieldValue.delete(),
+    }])
+    summary.planRestored += 1
   }
   for (const item of plan.expire) {
     writes.push([item.id, {
@@ -4814,7 +4851,7 @@ exports.reconcileStorageUsage = onSchedule(
     const session = await openB2Session()
 
     const gallerySnaps = await db.collection('galerii')
-      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor', 'poze', 'settings')
+      .select('userId', 'status', 'deletedAt', 'slug', 'nume', 'dataExpirare', 'dataExpirareTs', 'expiryReminderFor', 'poze', 'settings', 'createdAt', 'data', 'planExpirySetFor', 'expiryBeforePlanEnd')
       .get()
     const galleries = gallerySnaps.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }))
 
@@ -4947,8 +4984,8 @@ exports.reconcileStorageUsage = onSchedule(
       await batch.commit()
     }
 
-    // 5) Fair use on Unlimited: email the Mina inbox about photographers above
-    // 1.5 TB (at most once a month each). Never limits anything.
+    // 5) Email the Mina inbox about Studio accounts above 1.5 TB (at most once a
+    // month each). The plan stops at 1.5 TB, so this should stay quiet.
     const fairUseAlerted = await notifyFairUseOverages(result.actualBytesByUser, existingUsers)
 
     const report = {

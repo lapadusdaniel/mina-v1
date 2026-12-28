@@ -10,7 +10,7 @@ export const B2_FREE_GB = 10
 const ACTIVE = new Set(['active', 'trialing'])
 const isActive = (sub) => ACTIVE.has(String(sub?.status || '').toLowerCase())
 
-/** 'free' | 'start' | 'plus' | 'pro' | 'nelimitat' from any stored plan name. */
+/** 'free' | 'start' | 'plus' | 'pro' | 'nelimitat' from any stored plan name ('nelimitat' = Studio). */
 export function planKey(plan) {
   const raw = String(plan || '').trim().toLowerCase()
   if (['studio', 'unlimited', 'nelimitat'].includes(raw)) return 'nelimitat'
@@ -35,7 +35,7 @@ export function countManualPlans(users = [], subscriptions = []) {
   return users.filter((user) => planKey(user?.plan) !== 'free' && !paying.has(user.uid)).length
 }
 
-const FALLBACK_MONTHLY_LEI = { start: 19, plus: 69, pro: 99, nelimitat: 45 }
+const FALLBACK_MONTHLY_LEI = { start: 29, plus: 69, pro: 59, nelimitat: 99 }
 
 /** Monthly income in lei per plan; EUR subscriptions are converted. */
 export function monthlyIncome(subscriptions = [], rates = FALLBACK_RATES) {
@@ -78,7 +78,7 @@ export function photosByOwner(galleries = [], galleryStorage = null) {
   return totals
 }
 
-const PLAN_LABELS = { free: 'Free', start: 'Start', plus: 'Plus (vechi)', pro: 'Pro (vechi)', nelimitat: 'Nelimitat' }
+const PLAN_LABELS = { free: 'Free', start: 'Start', plus: 'Plus (vechi)', pro: 'Pro', nelimitat: 'Studio' }
 const PLAN_RANK = ['free', 'start', 'plus', 'pro', 'nelimitat']
 
 /** The plan in use: the highest of the one given by hand and the paid one. */

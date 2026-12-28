@@ -1,6 +1,6 @@
 'use strict'
 
-// Fair use on the Unlimited plan (internal name Studio): Daniel gets an email
+// Studio accounts above their 1.5 TB (uploads stop at the limit, so this is rare): Daniel gets an email
 // when an Unlimited photographer stores more than 1.5 TB, so he can talk to
 // them before anything is limited (Terms 4.4). Nothing is blocked here.
 
@@ -53,14 +53,13 @@ function buildFairUseAlertEmail(users = []) {
         <td style="padding:6px 0;text-align:right"><strong>${formatTb(user.bytes)} TB</strong></td>
       </tr>`).join('')
   const subject = users.length === 1
-    ? `Nelimitat peste 1,5 TB: ${users[0].email || users[0].uid}`
-    : `Nelimitat peste 1,5 TB: ${users.length} fotografi`
+    ? `Studio peste 1,5 TB: ${users[0].email || users[0].uid}`
+    : `Studio peste 1,5 TB: ${users.length} fotografi`
   const html = `
     <div style="font-family:Arial,sans-serif;color:#2b2a28;font-size:14px;line-height:1.6">
-      <p>Fotografi pe planul Nelimitat care stochează acum peste 1,5 TB (pragul orientativ din Termeni, 4.4):</p>
+      <p>Fotografi pe planul Studio care stochează acum peste limita de 1,5 TB:</p>
       <table style="border-collapse:collapse">${rows}</table>
-      <p>Nu am limitat nimic. Încărcările se opresc abia la plasa de siguranță de 5 TB.
-      Termenii promit că îi contactăm înainte de orice limitare.</p>
+      <p>Nu am șters nimic. Încărcările noi sunt oprite până eliberează spațiu.</p>
       <p style="color:#7d776f">Trimis de verificarea zilnică a stocării. Același fotograf apare cel mult o dată la 30 de zile.</p>
     </div>`
   return { subject, html }

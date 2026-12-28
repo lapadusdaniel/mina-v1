@@ -78,13 +78,13 @@ const formatDate = (val) => {
   return d.toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-// Internal plan names → names sold today. Plus/Pro only exist on old subscriptions.
+// Internal plan names → names sold today. Plus only exists on old subscriptions.
 function displayPlanName(plan) {
   const raw = String(plan || '').trim().toLowerCase()
-  if (['studio', 'unlimited', 'nelimitat'].includes(raw)) return 'Nelimitat'
+  if (['studio', 'unlimited', 'nelimitat'].includes(raw)) return 'Studio'
   if (['esential', 'esențial', 'starter', 'start'].includes(raw)) return 'Start'
   if (raw === 'plus') return 'Plus (vechi)'
-  if (raw === 'pro') return 'Pro (vechi)'
+  if (raw === 'pro') return 'Pro'
   return 'Free'
 }
 
@@ -157,10 +157,10 @@ function ChangePlanModal({ user, onClose, onSave }) {
           <div className="ap-modal-field">
             <label htmlFor="ap-manual-plan">Plan dat manual</label>
             <select id="ap-manual-plan" className="ap-modal-select" value={plan} onChange={e => setPlan(e.target.value)}>
-              <option value="Esențial">Start (300 GB)</option>
+              <option value="Esențial">Start (100 GB)</option>
               <option value="Plus">Plus, plan vechi (500 GB)</option>
-              <option value="Pro">Pro, plan vechi (1 TB)</option>
-              <option value="Studio">Nelimitat</option>
+              <option value="Pro">Pro (500 GB)</option>
+              <option value="Studio">Studio (1,5 TB)</option>
             </select>
           </div>
           <div style={{ padding: '12px 14px', background: '#f7f5f1', borderRadius: '10px', fontSize: '12.5px', color: '#6f6a63' }}>
@@ -273,9 +273,10 @@ function OverviewSection({ stats, users = [] }) {
           <div className="ap-stat-trend">
             <div className="ap-plan-pills">
               <span className="ap-plan-pill ap-plan-pill--starter">Start: {stats.esentialUsers}</span>
-              <span className="ap-plan-pill ap-plan-pill--studio">Nelimitat: {stats.studioUsers}</span>
-              {(stats.plusUsers + stats.proUsers) > 0 && (
-                <span className="ap-plan-pill ap-plan-pill--plus">Vechi Plus/Pro: {stats.plusUsers + stats.proUsers}</span>
+              <span className="ap-plan-pill ap-plan-pill--plus">Pro: {stats.proUsers}</span>
+              <span className="ap-plan-pill ap-plan-pill--studio">Studio: {stats.studioUsers}</span>
+              {stats.plusUsers > 0 && (
+                <span className="ap-plan-pill ap-plan-pill--plus">Plus (vechi): {stats.plusUsers}</span>
               )}
               {stats.manualPlans > 0 && (
                 <span className="ap-plan-pill ap-plan-pill--free">Date manual, fără plată: {stats.manualPlans}</span>
@@ -318,8 +319,8 @@ function OverviewSection({ stats, users = [] }) {
             { label: 'Free', count: stats.planCounts.free, color: '#ddd7cd' },
             { label: 'Start', count: stats.planCounts.start, color: '#c2a67a' },
             ...(stats.planCounts.plus ? [{ label: 'Plus (vechi)', count: stats.planCounts.plus, color: '#ddd7cd' }] : []),
-            ...(stats.planCounts.pro ? [{ label: 'Pro (vechi)', count: stats.planCounts.pro, color: '#ddd7cd' }] : []),
-            { label: 'Nelimitat', count: stats.planCounts.nelimitat, color: '#a8895a' },
+            { label: 'Pro', count: stats.planCounts.pro, color: '#b5976a' },
+            { label: 'Studio', count: stats.planCounts.nelimitat, color: '#a8895a' },
           ].map((row) => ({ ...row, pct: stats.totalUsers ? Math.round((row.count / stats.totalUsers) * 100) : 0 })).map(({ label, count, color, pct }) => (
             <div key={label} style={{ flex: 1, minWidth: 140 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -347,12 +348,12 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
   const [promoteUser, setPromoteUser] = useState(null)
   const PLAN_STORAGE_LIMITS_GB = {
     free: 15,
-    esential: 300,
-    'esențial': 300,
+    esential: 100,
+    'esențial': 100,
     plus: 500,
-    pro: 1000,
-    studio: 2000,
-    unlimited: 2000,
+    pro: 500,
+    studio: 1500,
+    unlimited: 1500,
     // legacy
     starter: 100,
   }
@@ -393,9 +394,9 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
               <option value="all">Toate planurile</option>
               <option value="free">Free</option>
               <option value="start">Start</option>
-              <option value="nelimitat">Nelimitat</option>
+              <option value="pro">Pro</option>
+              <option value="nelimitat">Studio</option>
               <option value="plus">Plus (vechi)</option>
-              <option value="pro">Pro (vechi)</option>
             </select>
           </div>
         </div>
@@ -435,9 +436,7 @@ function UsersSection({ users, loading, onChangePlan, onToggleSuspend, onToggleA
                             return (
                               <div style={{ marginTop: 6 }}>
                                 <div style={{ fontSize: '11.5px', color: '#6f6a63', fontWeight: 400, marginBottom: 4 }}>
-                                  {displayPlanName(u.plan) === 'Nelimitat'
-                                    ? `${formatGb(usedGb)} GB · nelimitat`
-                                    : `${formatGb(usedGb)} GB / ${limitGb} GB (${usagePct}%)`}
+                                  {`${formatGb(usedGb)} GB / ${limitGb} GB (${usagePct}%)`}
                                 </div>
                                 <div style={{ height: 4, width: 180, maxWidth: '100%', background: '#ececf0', borderRadius: 999, overflow: 'hidden' }}>
                                   <div
@@ -757,22 +756,27 @@ function FinanciarSection({ users, subscriptions, exchangeRates, loadingUsers, l
         <p className="ap-page-sub">Venitul lunar din abonamente și costurile lunare estimate</p>
       </div>
 
-      <div className="ap-stats-grid" style={{ gridTemplateColumns: `repeat(${(active.plus + active.pro) > 0 ? 4 : 3}, 1fr)` }}>
+      <div className="ap-stats-grid" style={{ gridTemplateColumns: `repeat(${active.plus > 0 ? 5 : 4}, 1fr)` }}>
         <div className="ap-stat-card">
           <div className="ap-stat-label">Venit lunar Start</div>
           <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.start)} lei`}</div>
           <div className="ap-stat-trend">{active.start} abonamente active</div>
         </div>
         <div className="ap-stat-card">
-          <div className="ap-stat-label">Venit lunar Nelimitat</div>
+          <div className="ap-stat-label">Venit lunar Pro</div>
+          <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.pro)} lei`}</div>
+          <div className="ap-stat-trend">{active.pro} abonamente active</div>
+        </div>
+        <div className="ap-stat-card">
+          <div className="ap-stat-label">Venit lunar Studio</div>
           <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.nelimitat)} lei`}</div>
           <div className="ap-stat-trend">{active.nelimitat} abonamente active</div>
         </div>
-        {(active.plus + active.pro) > 0 && (
+        {active.plus > 0 && (
           <div className="ap-stat-card">
-            <div className="ap-stat-label">Venit lunar planuri vechi</div>
-            <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.plus + income.pro)} lei`}</div>
-            <div className="ap-stat-trend">Plus și Pro · {active.plus + active.pro} abonamente active</div>
+            <div className="ap-stat-label">Venit lunar Plus (vechi)</div>
+            <div className="ap-stat-value">{isLoading ? '...' : `${fmtInt(income.plus)} lei`}</div>
+            <div className="ap-stat-trend">{active.plus} abonamente active</div>
           </div>
         )}
         <div className="ap-stat-card">

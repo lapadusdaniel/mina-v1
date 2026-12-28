@@ -22,7 +22,7 @@ function formatAmount(minorUnits, currency) {
 
 const planLabel = (name) => {
   const raw = String(name || '').trim()
-  if (/studio|unlimited|nelimitat/i.test(raw)) return 'Nelimitat'
+  if (/studio|unlimited|nelimitat/i.test(raw)) return 'Studio'
   if (/esen[tț]ial|start/i.test(raw)) return 'Start'
   return raw
 }
