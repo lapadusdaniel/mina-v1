@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import { createRequire } from 'node:module'
@@ -66,8 +67,13 @@ test('spațiul din Worker, dashboard și catalog este cel afișat pe site', asyn
     const [amount, unit] = text.replace(',', '.').split(' ')
     return Number(amount) * (unit === 'TB' ? 1000 : 1)
   }
+  // The Worker's settings file overrides the limits in its code.
+  const settings = readFileSync(new URL('../../worker/wrangler.toml', import.meta.url), 'utf8')
+  const env = Object.fromEntries([...settings.matchAll(/^(STORAGE_LIMIT_\w+)\s*=\s*"?(\d+)"?/gm)].map(([, key, value]) => [key, value]))
+  assert.ok(Object.keys(env).length >= 4)
   for (const plan of PRICING_PLANS) {
     assert.equal(storageLimitBytesForPlan(plan.internalPlan, {}), shownGb(plan.storage) * 1024 ** 3)
+    assert.equal(storageLimitBytesForPlan(plan.internalPlan, env), shownGb(plan.storage) * 1024 ** 3)
     if (plan.key !== 'free') assert.equal(PLAN_CATALOG[plan.key].storageGb, shownGb(plan.storage))
   }
 })
