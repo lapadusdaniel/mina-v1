@@ -842,7 +842,7 @@ export default {
   "cg.fav_pill_one": "1 selected · Review and send",
   "cg.your_favorites": "Your favourites · {n} photos",
   "cg.your_favorites_one": "Your favourites · 1 photo",
-  "cg.favorites_empty_hint": "Tap the heart on a photo to save it here.",
+  "cg.favorites_empty_hint": "Open a photo and tap the heart to save it here.",
   "cg.folder_empty": "The folder “{name}” has no photos.",
   "cg.dl_sent": "{n} photos were saved in the ZIP file.",
   "cg.dl_server_title": "Your download has started",

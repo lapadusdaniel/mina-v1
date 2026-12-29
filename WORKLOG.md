@@ -1207,3 +1207,11 @@
 - Rândul de file (Principal, Favorite…) era strivit la 12 px când conținutul era lung; acum se derulează doar conținutul. Explicațiile stau sub câmpul lor, fiecare filă se deschide de sus, iar fereastra (și „Galerie nouă”) are stilul fin din dashboard (`GallerySettingsFineArt.css`)
 - Verificare: teste 288/288, build PASS, fișierele live identice cu `dist`; live pe contul lui Daniel: toate cele 5 file, rândul la 47 px, nimic salvat în galerie
 - Neverificat: un telefon real
+
+### 2026-12-29 — Pe telefon, prima atingere deschide poza (publicat)
+
+- Commituri `bb0e373`, `bed1f97`, branch `fix/first-tap-opens-photo`; publicate hosting și `functions:askMinaAssistant`, după „Da, publică”
+- Cauza: la prima atingere apăreau butoanele de pe poză (hover), iar iPhone-ul consuma atingerea pe ele. Pe ecranele tactile grila nu mai reacționează la hover, iar butoanele invizibile nu mai primesc atingeri; inima și descărcarea sunt în poza deschisă. Doar stiluri, în `ClientGalleryFineArt.css`; `ClientGallery.jsx` neatins
+- Texte corectate: „Deschide o fotografie și apasă inima…” (RO/EN) și ghidul „Ajutor”
+- Verificare: teste 288/288, build PASS, fișierele live identice cu `dist`; atingeri simulate live (telefon, tabletă): nimic nu apare peste poză și poza se deschide; pe calculator butoanele apar ca înainte la mouse
+- Neverificat: un iPhone real (simularea nu reproduce dubla atingere)
