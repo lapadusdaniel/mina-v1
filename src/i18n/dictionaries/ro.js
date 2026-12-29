@@ -842,7 +842,7 @@ export default {
   "cg.fav_pill_one": "1 selectată · Vezi și trimite",
   "cg.your_favorites": "Favoritele tale · {n} fotografii",
   "cg.your_favorites_one": "Favoritele tale · 1 fotografie",
-  "cg.favorites_empty_hint": "Apasă inima de pe o fotografie ca s-o salvezi aici.",
+  "cg.favorites_empty_hint": "Deschide o fotografie și apasă inima ca s-o salvezi aici.",
   "cg.folder_empty": "Folderul „{name}” nu conține fotografii.",
   "cg.dl_sent": "{n} fotografii au fost salvate în arhiva ZIP.",
   "cg.dl_server_title": "Descărcarea a pornit",
