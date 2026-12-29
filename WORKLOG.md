@@ -1200,3 +1200,10 @@
 - La orice cont nou (email sau Google) pleacă un email către hello@cloudbymina.com: nume, studio, email, cum s-a înscris, limba, data și link spre admin. O eroare aici nu oprește bun venitul
 - Verificare: teste 288/288, build PASS, publicare reușită, funcția activă
 - Neverificat: un email real, se vede la prima înscriere
+
+### 2026-12-29 — Fereastra „Setări galerie” (publicat)
+
+- Commit `2a75d3d`, branch `fix/gallery-settings-window`; publicat hosting, după „Da, publică”
+- Rândul de file (Principal, Favorite…) era strivit la 12 px când conținutul era lung; acum se derulează doar conținutul. Explicațiile stau sub câmpul lor, fiecare filă se deschide de sus, iar fereastra (și „Galerie nouă”) are stilul fin din dashboard (`GallerySettingsFineArt.css`)
+- Verificare: teste 288/288, build PASS, fișierele live identice cu `dist`; live pe contul lui Daniel: toate cele 5 file, rândul la 47 px, nimic salvat în galerie
+- Neverificat: un telefon real
