@@ -1,0 +1,187 @@
+/* Gallery settings window, fine-art look. Selectors start with
+   .gallery-config-modal so they win over Dashboard.css. */
+
+.gallery-config-modal {
+  border-radius: 4px;
+}
+
+/* Long tabs used to squeeze these rows until the text was cut off:
+   only the content may shrink and scroll. */
+.gallery-config-modal > .gallery-config-header,
+.gallery-config-modal > .gallery-config-tabs,
+.gallery-config-modal > .gallery-config-footer {
+  flex-shrink: 0;
+}
+.gallery-config-modal > .gallery-config-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.gallery-config-modal .gallery-config-header {
+  padding: 24px 32px 14px;
+  border-bottom: none;
+}
+.gallery-config-modal .gallery-config-header h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.1rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+.gallery-config-modal .gallery-config-close {
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #7d776f;
+}
+.gallery-config-modal .gallery-config-close:hover {
+  background: #f7f5f1;
+  color: #2b2a28;
+}
+
+/* Tabs: small capitals, gold line under the active one */
+.gallery-config-modal .gallery-config-tabs {
+  gap: 30px;
+  padding: 0 32px;
+  scrollbar-width: none;
+}
+.gallery-config-modal .gallery-config-tabs::-webkit-scrollbar {
+  display: none;
+}
+.gallery-config-modal .gallery-config-tab {
+  flex: none;
+  margin: 0;
+  padding: 14px 0 13px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d776f;
+}
+.gallery-config-modal .gallery-config-tab:hover {
+  color: #2b2a28;
+}
+.gallery-config-modal .gallery-config-tab.active {
+  color: #2b2a28;
+  border-bottom-color: #a8895a;
+}
+
+.gallery-config-modal .gallery-config-body {
+  padding: 24px 32px 28px;
+  gap: 20px;
+}
+.gallery-config-modal .gallery-config-card {
+  padding: 24px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.gallery-config-modal .gallery-config-input,
+.gallery-config-modal .gallery-config-textarea,
+.gallery-config-modal .gallery-config-grid-opt,
+.gallery-config-modal .gallery-config-cover-preview,
+.gallery-config-modal .gallery-config-upload-dropzone {
+  border-radius: 4px;
+}
+
+/* Each hint sits right under its own field; the space goes before the next one */
+.gallery-config-modal .gallery-config-input,
+.gallery-config-modal .gallery-config-textarea {
+  margin: 0;
+}
+.gallery-config-modal .gallery-config-label {
+  margin-bottom: 8px;
+}
+.gallery-config-modal .gallery-config-sub-label {
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+.gallery-config-modal label.gallery-config-sub-label {
+  margin: 14px 0 6px;
+}
+.gallery-config-card > * + .gallery-config-label,
+.gallery-config-card > * + .gcat-field,
+.gallery-config-card > * + .gfolders-field {
+  margin-top: 24px;
+}
+.gallery-config-card > .gallery-config-toggle-row + .gallery-config-label {
+  margin-top: 12px;
+}
+.gallery-config-card > .gallery-config-input + .gallery-config-toggle-row,
+.gallery-config-card > .gallery-config-textarea + .gallery-config-toggle-row {
+  margin-top: 12px;
+}
+
+/* "New gallery" uses the same spacing instead of an even grid */
+.gallery-config-modal .gallery-config-card--create {
+  display: block;
+}
+.gallery-config-modal .gallery-config-create-toggle-wrap {
+  margin-top: 16px;
+}
+
+/* Footer: the same buttons as in the gallery header */
+.gallery-config-modal .gallery-config-footer {
+  padding: 16px 32px;
+}
+.gallery-config-modal .gallery-config-actions .btn-primary,
+.gallery-config-modal .gallery-config-actions .btn-secondary {
+  min-height: 42px;
+  padding: 0 24px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gallery-config-modal .gallery-config-actions .btn-secondary {
+  border: 1px solid #e4e0d8;
+  background: transparent;
+  color: #2b2a28;
+}
+.gallery-config-modal .gallery-config-actions .btn-secondary:hover:not(:disabled) {
+  border-color: #a8895a;
+}
+.gallery-config-modal .gallery-config-actions .btn-primary {
+  border: 1px solid #a8895a;
+  background: #a8895a;
+  color: #fff;
+}
+.gallery-config-modal .gallery-config-actions .btn-primary:hover:not(:disabled) {
+  border-color: #8f7349;
+  background: #8f7349;
+}
+.gallery-config-modal .gallery-config-actions .btn-primary:disabled {
+  border-color: #ddd8cf;
+  background: transparent;
+  color: #a09a91;
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .gallery-config-modal .gallery-config-header {
+    padding: 16px 18px 6px;
+  }
+  .gallery-config-modal .gallery-config-header h3 {
+    font-size: 1.7rem;
+  }
+  .gallery-config-modal .gallery-config-tabs {
+    gap: 22px;
+    padding: 0 18px;
+  }
+  .gallery-config-modal .gallery-config-body {
+    padding: 14px;
+    gap: 14px;
+  }
+  .gallery-config-modal .gallery-config-card {
+    padding: 18px 16px;
+  }
+  .gallery-config-modal .gallery-config-footer {
+    padding: 12px 18px;
+  }
+  .gallery-config-modal .gallery-config-actions .btn-primary,
+  .gallery-config-modal .gallery-config-actions .btn-secondary {
+    padding: 0 10px;
+    letter-spacing: 0.08em;
+  }
+}

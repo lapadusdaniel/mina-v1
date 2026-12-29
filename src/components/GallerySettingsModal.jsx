@@ -17,6 +17,7 @@ import {
 import { useUserSubscription } from '../hooks/useUserSubscription'
 import GalleryFoldersField from './GalleryFoldersField'
 import GalleryCategoryField from './GalleryCategoryField'
+import './GallerySettingsFineArt.css'
 
 const {
   auth: authService,
@@ -678,7 +679,8 @@ export default function GallerySettingsModal({
           ))}
         </div>
 
-        <div className="gallery-config-body">
+        {/* key: each tab opens from the top, not where the previous one was scrolled */}
+        <div key={activeTab} className="gallery-config-body">
           {activeTab === 'main' && (
             <>
               <section className="gallery-config-card">
