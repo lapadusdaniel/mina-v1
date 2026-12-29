@@ -32,6 +32,7 @@ const {
 const { AdminAccountError, assertDeletionConfirmed, setAccountSuspended } = require('./src/services/admin-accounts.service')
 const { listAdminActions, recordAdminAction, setAdminRole, setManualPlan } = require('./src/services/admin-plans.service')
 const { buildBillingAlert } = require('./src/services/billing-alerts.service')
+const { buildNewAccountAlert } = require('./src/services/new-account-alert.service')
 const { createExchangeRates } = require('./src/services/exchange-rate.service')
 const {
   deleteGalleryFirestoreData,
@@ -3493,6 +3494,19 @@ exports.remindUnsentSelections = onSchedule(
   }
 )
 
+// Tells the Mina inbox about a new account. Never affects the welcome email.
+async function sendNewAccountAlert(user) {
+  try {
+    const profile = (await db.collection('users').doc(user.uid).get()).data() || {}
+    await getEmailService().sendAdminNoticeEmail({
+      toEmail: 'hello@cloudbymina.com',
+      ...buildNewAccountAlert({ user, profile }),
+    })
+  } catch (error) {
+    logger.error('new account alert failed', { uid: user?.uid, message: error?.message || String(error) })
+  }
+}
+
 exports.sendWelcomeEmail = functionsV1
   .region('europe-west1')
   .runWith({ secrets: ['RESEND_API_KEY'] })
@@ -3502,6 +3516,8 @@ exports.sendWelcomeEmail = functionsV1
       // Wait briefly for the client-side Firestore write (users/{uid}) to land,
       // since updateProfile + setDoc happen after Firebase Auth user creation.
       await new Promise((resolve) => setTimeout(resolve, 3000))
+
+      await sendNewAccountAlert(user)
 
       // Resolve the photographer's name: Auth displayName → Firestore → fallback
       let displayName = String(user.displayName || '').trim()
