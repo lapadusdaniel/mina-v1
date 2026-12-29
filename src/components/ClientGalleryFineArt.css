@@ -492,3 +492,26 @@ body .cg-modal-overlay { z-index: 10050; }
 /* Longer messages (why something was not saved) take several rows. */
 .cg-fav-toast--long { width: max-content; max-width: min(440px, calc(100vw - 32px)); border-radius: 12px; }
 .cg-fav-toast--long span { white-space: normal; line-height: 1.45; }
+
+/* Touch screens: the first tap opens the photo. If the tap makes the buttons
+   appear (hover), iPhone spends it on that and a second tap is needed. So nothing
+   in the grid reacts to hover, and buttons that cannot be seen take no taps.
+   Favourite and download are in the opened photo. */
+@media (hover: none), (pointer: coarse) {
+  .cg-root .cg-item:hover .cg-item-img--loaded {
+    transform: scale(1);
+  }
+  .cg-root .cg-item .cg-item-overlay:not(.cg-item-overlay--open),
+  .cg-root .cg-item:hover .cg-item-overlay:not(.cg-item-overlay--open) {
+    opacity: 0;
+    background: transparent;
+    transition: none;
+  }
+  .cg-root .cg-item .cg-item-overlay:not(.cg-item-overlay--open) .cg-item-actions,
+  .cg-root .cg-item .cg-item-overlay:not(.cg-item-overlay--open) .cg-action-btn,
+  .cg-root .cg-item:hover .cg-item-overlay:not(.cg-item-overlay--open) .cg-action-btn {
+    pointer-events: none;
+    transform: none;
+    transition: none;
+  }
+}
