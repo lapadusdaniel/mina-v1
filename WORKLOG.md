@@ -1193,3 +1193,10 @@
 - Prima publicare a Worker-ului a pornit cu limitele vechi, fiindcă `worker/wrangler.toml` le suprascrie pe cele din cod; corectat și republicat imediat, iar testul citește acum și fișierul acesta
 - Verificare: teste 285/285, build PASS, 27 de fișiere live identice cu `dist`; live: prețurile de pe landing și din cont, „Test Mina” trecută pe „Fără expirare” și deschisă ca un client neconectat; galeria e din nou în coș
 - Neverificat: o plată reală, verificarea de noapte cu regulile noi, un telefon real
+
+### 2026-12-29 — Email la fiecare cont nou (publicat)
+
+- Commit `7e2482f`, branch `feature/new-account-alert`; publicată doar funcția `sendWelcomeEmail`, după „Da, publică”
+- La orice cont nou (email sau Google) pleacă un email către hello@cloudbymina.com: nume, studio, email, cum s-a înscris, limba, data și link spre admin. O eroare aici nu oprește bun venitul
+- Verificare: teste 288/288, build PASS, publicare reușită, funcția activă
+- Neverificat: un email real, se vede la prima înscriere
