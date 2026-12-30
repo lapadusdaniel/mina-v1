@@ -25,6 +25,12 @@ function browserGuess() {
   return langs.some((l) => String(l || '').toLowerCase().startsWith('ro')) ? 'ro' : 'en'
 }
 
+/** /en and /ro are fixed-language addresses (for search engines and shared links). */
+export function langForPath(pathname) {
+  const match = /^\/(en|ro)\/?$/.exec(String(pathname || ''))
+  return match ? match[1] : null
+}
+
 export function langForCountry(country) {
   const code = String(country || '').toUpperCase()
   if (!code) return null
@@ -32,9 +38,10 @@ export function langForCountry(country) {
 }
 
 const stored = readStored()
+const pageLang = typeof window !== 'undefined' ? langForPath(window.location?.pathname) : null
 let state = {
-  lang: stored?.lang || browserGuess(),
-  source: stored?.source || 'browser', // 'user' | 'country' | 'browser'
+  lang: pageLang || stored?.lang || browserGuess(),
+  source: pageLang ? 'page' : (stored?.source || 'browser'), // 'user' | 'country' | 'browser' | 'page' | 'gallery'
 }
 const listeners = new Set()
 
@@ -76,10 +83,18 @@ export function setGalleryLanguage(lang) {
   setState({ lang, source: 'gallery' })
 }
 
+/** /en or /ro was opened: use its language for this visit only, without
+ *  changing the visitor's remembered choice. */
+export function setPageLanguage(lang) {
+  if (!SUPPORTED_LANGS.includes(lang)) return
+  if (state.lang === lang && (state.source === 'user' || state.source === 'page')) return
+  setState({ lang, source: 'page' })
+}
+
 let detecting = false
 /** Ask the Worker for the visitor's country once, unless they already chose. */
 export async function detectCountryLocale(workerBaseUrl) {
-  if (detecting || state.source === 'user' || state.source === 'country' || state.source === 'gallery') return
+  if (detecting || state.source === 'user' || state.source === 'country' || state.source === 'gallery' || state.source === 'page') return
   const base = String(workerBaseUrl || '').trim().replace(/\/+$/, '')
   if (!base) return
   detecting = true
@@ -89,7 +104,7 @@ export async function detectCountryLocale(workerBaseUrl) {
     const byCountry = langForCountry(data?.country)
     // Romanians abroad (Romanian browser, foreign country) keep Romanian.
     const lang = byCountry && (byCountry === 'ro' || browserGuess() === 'ro' ? 'ro' : 'en')
-    if (lang && state.source !== 'user' && state.source !== 'gallery') {
+    if (lang && state.source !== 'user' && state.source !== 'gallery' && state.source !== 'page') {
       writeStored({ lang, source: 'country' })
       setState({ lang, source: 'country' })
     }

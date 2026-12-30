@@ -87,7 +87,7 @@ export function sanitizeAnalyticsPath(pathname = '/') {
   if (/^\/card\/[^/]+/.test(path)) return '/card/:uid'
 
   const knownRoutes = new Set([
-    '/', '/login', '/register', '/dashboard', '/settings', '/admin',
+    '/', '/en', '/ro', '/login', '/register', '/dashboard', '/settings', '/admin',
     '/termeni', '/confidentialitate', '/refund', '/verify-email',
   ])
   return knownRoutes.has(path) ? path : '/:public-slug'

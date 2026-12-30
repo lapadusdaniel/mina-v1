@@ -21,6 +21,14 @@
         }
       },
       {
+        "source": "/en",
+        "destination": "/en.html"
+      },
+      {
+        "source": "/ro",
+        "destination": "/ro.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

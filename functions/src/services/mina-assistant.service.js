@@ -1,7 +1,7 @@
 const MINA_ASSISTANT_MODEL = 'gpt-5.6-terra'
 
 const MINA_KNOWLEDGE = `
-Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în română și engleză. Vizitatorii din România și Moldova văd site-ul în română, cu prețuri în lei; ceilalți îl văd în engleză, cu prețuri în euro. Limba se poate schimba din butonul RO/EN.
+Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în română și engleză. Vizitatorii din România și Moldova văd site-ul în română, cu prețuri în lei; ceilalți îl văd în engleză, cu prețuri în euro. Limba se poate schimba din butonul RO/EN. Pagina de prezentare are și adrese fixe: cloudbymina.com/en (engleză, euro) și cloudbymina.com/ro (română, lei).
 
 FUNCȚII PRINCIPALE
 - Fotograful creează galerii, încarcă fotografii și le poate organiza în foldere.
