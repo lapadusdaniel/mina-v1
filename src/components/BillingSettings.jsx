@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react'
-import { tt } from '../i18n'
+import { getLocale, tt } from '../i18n'
 import { Building2, ShieldCheck, UserRound } from 'lucide-react'
 import { getAppServices } from '../core/bootstrap/appBootstrap'
 import { BILLING_TYPES, DEFAULT_BILLING_DETAILS } from '../modules/billing/billing.service'
+import { isRomania } from '../modules/billing/billing-details'
 import './BillingSettings.css'
 
 const { billing: billingService } = getAppServices()
 
-function BillingSettings({ user }) {
+function BillingSettings({ user, onSaved }) {
   const [form, setForm] = useState({ ...DEFAULT_BILLING_DETAILS })
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -24,7 +25,9 @@ function BillingSettings({ user }) {
       try {
         const details = await billingService.getBillingDetails(user.uid)
         if (cancelled) return
-        setForm({ ...DEFAULT_BILLING_DETAILS, ...details })
+        // Nothing saved yet: do not assume Romania for someone using Mina in English.
+        const firstTime = !details.name && getLocale().lang === 'en'
+        setForm({ ...DEFAULT_BILLING_DETAILS, ...details, ...(firstTime ? { country: '' } : {}) })
       } catch (err) {
         if (cancelled) return
         console.error('Eroare încărcare billingDetails:', err)
@@ -63,8 +66,9 @@ function BillingSettings({ user }) {
     setSuccess('')
 
     try {
-      await billingService.saveBillingDetails(user.uid, form)
+      const saved = await billingService.saveBillingDetails(user.uid, form)
       setSuccess(tt('billset.datele_de_facturare_au_fost'))
+      onSaved?.(saved)
     } catch (err) {
       console.error('Eroare salvare billingDetails:', err)
       setError(String(err?.message || tt('billset.nu_am_putut_salva_datele')))
@@ -73,6 +77,7 @@ function BillingSettings({ user }) {
     }
   }
 
+  const regComRequired = isRomania(form.country)
   const isBusiness = form.type === BILLING_TYPES.BUSINESS
 
   return (
@@ -181,13 +186,13 @@ function BillingSettings({ user }) {
                 </label>
 
                 <label className="bill-field">
-                  <span>{tt('billset.reg_com')}</span>
+                  <span>{tt('billset.reg_com')}{regComRequired ? '' : ` ${tt('billset.optional')}`}</span>
                   <input
                     type="text"
                     value={form.regCom}
                     onChange={(e) => setField('regCom', e.target.value.toUpperCase())}
                     placeholder={tt('billset.ex_j40_1234_2026')}
-                    required
+                    required={regComRequired}
                   />
                 </label>
               </>

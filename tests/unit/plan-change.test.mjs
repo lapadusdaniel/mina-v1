@@ -151,3 +151,12 @@ test('the SmartBill invoice for an upgrade names the new plan, not Stripe Englis
   assert.equal(data.amount, 125)
   assert.deepEqual(data.lineItems.map((item) => [item.name, item.unitPrice]), [['Mina Pro (500 GB) – diferență pentru perioada rămasă', 125]])
 })
+
+test('an upgrade is refused before charging when billing details are missing', async () => {
+  const stripe = fakeStripe()
+  await assert.rejects(
+    applyPlanChange({ stripe, subscription: startYearly({ schedule: 'sub_sched_9' }), targetPlanId: 'pro_yearly', billingComplete: false }),
+    { code: 'billing-details' }
+  )
+  assert.deepEqual(stripe.calls, [])
+})

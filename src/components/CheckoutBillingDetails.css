@@ -1,0 +1,49 @@
+.checkout-billing-note {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #7d776f;
+}
+
+.checkout-billing-form .bill-settings-card {
+  margin-top: 12px;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+.checkout-billing-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 15px;
+  border: 1px solid #ece8e1;
+  border-radius: 12px;
+  background: #fbf7ef;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #4a4641;
+}
+
+.checkout-billing-summary p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkout-billing-summary span {
+  margin-right: 4px;
+  color: #7d776f;
+}
+
+.checkout-billing-summary button {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2b2a28;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

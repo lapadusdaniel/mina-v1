@@ -11,6 +11,7 @@ const {
   isTrashExpired,
 } = require('./src/services/storage-reconcile.service')
 const { SmartBillService } = require('./src/services/smartbill.service')
+const { BILLING_DETAILS_MESSAGE, hasCompleteBillingDetails } = require('./src/services/billing-details.service')
 const { buildRenewalPaymentData, renewalSkipReason } = require('./src/services/renewal-invoice.service')
 const {
   CATALOG_PRICING_VERSION,
@@ -3961,6 +3962,10 @@ exports.createCheckoutSession = onCall(
         )
       }
 
+      if (!hasCompleteBillingDetails(customerContext.userData.billingDetails)) {
+        throw new HttpsError('failed-precondition', BILLING_DETAILS_MESSAGE, { code: 'billing-details' })
+      }
+
       const planName = catalogCheckout ? catalogCheckout.internalPlan : resolvePlanFromPriceId(priceId)
       const pricingVersion = catalogCheckout
         ? CATALOG_PRICING_VERSION
@@ -4146,14 +4151,19 @@ exports.changeSubscriptionPlan = onCall(
     const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' })
 
     try {
-      const { stripeCustomerId } = await getCheckoutCustomerContext(uid)
+      const { stripeCustomerId, userData } = await getCheckoutCustomerContext(uid)
       const subscription = await findMainSubscription(stripe, stripeCustomerId)
       if (subscription && String(subscription.metadata?.uid || subscription.metadata?.firebase_uid || uid) !== uid) {
         throw new PlanChangeError('no-subscription', 'Nu ai un abonament activ.')
       }
       const result = preview
         ? await previewPlanChange({ stripe, subscription, targetPlanId: planId })
-        : await applyPlanChange({ stripe, subscription, targetPlanId: planId })
+        : await applyPlanChange({
+          stripe,
+          subscription,
+          targetPlanId: planId,
+          billingComplete: hasCompleteBillingDetails(userData.billingDetails),
+        })
 
       if (!preview) {
         const userRef = db.collection('users').doc(uid)
@@ -4254,6 +4264,12 @@ exports.createAddonCheckoutSession = onRequest(
     const hasStudioPlan = await hasStudioPlanInFirestore(uid)
     if (!hasStudioPlan) {
       res.status(403).json({ error: 'Add-on disponibil doar pentru conturile cu plan Studio.' })
+      return
+    }
+
+    const billingSnap = await db.collection('users').doc(uid).get()
+    if (!hasCompleteBillingDetails(billingSnap.data()?.billingDetails)) {
+      res.status(400).json({ error: BILLING_DETAILS_MESSAGE })
       return
     }
 

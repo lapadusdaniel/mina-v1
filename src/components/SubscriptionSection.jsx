@@ -11,6 +11,7 @@ import {
 } from '../modules/billing/pricing.config';
 import { useI18n, tt } from '../i18n';
 import BillingSettings from './BillingSettings';
+import CheckoutBillingDetails from './CheckoutBillingDetails';
 import BillingHistory from './BillingHistory';
 import './SubscriptionSection.css';
 import { trackEvent } from '../services/analytics'
@@ -80,6 +81,8 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
   const [billingError, setBillingError] = useState('')
   const [billingCycle, setBillingCycle] = useState(initialBillingCycle === 'yearly' ? 'yearly' : 'monthly')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  // No payment without the billing details the invoice needs.
+  const [billingReady, setBillingReady] = useState(false)
   // Plan change on an active Start / Pro / Studio subscription:
   // { planId, preview, loading, applying, error, done }
   const [planChange, setPlanChange] = useState(null)
@@ -561,6 +564,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   <>
                     <p className="sub-confirm-title">{t('plans.change_upgrade_title', vars)}</p>
                     <p className="sub-change-text">{t('plans.change_upgrade_text', vars)}</p>
+                    <CheckoutBillingDetails user={user} onReadyChange={setBillingReady} />
                   </>
                 )}
                 {preview && !planChange.done && preview.direction === 'downgrade' && (
@@ -586,7 +590,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                     <button
                       type="button"
                       className="sub-confirm-pay"
-                      disabled={planChange.applying}
+                      disabled={planChange.applying || (preview.direction === 'upgrade' && !billingReady)}
                       onClick={() => confirmPlanChange()}
                     >
                       {planChange.applying
@@ -610,6 +614,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   {t('plans.youChose')} <strong>{selectedPlan?.name || t('plans.thePlan')}</strong>
                   {selectedPrice ? ` · ${selectedPrice.display}${billingCycle === 'yearly' ? t('pricing.perYear') : t('pricing.perMonth')}` : ''}
                 </p>
+                <CheckoutBillingDetails user={user} onReadyChange={setBillingReady} />
                 <label className="sub-legal-consent">
                   <input
                     type="checkbox"
@@ -627,7 +632,7 @@ const SubscriptionSection = ({ user, userPlan: userPlanProp, storageLimit, mode 
                   <button
                     type="button"
                     className="sub-confirm-pay"
-                    disabled={!termsAccepted || Boolean(loadingPlan)}
+                    disabled={!termsAccepted || !billingReady || Boolean(loadingPlan)}
                     onClick={() => handleCheckout(selectedCheckoutId)}
                   >
                     {loadingPlan === selectedCheckoutId ? t('plans.openingPay') : t('plans.continue')}
