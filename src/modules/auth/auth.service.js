@@ -55,8 +55,9 @@ async function ensureUserProfileDoc(db, firebaseUser) {
   if (snap.exists()) {
     const data = snap.data() || {}
     // Emails are sent in the account's language, so keep it in step with the UI.
-    const lang = getLocale().lang
-    if (data.language !== lang) {
+    // A visit to /en or /ro sets the language of that visit only, not the account's.
+    const { lang, source } = getLocale()
+    if (source !== 'page' && data.language !== lang) {
       setDoc(ref, { language: lang }, { merge: true }).catch(() => {})
     }
     return data

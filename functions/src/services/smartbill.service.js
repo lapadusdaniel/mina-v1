@@ -1,3 +1,5 @@
+const { isRomania } = require('./billing-details.service')
+
 const SMARTBILL_API_BASE = 'https://ws.smartbill.ro/SBORO/api'
 const DEFAULT_CURRENCY = 'RON'
 const DEFAULT_UNIT = 'serv'
@@ -136,7 +138,7 @@ class SmartBillService {
 
     if (customer.type === 'business') {
       if (!customer.cui) throw new Error('SmartBill: CUI este obligatoriu pentru persoane juridice')
-      if (!customer.regCom) throw new Error('SmartBill: RegCom este obligatoriu pentru persoane juridice')
+      if (!customer.regCom && isRomania(customer.country)) throw new Error('SmartBill: RegCom este obligatoriu pentru persoane juridice')
     }
 
     const customerEmail = normalizeEmail(paymentData.customerEmail || paymentData.email)
@@ -162,7 +164,7 @@ class SmartBillService {
 
     if (customer.type === 'business') {
       client.vatCode = customer.cui
-      client.regCom = customer.regCom
+      if (customer.regCom) client.regCom = customer.regCom
     }
 
     const payload = {

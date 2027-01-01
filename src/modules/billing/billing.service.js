@@ -7,6 +7,7 @@ import {
   isFounderOfferActive,
   resolvePlanFromConfiguredPriceId,
 } from './pricing.config'
+import { isRomania } from './billing-details'
 
 export const STRIPE_PRICES = {
   ...FOUNDER_STRIPE_PRICES,
@@ -109,7 +110,7 @@ function validateBillingDetails(details) {
   if (!details.country) throw new Error('Țara este obligatorie.')
   if (details.type === BILLING_TYPES.BUSINESS) {
     if (!details.cui) throw new Error('CUI este obligatoriu pentru persoane juridice.')
-    if (!details.regCom) throw new Error('Reg. Com este obligatoriu pentru persoane juridice.')
+    if (!details.regCom && isRomania(details.country)) throw new Error('Reg. Com este obligatoriu pentru persoane juridice.')
   }
 }
 

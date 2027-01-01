@@ -212,8 +212,8 @@ service cloud.firestore {
             && details.cui.size() > 0
             && details.cui.size() <= 32
             && ('regCom' in details)
+            // Empty only for companies outside Romania (checked by the page and before payment).
             && details.regCom is string
-            && details.regCom.size() > 0
             && details.regCom.size() <= 64
           )
         );
@@ -407,20 +407,8 @@ service cloud.firestore {
 
       match /checkout_sessions/{sessionId} {
         allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
-        allow create: if isOwner(userId)
-          && request.resource.data.keys().hasOnly([
-            'mode',
-            'price',
-            'allow_promotion_codes',
-            'success_url',
-            'cancel_url',
-            'createdAt',
-          ])
-          && request.resource.data.mode == 'subscription'
-          && request.resource.data.price is string
-          && request.resource.data.success_url is string
-          && request.resource.data.cancel_url is string
-          && request.resource.data.createdAt is timestamp;
+        // Payments start only from createCheckoutSession, which checks terms and billing details.
+        allow create: if false;
         allow update, delete: if false;
       }
     }

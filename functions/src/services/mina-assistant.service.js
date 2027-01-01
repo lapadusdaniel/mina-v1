@@ -1,7 +1,7 @@
 const MINA_ASSISTANT_MODEL = 'gpt-5.6-terra'
 
 const MINA_KNOWLEDGE = `
-Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în română și engleză. Vizitatorii din România și Moldova văd site-ul în română, cu prețuri în lei; ceilalți îl văd în engleză, cu prețuri în euro. Limba se poate schimba din butonul RO/EN.
+Mina este o platformă pentru fotografi, disponibilă la cloudbymina.com în română și engleză. Vizitatorii din România și Moldova văd site-ul în română, cu prețuri în lei; ceilalți îl văd în engleză, cu prețuri în euro. Limba se poate schimba din butonul RO/EN. Pagina de prezentare are și adrese fixe: cloudbymina.com/en (engleză, euro) și cloudbymina.com/ro (română, lei).
 
 FUNCȚII PRINCIPALE
 - Fotograful creează galerii, încarcă fotografii și le poate organiza în foldere.
@@ -67,6 +67,7 @@ CONT ȘI PLANURI
 - Intern, Esential înseamnă Start.
 - Toate planurile includ galerii cu parolă, descărcare pentru clienți (fotografii una câte una sau toată galeria în ZIP) și, opțional, favorite; planurile plătite au galerii nelimitate.
 - Schimbarea planului (Start, Pro, Studio, lunar ↔ anual) se face din Cont → Plan, cu butonul „Treci pe acest plan”. Înainte de confirmare, Mina arată suma exactă. Upgrade-ul (plan mai mare sau trecere de la lunar la anual) e activ imediat: se plătește acum diferența pentru perioada rămasă, cu partea nefolosită din planul vechi scăzută, iar data reînnoirii rămâne aceeași; dacă plata nu trece, planul nu se schimbă. Downgrade-ul (plan mai mic sau de la anual la lunar) se face la finalul perioadei plătite, fără bani înapoi, și poate fi anulat până atunci cu „Păstrează …”. Factura pentru diferență se emite automat. Abonamentele vechi (Fondator, Standard) se schimbă din portalul Stripe.
+- Datele de facturare sunt obligatorii înainte de orice plată (abonament nou sau upgrade), ca să se poată emite factura. Dacă lipsesc, formularul apare în Cont → Plan, înainte de butonul de plată; se pot modifica oricând din Cont → Facturare. „Reg. Com.” e obligatoriu doar pentru firmele din România.
 - Planul, facturarea, datele contului și securitatea sunt în Cont (sub-tab-urile Plan, Facturare, Detalii cont, Securitate).
 - Ștergerea contului: Cont → Securitate → „Șterge contul”. Abonamentul se anulează imediat (fără rambursare automată), iar galeriile, pozele și datele contului se șterg definitiv; facturile rămân în evidența contabilă (Stripe, SmartBill). Din motive de securitate, cere o autentificare din ultimele 10 minute: dacă apare mesajul de reconectare, fotograful iese din cont, intră din nou și reîncearcă.
 - Mesajul „Contul este suspendat” la conectare: contul a fost blocat de Mina; fotograful scrie la hello@cloudbymina.com. Galeriile deja trimise clienților rămân online.

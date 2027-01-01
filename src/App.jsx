@@ -17,6 +17,7 @@ const Dashboard = lazy(() => import('./components/Dashboard.jsx'))
 const ClientGallery = lazy(() => import('./components/ClientGallery.jsx'))
 const PhotographerSite = lazy(() => import('./components/PhotographerSite.jsx'))
 const LandingPage = lazy(() => import('./components/LandingPage.jsx'))
+const LocalizedLanding = lazy(() => import('./pages/LocalizedLanding.jsx'))
 const AdminPanel = lazy(() => import('./components/AdminPanel.jsx'))
 const PhotographerCard = lazy(() => import('./pages/PhotographerCard.jsx'))
 
@@ -248,6 +249,8 @@ function App() {
         <Route path="/gallery/:id" element={<ClientGallery />} />
         <Route path="/card/:uid" element={<PhotographerCard />} />
         <Route path="/" element={<LandingPage user={user} />} />
+        <Route path="/en" element={<LocalizedLanding pageLang="en" user={user} />} />
+        <Route path="/ro" element={<LocalizedLanding pageLang="ro" user={user} />} />
         <Route path="/:slug" element={<SlugRouter />} />
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

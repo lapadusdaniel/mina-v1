@@ -7,6 +7,7 @@
 // subscription schedule, with no refund.
 
 const { CATALOG_PRICING_VERSION, PLAN_CATALOG, resolveCatalogCheckout } = require('./plan-catalog.service')
+const { BILLING_DETAILS_MESSAGE } = require('./billing-details.service')
 
 const PLAN_RANK = Object.freeze({ start: 1, pro: 2, studio: 3 })
 
@@ -156,7 +157,7 @@ async function previewPlanChange({ stripe, subscription, targetPlanId }) {
 }
 
 /** Applies the change. Returns the same shape as previewPlanChange plus { applied: true }. */
-async function applyPlanChange({ stripe, subscription, targetPlanId }) {
+async function applyPlanChange({ stripe, subscription, targetPlanId, billingComplete = true }) {
   const target = parsePlanId(targetPlanId)
   const current = assertChangeable(subscription, target)
   const currency = String(subscription.currency || 'ron').toLowerCase()
@@ -164,6 +165,11 @@ async function applyPlanChange({ stripe, subscription, targetPlanId }) {
   const newAmount = resolveCatalogCheckout(targetPlanId, currency).unitAmount
   const periodEnd = Number(subscription.current_period_end || 0)
   const base = { direction, current, target, currency, newAmount, applied: true }
+
+  // An upgrade is charged now, so its invoice must be possible.
+  if (direction === 'upgrade' && !billingComplete) {
+    throw new PlanChangeError('billing-details', BILLING_DETAILS_MESSAGE)
+  }
 
   // A downgrade already planned is replaced by whatever is chosen now.
   if (subscription.schedule) {
