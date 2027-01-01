@@ -1215,3 +1215,13 @@
 - Texte corectate: „Deschide o fotografie și apasă inima…” (RO/EN) și ghidul „Ajutor”
 - Verificare: teste 288/288, build PASS, fișierele live identice cu `dist`; atingeri simulate live (telefon, tabletă): nimic nu apare peste poză și poza se deschide; pe calculator butoanele apar ca înainte la mouse
 - Neverificat: un iPhone real (simularea nu reproduce dubla atingere)
+
+### 2027-01-01 — Datele de facturare înainte de plată + adresele /ro și /en (publicat)
+
+- PR 98 (`0ae56ed`) și PR 99 (`19ea035`) unite pe `release/facturare-si-adrese-limba` (`f5888ae`) și publicate împreună, după „Da, publică”: `firestore:rules`, functions (`createCheckoutSession`, `changeSubscriptionPlan`, `createAddonCheckoutSession`, `onStripeWebhook`, `askMinaAssistant`), hosting
+- Plata: formularul de facturare apare înainte de butonul de plată, iar serverul refuză plata (abonament nou, upgrade, add-on) dacă lipsesc datele. „Reg. Com.” e opțional pentru firmele din afara României
+- `/en` (EUR) și `/ro` (RON): adrese fixe cu titlu, descriere și canonical proprii, legate în `sitemap.xml`; `/` alege limba ca înainte
+- Prima încercare de publicare a regulilor s-a oprit fără mesaj păstrat; a doua a trecut
+- Verificare: teste 296/296, build PASS, eslint 0; fișierele live identice cu `dist`; `/en`, `/ro`, `/` și butonul de limbă probate live; funcțiile răspund; în contul lui Daniel panoul de plată arată datele de facturare și blochează plata în timpul modificării (nimic salvat sau plătit)
+- Neverificat: o plată reală cu factură SmartBill; o firmă străină fără „Reg. Com.” în SmartBill
+- De făcut: în Search Console, retrimis sitemap-ul și cerută indexarea pentru `/en` și `/ro`
